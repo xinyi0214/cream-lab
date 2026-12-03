@@ -1,0 +1,98 @@
+/* 基础层。手绘手账风的底噪、字体、通用控件。
+   规则：不用渐变、不用投影、不用玻璃拟态，层次靠描边和留白。 */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+
+  /* 米黄纸底 + 细噪点，噪点用 SVG 湍流生成，不依赖图片 */
+  background-color: var(--paper);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin: 0;
+}
+
+p {
+  margin: 0;
+}
+
+button {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+/* 手绘边框卡片：白底、不规则圆角、细描边、无阴影 */
+.hand-card {
+  background: var(--card);
+  border: var(--stroke-thin) solid var(--line-soft);
+  border-radius: var(--radius-lg) var(--radius-md) var(--radius-lg) var(--radius-md);
+}
+
+/* 主按钮：实心红，圆角略带手作感 */
+.hand-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 22px;
+  border-radius: var(--radius-md) var(--radius-lg) var(--radius-md) var(--radius-lg);
+  background: var(--red);
+  color: var(--card);
+  font-size: 13.5px;
+  letter-spacing: 0.04em;
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.hand-btn:hover {
+  background: var(--red-ink);
+  transform: translateY(-1px) rotate(-0.4deg);
+}
+
+.hand-btn:active {
+  transform: translateY(0) rotate(0);
+}
+
+/* 线稿按钮：白底红边 */
+.hand-btn--ghost {
+  background: var(--card);
+  color: var(--red);
+  border: var(--stroke-thin) solid var(--line-soft);
+}
+
+.hand-btn--ghost:hover {
+  background: var(--red-soft);
+}
+
+/* 手写字条：淡蓝提示条 */
+.hand-note {
+  background: var(--blue);
+  color: #23343f;
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  font-size: 12.5px;
+}

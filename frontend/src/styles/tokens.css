@@ -1,0 +1,32 @@
+/* 设计变量。任何组件只能引用这里的变量，不许写死色值。见 ADR-0005。 */
+:root {
+  /* 纸与墨 */
+  --paper: #f1ebdf;
+  --paper-deep: #e7dfcf;
+  --card: #fffdfa;
+  --ink: #3a2e28;
+  --ink-2: #7a6a60;
+  --ink-3: #a2958a;
+
+  /* 主红与淡蓝 */
+  --red: #a32b2b;
+  --red-ink: #8a2222;
+  --red-soft: rgba(163, 43, 43, 0.1);
+  --blue: #a8c8dc;
+  --blue-deep: #7fa8c4;
+
+  /* 线与圆角 */
+  --line: #c9c0b4;
+  --line-soft: rgba(163, 43, 43, 0.22);
+  --radius-lg: 24px;
+  --radius-md: 14px;
+  --radius-sm: 9px;
+
+  /* 字体：标题衬线，正文黑体 */
+  --font-serif: "Songti SC", "Source Han Serif SC", "Noto Serif SC", Georgia, "Times New Roman", serif;
+  --font-sans: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", system-ui, sans-serif;
+
+  /* 手绘线宽 */
+  --stroke: 2px;
+  --stroke-thin: 1.5px;
+}
