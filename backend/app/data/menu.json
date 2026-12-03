@@ -1,0 +1,652 @@
+{
+  "version": "1.0",
+  "currency": "CNY",
+  "categories": [
+    { "id": "cake", "name": "切件蛋糕", "icon": "cake", "intro": "当日现做，切片装盘" },
+    { "id": "tart", "name": "挞派", "icon": "tart", "intro": "酥皮现烤，出炉两小时内最好吃" },
+    { "id": "ice", "name": "冰淇淋", "icon": "ice", "intro": "每日小批量搅打，按球计" },
+    { "id": "mousse", "name": "慕斯", "icon": "mousse", "intro": "冷藏定型，口感轻一点" },
+    { "id": "drink", "name": "饮品", "icon": "drink", "intro": "咖啡与茶饮，可调糖度和温度" },
+    { "id": "whole", "name": "整模蛋糕", "icon": "whole", "intro": "需提前一天预订，门店自取" }
+  ],
+  "items": [
+    {
+      "id": "c01",
+      "cat": "cake",
+      "name": "提拉米苏",
+      "price": 32,
+      "unit": "份",
+      "desc": "马斯卡彭配手指饼干，刷了一层浓缩咖啡，表面撒可可粉。含少量酒精。",
+      "tags": ["招牌", "含酒精"],
+      "specs": [
+        {
+          "key": "sweet",
+          "label": "甜度",
+          "type": "single",
+          "default": "标准",
+          "options": [
+            { "label": "标准", "delta": 0 },
+            { "label": "少糖", "delta": 0 },
+            { "label": "无糖", "delta": 0 }
+          ]
+        },
+        {
+          "key": "addon",
+          "label": "加料",
+          "type": "multi",
+          "max": 2,
+          "options": [
+            { "label": "奶油", "delta": 3 },
+            { "label": "可可粉", "delta": 2 },
+            { "label": "坚果碎", "delta": 4 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "cat": "cake",
+      "name": "草莓千层",
+      "price": 38,
+      "unit": "份",
+      "desc": "十二层可丽饼夹鲜奶油，中间铺当季草莓，切开能看到明显的层次。",
+      "tags": ["当季", "招牌"],
+      "specs": [
+        {
+          "key": "sweet",
+          "label": "甜度",
+          "type": "single",
+          "default": "标准",
+          "options": [
+            { "label": "标准", "delta": 0 },
+            { "label": "少糖", "delta": 0 }
+          ]
+        },
+        {
+          "key": "addon",
+          "label": "加料",
+          "type": "multi",
+          "max": 2,
+          "options": [
+            { "label": "奶油", "delta": 3 },
+            { "label": "草莓", "delta": 6 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "cat": "cake",
+      "name": "抹茶卷",
+      "price": 28,
+      "unit": "份",
+      "desc": "宇治抹茶做的蛋糕体，卷淡奶油，抹茶放得足，后味微苦。",
+      "tags": [],
+      "specs": [
+        {
+          "key": "sweet",
+          "label": "甜度",
+          "type": "single",
+          "default": "标准",
+          "options": [
+            { "label": "标准", "delta": 0 },
+            { "label": "少糖", "delta": 0 }
+          ]
+        },
+        {
+          "key": "addon",
+          "label": "加料",
+          "type": "multi",
+          "max": 2,
+          "options": [
+            { "label": "奶油", "delta": 3 },
+            { "label": "红豆", "delta": 3 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c04",
+      "cat": "cake",
+      "name": "黑森林",
+      "price": 34,
+      "unit": "份",
+      "desc": "黑巧蛋糕配酒渍樱桃，外层裹巧克力碎，整体偏苦不太甜。",
+      "tags": ["含酒精"],
+      "specs": [
+        {
+          "key": "sweet",
+          "label": "甜度",
+          "type": "single",
+          "default": "标准",
+          "options": [
+            { "label": "标准", "delta": 0 },
+            { "label": "少糖", "delta": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c05",
+      "cat": "cake",
+      "name": "巴斯克",
+      "price": 30,
+      "unit": "份",
+      "desc": "高温烤到表面焦黑，中心是半流心的状态，冷藏后口感更实。",
+      "tags": ["招牌"],
+      "specs": [
+        {
+          "key": "temp",
+          "label": "温度",
+          "type": "single",
+          "default": "常温",
+          "options": [
+            { "label": "常温", "delta": 0 },
+            { "label": "加热", "delta": 0 },
+            { "label": "冷藏", "delta": 0 }
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "t01",
+      "cat": "tart",
+      "name": "葡式蛋挞",
+      "price": 9,
+      "unit": "个",
+      "desc": "千层酥皮，蛋液烤到表面起焦斑，出炉两小时内最好吃。",
+      "tags": ["现烤"],
+      "specs": [
+        {
+          "key": "temp",
+          "label": "温度",
+          "type": "single",
+          "default": "现烤",
+          "options": [
+            { "label": "现烤", "delta": 0 },
+            { "label": "常温", "delta": 0 }
+          ]
+        },
+        {
+          "key": "addon",
+          "label": "加料",
+          "type": "multi",
+          "max": 1,
+          "options": [{ "label": "肉桂粉", "delta": 0 }]
+        }
+      ]
+    },
+    {
+      "id": "t02",
+      "cat": "tart",
+      "name": "柠檬挞",
+      "price": 22,
+      "unit": "个",
+      "desc": "手刨柠檬皮进馅，酸度明显，上面挤一层意式蛋白霜。",
+      "tags": [],
+      "specs": [
+        {
+          "key": "addon",
+          "label": "加料",
+          "type": "multi",
+          "max": 1,
+          "options": [{ "label": "蛋白霜", "delta": 3 }]
+        }
+      ]
+    },
+    {
+      "id": "t03",
+      "cat": "tart",
+      "name": "苹果派",
+      "price": 26,
+      "unit": "个",
+      "desc": "肉桂炒苹果丁，酥皮编成格纹，切开有汁水。",
+      "tags": ["含肉桂"],
+      "specs": [
+        {
+          "key": "temp",
+          "label": "温度",
+          "type": "single",
+          "default": "加热",
+          "options": [
+            { "label": "加热", "delta": 0 },
+            { "label": "常温", "delta": 0 }
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "i01",
+      "cat": "ice",
+      "name": "香草冰淇淋",
+      "price": 18,
+      "unit": "球",
+      "desc": "马达加斯加香草荚，奶味重，能看见黑色香草籽。",
+      "tags": ["招牌"],
+      "specs": [
+        {
+          "key": "size",
+          "label": "份量",
+          "type": "single",
+          "default": "单球",
+          "options": [
+            { "label": "单球", "delta": 0 },
+            { "label": "双球", "delta": 16 }
+          ]
+        },
+        {
+          "key": "pack",
+          "label": "装法",
+          "type": "single",
+          "default": "装杯",
+          "options": [
+            { "label": "装杯", "delta": 0 },
+            { "label": "装筒", "delta": 2 }
+          ]
+        },
+        {
+          "key": "addon",
+          "label": "加料",
+          "type": "multi",
+          "max": 3,
+          "options": [
+            { "label": "坚果碎", "delta": 4 },
+            { "label": "巧克力酱", "delta": 3 },
+            { "label": "焦糖酱", "delta": 3 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "i02",
+      "cat": "ice",
+      "name": "抹茶冰淇淋",
+      "price": 20,
+      "unit": "球",
+      "desc": "抹茶粉下得重，苦味在前，甜味在后。",
+      "tags": [],
+      "specs": [
+        {
+          "key": "size",
+          "label": "份量",
+          "type": "single",
+          "default": "单球",
+          "options": [
+            { "label": "单球", "delta": 0 },
+            { "label": "双球", "delta": 18 }
+          ]
+        },
+        {
+          "key": "pack",
+          "label": "装法",
+          "type": "single",
+          "default": "装杯",
+          "options": [
+            { "label": "装杯", "delta": 0 },
+            { "label": "装筒", "delta": 2 }
+          ]
+        },
+        {
+          "key": "addon",
+          "label": "加料",
+          "type": "multi",
+          "max": 3,
+          "options": [
+            { "label": "红豆", "delta": 3 },
+            { "label": "坚果碎", "delta": 4 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "i03",
+      "cat": "ice",
+      "name": "开心果冰淇淋",
+      "price": 24,
+      "unit": "球",
+      "desc": "西西里开心果酱打底，颜色偏灰绿，含坚果。",
+      "tags": ["含坚果"],
+      "specs": [
+        {
+          "key": "size",
+          "label": "份量",
+          "type": "single",
+          "default": "单球",
+          "options": [
+            { "label": "单球", "delta": 0 },
+            { "label": "双球", "delta": 22 }
+          ]
+        },
+        {
+          "key": "pack",
+          "label": "装法",
+          "type": "single",
+          "default": "装杯",
+          "options": [
+            { "label": "装杯", "delta": 0 },
+            { "label": "装筒", "delta": 2 }
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "m01",
+      "cat": "mousse",
+      "name": "芒果慕斯",
+      "price": 34,
+      "unit": "份",
+      "desc": "芒果果茸做慕斯体，底部是可可海绵，含芒果。",
+      "tags": ["含芒果", "当季"],
+      "specs": [
+        {
+          "key": "sweet",
+          "label": "甜度",
+          "type": "single",
+          "default": "标准",
+          "options": [
+            { "label": "标准", "delta": 0 },
+            { "label": "少糖", "delta": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "m02",
+      "cat": "mousse",
+      "name": "巧克力慕斯",
+      "price": 34,
+      "unit": "份",
+      "desc": "七成可可含量的黑巧，口感厚，回口微酸。",
+      "tags": [],
+      "specs": [
+        {
+          "key": "sweet",
+          "label": "甜度",
+          "type": "single",
+          "default": "标准",
+          "options": [
+            { "label": "标准", "delta": 0 },
+            { "label": "少糖", "delta": 0 }
+          ]
+        },
+        {
+          "key": "addon",
+          "label": "加料",
+          "type": "multi",
+          "max": 2,
+          "options": [
+            { "label": "奶油", "delta": 3 },
+            { "label": "巧克力碎", "delta": 3 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "m03",
+      "cat": "mousse",
+      "name": "柚子慕斯",
+      "price": 36,
+      "unit": "份",
+      "desc": "柚子果茸加一点柠檬皮，酸得比较亮，不腻。",
+      "tags": ["当季"],
+      "specs": [
+        {
+          "key": "sweet",
+          "label": "甜度",
+          "type": "single",
+          "default": "标准",
+          "options": [
+            { "label": "标准", "delta": 0 },
+            { "label": "少糖", "delta": 0 }
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "d01",
+      "cat": "drink",
+      "name": "冰美式",
+      "price": 18,
+      "unit": "杯",
+      "desc": "浅烘单品豆，双份浓缩兑冰水，酸质明显。",
+      "tags": [],
+      "specs": [
+        {
+          "key": "temp",
+          "label": "温度",
+          "type": "single",
+          "default": "冰",
+          "options": [
+            { "label": "冰", "delta": 0 },
+            { "label": "热", "delta": 0 },
+            { "label": "去冰", "delta": 0 }
+          ]
+        },
+        {
+          "key": "size",
+          "label": "杯型",
+          "type": "single",
+          "default": "中杯",
+          "options": [
+            { "label": "中杯", "delta": 0 },
+            { "label": "大杯", "delta": 4 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d02",
+      "cat": "drink",
+      "name": "拿铁",
+      "price": 24,
+      "unit": "杯",
+      "desc": "双份浓缩配蒸汽牛奶，奶泡薄，口感顺。",
+      "tags": ["招牌"],
+      "specs": [
+        {
+          "key": "temp",
+          "label": "温度",
+          "type": "single",
+          "default": "热",
+          "options": [
+            { "label": "热", "delta": 0 },
+            { "label": "冰", "delta": 0 }
+          ]
+        },
+        {
+          "key": "milk",
+          "label": "奶",
+          "type": "single",
+          "default": "全脂奶",
+          "options": [
+            { "label": "全脂奶", "delta": 0 },
+            { "label": "燕麦奶", "delta": 3 },
+            { "label": "脱脂奶", "delta": 0 }
+          ]
+        },
+        {
+          "key": "sweet",
+          "label": "糖度",
+          "type": "single",
+          "default": "不另外加糖",
+          "options": [
+            { "label": "不另外加糖", "delta": 0 },
+            { "label": "半糖", "delta": 0 },
+            { "label": "全糖", "delta": 0 }
+          ]
+        },
+        {
+          "key": "size",
+          "label": "杯型",
+          "type": "single",
+          "default": "中杯",
+          "options": [
+            { "label": "中杯", "delta": 0 },
+            { "label": "大杯", "delta": 4 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d03",
+      "cat": "drink",
+      "name": "抹茶拿铁",
+      "price": 26,
+      "unit": "杯",
+      "desc": "抹茶粉现打，配牛奶，不加糖也有淡淡回甘。",
+      "tags": [],
+      "specs": [
+        {
+          "key": "temp",
+          "label": "温度",
+          "type": "single",
+          "default": "热",
+          "options": [
+            { "label": "热", "delta": 0 },
+            { "label": "冰", "delta": 0 }
+          ]
+        },
+        {
+          "key": "milk",
+          "label": "奶",
+          "type": "single",
+          "default": "全脂奶",
+          "options": [
+            { "label": "全脂奶", "delta": 0 },
+            { "label": "燕麦奶", "delta": 3 }
+          ]
+        },
+        {
+          "key": "sweet",
+          "label": "糖度",
+          "type": "single",
+          "default": "半糖",
+          "options": [
+            { "label": "半糖", "delta": 0 },
+            { "label": "无糖", "delta": 0 },
+            { "label": "全糖", "delta": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d04",
+      "cat": "drink",
+      "name": "气泡水",
+      "price": 14,
+      "unit": "杯",
+      "desc": "现打气泡水加果酱，可选柠檬或青提。",
+      "tags": [],
+      "specs": [
+        {
+          "key": "flavor",
+          "label": "口味",
+          "type": "single",
+          "default": "柠檬",
+          "options": [
+            { "label": "柠檬", "delta": 0 },
+            { "label": "青提", "delta": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d05",
+      "cat": "drink",
+      "name": "热可可",
+      "price": 22,
+      "unit": "杯",
+      "desc": "七成可可含量的黑巧化进牛奶，浓，甜度可调。",
+      "tags": [],
+      "specs": [
+        {
+          "key": "sweet",
+          "label": "糖度",
+          "type": "single",
+          "default": "标准",
+          "options": [
+            { "label": "标准", "delta": 0 },
+            { "label": "少糖", "delta": 0 }
+          ]
+        },
+        {
+          "key": "addon",
+          "label": "加料",
+          "type": "multi",
+          "max": 2,
+          "options": [
+            { "label": "棉花糖", "delta": 3 },
+            { "label": "奶油", "delta": 3 }
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "w01",
+      "cat": "whole",
+      "name": "六寸草莓奶油蛋糕",
+      "price": 168,
+      "unit": "个",
+      "desc": "三层戚风夹鲜奶油与草莓，六寸约两到四人分。需提前一天预订，门店自取。",
+      "tags": ["需预订"],
+      "specs": [
+        {
+          "key": "sweet",
+          "label": "甜度",
+          "type": "single",
+          "default": "标准",
+          "options": [
+            { "label": "标准", "delta": 0 },
+            { "label": "少糖", "delta": 0 }
+          ]
+        },
+        {
+          "key": "deco",
+          "label": "装饰",
+          "type": "multi",
+          "max": 2,
+          "options": [
+            { "label": "生日牌", "delta": 0 },
+            { "label": "蜡烛", "delta": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "w02",
+      "cat": "whole",
+      "name": "八寸巧克力蛋糕",
+      "price": 228,
+      "unit": "个",
+      "desc": "黑巧甘纳许抹面，八寸约六到八人分。需提前一天预订，门店自取。",
+      "tags": ["需预订"],
+      "specs": [
+        {
+          "key": "sweet",
+          "label": "甜度",
+          "type": "single",
+          "default": "标准",
+          "options": [
+            { "label": "标准", "delta": 0 },
+            { "label": "少糖", "delta": 0 }
+          ]
+        },
+        {
+          "key": "deco",
+          "label": "装饰",
+          "type": "multi",
+          "max": 2,
+          "options": [
+            { "label": "生日牌", "delta": 0 },
+            { "label": "蜡烛", "delta": 0 }
+          ]
+        }
+      ]
+    }
+  ]
+}

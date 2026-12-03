@@ -2,7 +2,7 @@
 
 > 描述架构现状。每完成一个模块更新一次。设计意图见 `docs/00-项目框架.md`，规范见 `PROJECT_RULES.md`。
 
-版本 v0.2 · 2026-12-03 · 当前状态：M0 已完成
+版本 v0.3 · 2026-12-03 · 当前状态：M1 已完成
 
 ---
 
@@ -76,7 +76,9 @@
 
 ### GET /api/menu
 
-返回 `categories` 与 `items`。items 每项含 id、名称、价格、单位、描述、辣度、规格定义。
+返回 `categories` 与 `items`。items 每项含 id、分类、名称、价格、单位、描述、图片、标签、规格定义。
+
+`image` 字段可为空。为空时前端按分类画线稿图标，填了图片地址就自动换成实拍图，不需要改组件。
 
 ### POST /api/chat
 
@@ -113,6 +115,7 @@ name      名称
 price     基础价，规格与加料加价在此基础上叠加
 unit      计价单位
 desc      描述，也用于回答顾客提问
+image     图片地址，可为空，空则用分类线稿图标
 tags      标签，招牌、当季、含坚果之类
 specs     规格定义数组，可为空；含单选组与多选组
 ```
@@ -137,7 +140,7 @@ order_no, dining, items, totals, remark, created_at
 |---|---|---|---|
 | 购物车 | Pinia cart store | 会话内加 localStorage | 前端持有，服务端每轮回全量 |
 | 对话历史 | Pinia chat store | 会话内，保留最近 10 轮 | 前端 |
-| 菜单 | 服务端内存缓存 | 进程级 | menu.json |
+| 菜单 | 前端 menu store + 服务端内存缓存 | 会话内 / 进程级 | menu.json |
 | 订单 | SQLite | 持久 | 服务端 |
 
 原则：同一份数据只允许一个真相源。购物车的真相在前端，服务端每轮算完返回全量覆盖，不做增量合并。
@@ -147,7 +150,7 @@ order_no, dining, items, totals, remark, created_at
 | 模块 | 状态 |
 |---|---|
 | M0 工程骨架 | 已完成 · 2026-12-03 |
-| M1 菜单服务 | 未开始 |
+| M1 菜单服务 | 已完成 · 2026-12-03 |
 | M2 动作协议与购物车 | 未开始 |
 | M3 L1 对话点餐 | 未开始 |
 | M4 结算下单 | 未开始 |
@@ -156,9 +159,11 @@ order_no, dining, items, totals, remark, created_at
 | M7 评估 | 未开始 |
 | M8 收尾 | 未开始 |
 
-备注：M0 落地了 `backend\app` 的 FastAPI 骨架与 `frontend\` 的 Vue 3 骨架，接口只有 `/api/health`，界面只有欢迎页。早期原型已于 2026-12-03 删除。
+备注：M0 落地前后端骨架与 `/api/health`；M1 落地 `/api/menu`、21 道甜品菜单、菜单页与规格弹层、手动加购与购物车面板。早期原型已于 2026-12-03 删除。
 
 ## 8. 已知待决
 
 1. SQLite 用原生 sqlite3 还是 SQLModel，等 M4 前定
-2. 整模蛋糕的取货时间字段是否进第一版，等 M1 前定
+2. 整模蛋糕的取货时间字段是否进第一版，M4 前定
+3. 前端 `utils/price.js` 临时算单价，M2 落地 cart 服务后整个文件删除，改读接口返回的 unit_price
+4. 前端暂无单测框架，M2 引入 vitest 时补 stores 与 utils 的用例

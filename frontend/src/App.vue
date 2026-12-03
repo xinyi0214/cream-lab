@@ -1,188 +1,94 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
 import Mascot from './components/Mascot.vue'
-
-const info = ref(null)
-const loading = ref(true)
-const error = ref('')
-
-const online = computed(() => Boolean(info.value))
-
-async function check() {
-  loading.value = true
-  error.value = ''
-  try {
-    const resp = await fetch('/api/health')
-    const body = await resp.json()
-    if (body.code === 0) {
-      info.value = body.data
-    } else {
-      throw new Error(body.message || '接口返回异常')
-    }
-  } catch (err) {
-    info.value = null
-    error.value = err.message || '连接失败'
-  } finally {
-    loading.value = false
-  }
-}
-
-onMounted(check)
+import MenuView from './views/MenuView.vue'
+import CartBar from './components/CartBar.vue'
 </script>
 
 <template>
   <div class="page">
-    <header class="brand">
-      <h1>奶油研究所</h1>
-      <p class="sub">Cake · Dessert · Coffee</p>
+    <header class="top">
+      <div class="mascot">
+        <Mascot variant="chiikawa" />
+      </div>
+      <div class="title">
+        <h1>奶油研究所</h1>
+        <p class="sub">CAKE · DESSERT · COFFEE</p>
+      </div>
+      <p class="bubble">想吃点什么？<br />点加号自己选，或者等会儿直接跟我说。</p>
     </header>
 
-    <main class="card">
-      <div class="scene">
-        <Mascot variant="chiikawa" />
-        <p class="bubble">欢迎光临<br />想吃点什么？</p>
-      </div>
+    <MenuView />
+    <CartBar />
 
-      <div class="status" :class="{ ok: online, bad: !online && !loading }">
-        <span class="dot"></span>
-        <span class="text">
-          <template v-if="loading">正在连接后端…</template>
-          <template v-else-if="online">后端在线 · {{ info.module }} · v{{ info.version }}</template>
-          <template v-else>后端未连接</template>
-        </span>
-        <button class="retry" :disabled="loading" @click="check">重试</button>
-      </div>
-
-      <p v-if="online" class="hint">骨架已通，服务器时间 {{ info.server_time }}。下一步做菜单页。</p>
-      <p v-else-if="!loading" class="hint err">
-        在 backend 目录执行 uvicorn app.main:app --reload --port 8000，再点重试。{{ error }}
-      </p>
-    </main>
-
-    <footer class="foot">M0 · 工程骨架</footer>
+    <footer class="foot">M1 · 菜单与手动加购</footer>
   </div>
 </template>
 
 <style scoped>
 .page {
-  min-height: 100%;
-  max-width: 560px;
+  max-width: 1000px;
   margin: 0 auto;
-  padding: 48px 20px 40px;
+  padding: 34px 22px 30px;
+}
+
+.top {
   display: flex;
-  flex-direction: column;
-  gap: 22px;
+  align-items: flex-end;
+  gap: 14px;
+  padding-bottom: 24px;
+  flex-wrap: wrap;
 }
 
-.brand {
-  text-align: center;
+.mascot {
+  width: 96px;
+  flex: 0 0 96px;
 }
 
-.brand h1 {
-  font-size: 26px;
+.title {
+  padding-bottom: 4px;
+}
+
+.title h1 {
+  font-size: 27px;
   color: var(--red);
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
 }
 
-.brand .sub {
-  margin-top: 6px;
-  font-family: var(--font-serif);
-  font-size: 11.5px;
-  letter-spacing: 0.32em;
+.sub {
+  margin-top: 5px;
+  font-size: 10.5px;
+  letter-spacing: 0.3em;
   color: var(--ink-3);
-  text-transform: uppercase;
-}
-
-.card {
-  background: var(--card);
-  border: var(--stroke-thin) solid var(--line-soft);
-  border-radius: 30px 20px 30px 20px;
-  padding: 28px 26px 26px;
-}
-
-.scene {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-bottom: 18px;
 }
 
 .bubble {
-  position: relative;
-  font-size: 13px;
-  line-height: 1.75;
+  margin-left: auto;
+  align-self: center;
+  font-size: 11.5px;
+  line-height: 1.8;
   color: var(--red);
-  padding: 10px 16px;
-  border: var(--stroke-thin) solid var(--line-soft);
-  border-radius: 20px 20px 20px 6px;
-  background: var(--card);
-  transform: rotate(-1.2deg);
-}
-
-.status {
-  display: flex;
-  align-items: center;
-  gap: 9px;
   padding: 9px 14px;
-  border-radius: var(--radius-md);
-  background: var(--paper);
-  font-size: 12.5px;
-  color: var(--ink-2);
-}
-
-.status .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ink-3);
-  flex: 0 0 8px;
-}
-
-.status.ok .dot {
-  background: #5f8a56;
-}
-
-.status.bad .dot {
-  background: var(--red);
-}
-
-.status.ok {
-  background: rgba(168, 200, 220, 0.34);
-  color: #2a3d47;
-}
-
-.status .text {
-  flex: 1;
-}
-
-.retry {
-  font-size: 12px;
-  color: var(--red);
-  border-bottom: 1px dashed var(--line-soft);
-  padding-bottom: 1px;
-}
-
-.retry:disabled {
-  color: var(--ink-3);
-  cursor: default;
-}
-
-.hint {
-  margin-top: 12px;
-  font-size: 12px;
-  color: var(--ink-3);
-  line-height: 1.7;
-}
-
-.hint.err {
-  color: #9a5a3c;
+  border: var(--stroke-thin) solid var(--line-soft);
+  border-radius: 18px 18px 18px 4px;
+  background: var(--card);
+  transform: rotate(-1deg);
+  max-width: 240px;
 }
 
 .foot {
+  margin-top: 26px;
   text-align: center;
   font-family: var(--font-serif);
   font-size: 11px;
   letter-spacing: 0.24em;
   color: var(--ink-3);
+}
+
+@media (max-width: 560px) {
+  .bubble {
+    margin-left: 0;
+    max-width: none;
+    width: 100%;
+  }
 }
 </style>

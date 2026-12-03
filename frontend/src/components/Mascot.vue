@@ -72,7 +72,7 @@ defineProps({
 
 <style scoped>
 .mascot {
-  width: 190px;
-  flex: 0 0 190px;
+  width: 100%;
+  display: block;
 }
 </style>
