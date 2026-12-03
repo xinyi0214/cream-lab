@@ -79,7 +79,8 @@ def test_actions_in_plain_content(monkeypatch) -> None:
     data = call("来三个蛋挞").json()["data"]
     assert data["cart"][0]["item_id"] == "t01"
     assert data["cart"][0]["qty"] == 3
-    assert data["reply"] == "好，给你加上。"
+    # M5 起话术必须点出商品名，见 agent._speak_with_names
+    assert "蛋挞" in data["reply"]
 
 
 def test_actions_in_bare_json(monkeypatch) -> None:

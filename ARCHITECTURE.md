@@ -2,7 +2,7 @@
 
 > 描述架构现状。每完成一个模块更新一次。设计意图见 `docs/00-项目框架.md`，规范见 `PROJECT_RULES.md`。
 
-版本 v0.5 · 2026-12-03 · 当前状态：M3 已完成
+版本 v0.6 · 2026-12-03 · 当前状态：M5 已完成
 
 ---
 
@@ -126,34 +126,43 @@
 
 ```json
 {
-  "message": "来一份提拉米苏，两杯冰美式",
+  "message": "再来一个",
   "cart": [{ "item_id": "c01", "qty": 1, "spec": { "sweet": ["标准"] } }],
-  "history": [{ "role": "user", "content": "你好" }, { "role": "assistant", "content": "想吃点什么？" }]
+  "history": [{ "role": "user", "content": "你好" }, { "role": "assistant", "content": "想吃点什么？" }],
+  "focus": { "item_id": "c01", "key": "c01|addon:|sweet:标准", "qty": 1 }
 }
 ```
 
 `history` 是之前所有轮次，前端持有全部历史，服务端只保留最后 50 条防超窗。见 ADR-0008。
 
+`focus` 是上一轮结束时对话注意力所在，前端持有并每轮回传，首轮传 null。它只用来解指代，不参与算钱。见 ADR-0009。
+
 出参：
 
 ```json
 {
-  "reply": "好，给你加上了。",
-  "summary": "提拉米苏×1、冰美式×2，共 3 件 ¥68.00",
+  "reply": "提拉米苏加了一份。",
+  "summary": "提拉米苏×2、冰美式×2，共 4 件 ¥100.00",
   "actions": [{ "type": "add_item", "item_id": "c01", "qty": 1, "spec": null }],
   "cart": [{ "key": "c01|addon:|sweet:标准", "item_id": "c01", "name": "提拉米苏", "unit": "份",
-             "qty": 1, "unit_price": 32, "line_total": 32, "spec": { "sweet": ["标准"], "addon": [] } }],
-  "totals": { "count": 1, "total": 32 },
+             "qty": 2, "unit_price": 32, "line_total": 64, "spec": { "sweet": ["标准"], "addon": [] } }],
+  "totals": { "count": 2, "total": 64 },
   "rejected": [{ "index": 0, "type": "add_item", "message": "菜单里没有 龙虾堡" }],
   "warnings": [],
   "checkout": false,
   "degraded": false,
-  "model": "deepseek-chat"
+  "model": "deepseek-chat",
+  "focus": { "item_id": "c01", "key": "c01|addon:|sweet:标准", "qty": 1 }
 }
 ```
 
 `reply` 是模型说的话，`summary` 是服务端按执行结果生成的动作摘要。
 客户端不得从 `reply` 里解析金额，所有数字以 `summary` 与 `cart` 为准。
+
+`reply` 由服务端做两道把关，不再原样透传模型输出：
+
+- 动了购物车就必须点出商品名，模型不说则服务端按动作生成一句替换，理由是这句话是下一轮指代的锚点；
+- 动作列表为空却在声称已完成，视为幻觉动作，先用规则引擎补一次，补不出来就换成诚实的追问。
 
 ### POST /api/order
 
@@ -216,12 +225,12 @@ order_no, dining, items, totals, remark, created_at
 | M2 动作协议与购物车 | 已完成 · 2026-12-03 |
 | M3 对话理解 L1 | 已完成 · 2026-12-03 |
 | M4 结算下单 | 未开始 |
-| M5 L2 多轮改单 | 未开始 |
+| M5 L2 多轮改单 | 已完成 · 2026-12-03 |
 | M6 L3 模糊配餐 | 未开始 |
 | M7 评估 | 未开始 |
 | M8 收尾 | 未开始 |
 
-备注：M0 落地前后端骨架与 `/api/health`；M1 落地 `/api/menu`、21 道甜品菜单、菜单页与规格弹层；M2 落地 `/api/cart`、五个动作、三道闸前两道，前端算价的临时文件已删除；M3 落地 `/api/chat`、提示词、五个工具、双通道解析、本地兜底与对话面板。早期原型已于 2026-12-03 删除。
+备注：M0 落地前后端骨架与 `/api/health`；M1 落地 `/api/menu`、21 道甜品菜单、菜单页与规格弹层；M2 落地 `/api/cart`、五个动作、三道闸前两道，前端算价的临时文件已删除；M3 落地 `/api/chat`、提示词、五个工具、双通道解析、本地兜底与对话面板；M5 落地焦点状态、提示词 1.3、话术与动作一致性兜底、规则引擎指代，以及 `scripts/eval_l2.py` 真模型评测，11 条用例连续三轮全过。早期原型已于 2026-12-03 删除。
 
 ## 8. 已知待决
 
@@ -234,3 +243,4 @@ order_no, dining, items, totals, remark, created_at
    界面上的金额一律取 `summary` 与 `cart`，话术里的数字不参与展示，但也没有被拦掉
 7. 推荐克制原则（12.4）尚未实现，主动推荐要等 L3 有推荐能力再补
 8. 提示词目前全量注入 21 道菜的菜单，菜单上百道时要换检索
+9. 焦点只记一个对象，顾客一次指两个东西时仍要追问；规则引擎的指代词表是穷举的，换品类要重配

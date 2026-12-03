@@ -44,13 +44,13 @@ export function executeCart(cart, actions) {
   })
 }
 
-/** 一句话进，返回话术、动作与重算后的购物车。history 是之前所有轮次。 */
-export function sendChat(message, history, cart) {
+/** 一句话进，返回话术、动作与重算后的购物车。history 是之前所有轮次，focus 是上一轮的注意力。 */
+export function sendChat(message, history, cart, focus) {
   return request(
     '/api/chat',
     {
       method: 'POST',
-      body: JSON.stringify({ message, history, cart })
+      body: JSON.stringify({ message, history, cart, focus: focus || null })
     },
     CHAT_TIMEOUT
   )

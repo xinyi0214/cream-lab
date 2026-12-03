@@ -1,6 +1,9 @@
 /*
  * 对话状态。历史在前端持有，每次把全部历史与当前购物车一起发上去。
  * 见 ADR-0008。购物车不在这里算，对话接口返回什么就是什么。
+ *
+ * 焦点（focus）也由这里持有：上一轮结束时注意力停在哪，下一轮原样带回去。
+ * 只存不判，判断在服务端，见 ADR-0009。
  */
 
 import { defineStore } from 'pinia'
@@ -14,6 +17,8 @@ export const useChatStore = defineStore('chat', () => {
   const cart = useCartStore()
   const messages = ref([])
   const pending = ref(false)
+  /** 上一轮焦点，形状 { item_id, key, qty }，首轮为 null。 */
+  const focus = ref(null)
 
   /** 发给模型的历史：只要已完成的问答，出错的与占位的不算。 */
   const history = computed(() =>
@@ -48,12 +53,13 @@ export const useChatStore = defineStore('chat', () => {
         qty: line.qty,
         spec: line.spec
       }))
-      const data = await sendChat(content, prior, payload)
+      const data = await sendChat(content, prior, payload, focus.value)
       slot.text = data.reply
       slot.summary = data.summary
       slot.actions = data.actions || []
       slot.degraded = data.degraded
       slot.pending = false
+      focus.value = data.focus || null
       cart.adopt(data.cart, data.totals)
       if (data.rejected?.length) {
         cart.notice = data.rejected[0].message
@@ -69,7 +75,8 @@ export const useChatStore = defineStore('chat', () => {
 
   function reset() {
     messages.value = []
+    focus.value = null
   }
 
-  return { messages, pending, history, send, reset }
+  return { messages, pending, history, focus, send, reset }
 })

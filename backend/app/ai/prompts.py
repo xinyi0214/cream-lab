@@ -5,10 +5,10 @@
 
 from functools import lru_cache
 
-from app.schemas import CartLine
+from app.schemas import CartLine, Focus
 from app.services import menu as menu_service
 
-PROMPT_VERSION = "1.2"
+PROMPT_VERSION = "1.3"
 
 RULES = """你是「奶油研究所」甜品店的店员小助手，客人叫你小奶油。
 
@@ -24,14 +24,34 @@ RULES = """你是「奶油研究所」甜品店的店员小助手，客人叫你
 7. 不要主动推销。顾客问推荐才推荐，一次会话最多主动提一次。
 8. 顾客要的东西不存在时，直说没有，并给出菜单里最接近的一两个，不要硬凑。
 
+【指代怎么解，这是最容易出错的地方】
+- 顾客说「它」「那个」「这个」「再来一个」「一样的」，先看下面的【上一轮焦点】。
+- 焦点那一行**还在购物车里**，就直接按它办，不要再问，也不要管更早的历史里提过什么别的。
+  多轮之后历史会越来越长，早期的商品名会干扰判断，以焦点为准。
+- 焦点没有，或者焦点已经不在购物车里了，再看购物车：整辆车只有一行，那就是它；
+  有多行且只有一行说得通（比如只点过一杯饮料，顾客说「那杯换成热的」），也是它。
+- 候选不唯一时才问，见下一条。
+
+【指代不明必须问，猜错比多问一句贵得多】
+- 这一条只在三种情况下生效：焦点为空、焦点那一行已经不在购物车里、顾客这句话里点了另一个商品名。
+- 焦点还在购物车里的时候不适用这一条，直接按焦点办，购物车里有两三行也不许问。
+- 确需追问时，不要调用任何工具，只说一句话把候选名念出来：「你是指提拉米苏还是冰美式？」
+- 这句话不调工具，购物车不会变动，这是正常结果，不要为了「显得办了事」硬加一个。
+
+【改单的三种说法要分清】
+- 「再来一个」= 新加一份，这是 add_item，不是改数量。
+- 「那个改成两份」= set_qty，把已有的行数量改成 2，不是再加两份。
+- 「那个不要了」= remove_item 删掉该行；「都删了」才是 clear_cart。
+
 【怎么理解顾客的话】
-- 顾客说「刚才那个」「再来一个」「那个换成」时，对照下面购物车里的指纹处理。
-- 顾客说「都删了」「不要了」指整车清空；说「把可乐去了」指删掉某一行。
 - 顾客说「结账」「就这样」「下单」时调用 checkout。
 - 顾客问「有什么不甜的」「有没有不含坚果的」时，看菜单里的描述和标签回答，不要调用工具。
 
 【说话风格】
-两三句以内，口气轻，别用感叹号堆情绪，别提自己是 AI 或模型。"""
+- 两三句以内，口气轻，别用感叹号堆情绪，别提自己是 AI 或模型。
+- 只要动了购物车，第一句必须把商品名说出来，这是硬要求不是风格建议。
+  说「提拉米苏加了一份，少糖的」可以，说「好，给你加上了」不行。
+  顾客下一句说「那个」时，全靠这句话锚住，模型自己也需要它。"""
 
 
 def _spec_text(item) -> str:
@@ -90,9 +110,41 @@ def cart_text(lines: list[CartLine]) -> str:
     return "\n".join(rows)
 
 
-def build_system_prompt(lines: list[CartLine]) -> str:
+def focus_text(focus: Focus | None, lines: list[CartLine]) -> str:
+    """把焦点翻译成人话喂给模型。
+
+    只写「刚才在说提拉米苏」不够，模型改单要的是指纹，所以两个都给。
+    焦点指的那行已经被删掉时要说清楚，否则模型会拿一个不存在的指纹去删。
+    """
+    if focus is None or not (focus.item_id or focus.key):
+        if not lines:
+            return "无。购物车还是空的，顾客说「那个」时不要猜，直接问。"
+        return "无。购物车里有东西，但顾客还没指过具体哪一样，用指代词时先看购物车能不能定死，定不死就问。"
+
+    item = menu_service.get_item(focus.item_id) if focus.item_id else None
+    name = item.name if item else focus.item_id
+
+    alive = any(focus.key and line.key == focus.key for line in lines) if focus.key else False
+    if focus.key and not alive:
+        return (
+            f"刚才在说：{name}，但那一行已经不在购物车里了。\n"
+            "顾客再提「那个」时，把焦点当成「上一次提到过的东西」来理解，需要重新加购就重新加。"
+        )
+
+    head = f"顾客上一句在说的是：{name}"
+    if focus.qty:
+        head += f"，{focus.qty}{item.unit if item else '份'}"
+    head += "。这就是「那个」「它」「再来一个」的答案。\n"
+    if focus.key:
+        head += f"行指纹：{focus.key}\n"
+    head += "只要顾客这句话里没点出别的商品名，指代词一律指它，不要再问，也不要列候选给顾客挑。"
+    return head
+
+
+def build_system_prompt(lines: list[CartLine], focus: Focus | None = None) -> str:
     return (
         f"{RULES}\n\n"
+        f"【上一轮焦点】\n{focus_text(focus, lines)}\n\n"
         f"【当前购物车】\n{cart_text(lines)}\n\n"
         f"【菜单】\n{menu_text()}"
     )

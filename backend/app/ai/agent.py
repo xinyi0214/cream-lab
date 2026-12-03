@@ -8,7 +8,7 @@ import logging
 from difflib import SequenceMatcher
 
 from app.ai import fallback, llm, prompts, tools
-from app.schemas import CartIssue, CartRequest, ChatRequest, ChatResult
+from app.schemas import CartIssue, CartRequest, ChatRequest, ChatResult, Focus
 from app.services import cart as cart_service
 from app.services import menu as menu_service
 
@@ -115,12 +115,126 @@ def _default_reply(actions: list[dict]) -> str:
     return "嗯，我在听。"
 
 
+# 模型声称已经做完的动作词。它说「加了」却没给 tool_call，等于骗人，比说错更严重。
+# 「再加」这种预测式说法也算，模型真机上就爱说「冰美式再加1杯」然后什么也不做。
+CLAIM_DONE = ("加了", "加好了", "再加", "再添", "给你加", "帮你加", "去掉了", "删掉了", "改好了", "清空了", "结完账")
+
+
+def _claims_done(text: str) -> bool:
+    """是不是在声称已经办完了。
+
+    以问号或「吗」结尾的一律不算，「要不要再加一份？」是正常的反问，不能改口。
+    """
+    stripped = text.rstrip()
+    if not stripped or stripped.endswith(("？", "?", "吗", "呢")):
+        return False
+    return any(word in stripped for word in CLAIM_DONE)
+
+
+def _action_item(action: dict):
+    """动作指的是哪个商品。删单后行已经不在了，从指纹前缀把 id 捞回来。"""
+    item_id = action.get("item_id")
+    if not item_id and action.get("key"):
+        item_id = str(action["key"]).split("|")[0]
+    return menu_service.get_item(item_id) if item_id else None
+
+
+def _describe(actions: list[dict], cart_after) -> str:
+    """按动作生成一句带商品名的话。"""
+    parts: list[str] = []
+    for action in actions:
+        kind = action.get("type")
+        item = _action_item(action)
+        name = item.name if item else ""
+        unit = item.unit if item else "份"
+        if kind == "add_item" and item:
+            parts.append(f"{name}加了{action.get('qty') or 1}{unit}")
+        elif kind == "set_qty":
+            line = next((row for row in cart_after if row.key == action.get("key")), None)
+            if line is not None:
+                parts.append(f"{line.name}改成{line.qty}{line.unit}")
+            elif item is not None:
+                parts.append(f"{name}改好了")
+        elif kind == "remove_item" and item:
+            parts.append(f"{name}去掉了")
+        elif kind == "clear_cart":
+            parts.append("购物车清空了")
+    return "，".join(parts) + "。" if parts else ""
+
+
+def _speak_with_names(reply: str, actions: list[dict], cart_after) -> str:
+    """话术里必须点出动了哪个商品。模型不肯说，服务端替它说。
+
+    这句话不只是礼貌问题，它是下一轮指代的锚点。真机跑下来模型在 function calling
+    模式下稳定输出「好，给你加上了」，提示词加了硬性要求也照旧，所以这里不靠概率。
+    """
+    if not actions:
+        return reply
+    names = {item.name for item in map(_action_item, actions) if item is not None}
+    if not names or any(name in reply for name in names):
+        return reply
+    return _describe(actions, cart_after) or reply
+
+
 def _summary(result) -> str:
     """动作摘要，服务端生成，金额只从这里出。"""
     if not result.cart:
         return "购物车是空的。"
     parts = [f"{line.name}×{line.qty}" for line in result.cart]
     return "、".join(parts) + f"，共 {result.totals.count} 件 ¥{result.totals.total:.2f}"
+
+
+def _mentioned(text: str):
+    """回复里最后提到的商品。推荐场景下焦点从这句话里捞。
+
+    只取最靠后的一处，同一位置取名字更长的，否则「拿铁」会把「抹茶拿铁」抢走。
+    """
+    hits: list[tuple[int, int, object]] = []
+    for item in menu_service.get_items():
+        at = text.rfind(item.name)
+        if at >= 0:
+            hits.append((at, len(item.name), item))
+    if not hits:
+        return None
+    hits.sort(key=lambda row: (row[0], row[1]))
+    return hits[-1][2]
+
+
+def _next_focus(prev: Focus | None, actions: list[dict], cart_after, reply: str) -> Focus | None:
+    """算这一轮结束时注意力停在哪。
+
+    倒着看动作，最后一个动作就是最新意图。没有动作时才去看话里提到了谁，
+    因为「推荐了 A 和 B、顾客说再要那个」这种指代，锚点在助手的嘴上而不是手上。
+    """
+    for action in reversed(actions):
+        kind = action.get("type")
+        if kind == "clear_cart":
+            return Focus()
+        if kind == "add_item":
+            rows = [line for line in cart_after if line.item_id == action.get("item_id")]
+            if rows:
+                line = rows[-1]
+                return Focus(item_id=line.item_id, key=line.key, qty=action.get("qty") or 1)
+        elif kind in ("set_qty", "remove_item"):
+            key = action.get("key")
+            alive = next((line for line in cart_after if key and line.key == key), None)
+            if alive is not None:
+                return Focus(item_id=alive.item_id, key=alive.key, qty=alive.qty)
+            if key:
+                # 行被删了，指纹还留着，当作「上次说过的那样东西」传给下一轮
+                return Focus(item_id=key.split("|")[0], key=key)
+            item_id = action.get("item_id")
+            alive = next((line for line in cart_after if item_id and line.item_id == item_id), None)
+            if alive is not None:
+                return Focus(item_id=alive.item_id, key=alive.key, qty=alive.qty)
+
+    hit = _mentioned(reply)
+    if hit is not None:
+        row = next((line for line in cart_after if line.item_id == hit.id), None)
+        return Focus(item_id=hit.id, key=row.key if row else None, qty=row.qty if row else None)
+
+    # 这一轮什么也没提，别把上一轮的锚点吃掉，否则连着聊两句就丢了
+    return prev
 
 
 def handle(request: ChatRequest) -> ChatResult:
@@ -132,6 +246,7 @@ def handle(request: ChatRequest) -> ChatResult:
             summary=_summary(empty),
             cart=empty.cart,
             totals=empty.totals,
+            focus=request.focus,
         )
 
     snapshot = cart_service.execute(CartRequest(cart=request.cart, actions=[]))
@@ -142,7 +257,7 @@ def handle(request: ChatRequest) -> ChatResult:
     model_name = ""
 
     try:
-        messages = [{"role": "system", "content": prompts.build_system_prompt(snapshot.cart)}]
+        messages = [{"role": "system", "content": prompts.build_system_prompt(snapshot.cart, request.focus)}]
         for turn in request.history[-HISTORY_LIMIT:]:
             messages.append({"role": turn.role, "content": turn.content})
         messages.append({"role": "user", "content": message})
@@ -159,13 +274,27 @@ def handle(request: ChatRequest) -> ChatResult:
     except llm.LLMError as exc:
         logger.warning("chat degraded: %s", exc)
         degraded = True
-        raw_actions, text = fallback.parse(message, snapshot.cart)
+        raw_actions, text = fallback.parse(message, snapshot.cart, request.focus)
 
     actions, issues = _normalize(raw_actions)
+
+    # 说了动作却没给 tool_call，购物车没动但话已经说出去了，顾客会以为点上了。
+    # 先用规则引擎补一次，补不出来就把这句假话换掉，不许把「加了」这种话直接送到顾客眼前。
+    if not actions and not degraded and _claims_done(text):
+        retry_actions, _ = fallback.parse(message, snapshot.cart, request.focus)
+        retry_clean, retry_issues = _normalize(retry_actions)
+        if retry_clean:
+            logger.warning("模型声称已处理但没有 tool_call，规则引擎补上：%s", retry_clean)
+            actions, issues = retry_clean, retry_issues
+        else:
+            logger.warning("模型声称已处理但无动作，规则引擎也补不出来，改口")
+            text = "这句我有点没把握，你是想加一份，还是想改点什么？"
+
     result = cart_service.execute(CartRequest(cart=request.cart, actions=actions))
+    spoken = _speak_with_names(text or _default_reply(actions), actions, result.cart)
 
     return ChatResult(
-        reply=text or _default_reply(actions),
+        reply=spoken,
         summary=_summary(result),
         actions=actions,
         cart=result.cart,
@@ -175,4 +304,5 @@ def handle(request: ChatRequest) -> ChatResult:
         checkout=result.checkout,
         degraded=degraded,
         model=model_name,
+        focus=_next_focus(request.focus, actions, result.cart, spoken),
     )

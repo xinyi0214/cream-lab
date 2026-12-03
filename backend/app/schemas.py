@@ -117,10 +117,24 @@ class ChatTurn(BaseModel):
     content: str
 
 
+class Focus(BaseModel):
+    """对话焦点：上一轮结束时，注意力停在哪。
+
+    为什么需要它：助手随口一句「好，给你加上了」，下一句「再来一个」就没有锚点了。
+    购物车能提供候选集合，但提供不了「刚才在说哪个」，所以把这件事显式存下来。
+    前端持有，下轮回传，服务端仍然无状态。见 ADR-0009。
+    """
+
+    item_id: str | None = None
+    key: str | None = None
+    qty: int | None = None
+
+
 class ChatRequest(BaseModel):
     message: str
     history: list[ChatTurn] = Field(default_factory=list)
     cart: list[CartLineIn] = Field(default_factory=list)
+    focus: Focus | None = None
 
 
 class ChatResult(BaseModel):
@@ -139,3 +153,4 @@ class ChatResult(BaseModel):
     checkout: bool = False
     degraded: bool = False
     model: str = ""
+    focus: Focus | None = None

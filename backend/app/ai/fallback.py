@@ -7,7 +7,7 @@
 
 import re
 
-from app.schemas import CartLine
+from app.schemas import CartLine, Focus
 from app.services import menu as menu_service
 
 CN_NUM = {
@@ -32,10 +32,32 @@ ALIASES: dict[str, str] = {
 }
 
 CHECKOUT_WORDS = ("结账", "买单", "结算", "下单", "付钱")
-CLEAR_WORDS = ("清空", "都删", "全删", "不要了", "重新来", "全部取消", "都去掉")
+# 「不要了」不能单独当清空词，否则「那个不要了」会把整车清掉。整车语义必须有「都/全/其他」兜着，
+# 或者整句话就是一句光杆的「不要了」。踩过一次，见 DEVELOPMENT_LOG 问题 25。
+CLEAR_STRICT = ("都删", "全删", "都去掉", "都不要", "全都不要", "全部取消", "清空", "重新来", "其他都")
+CLEAR_BARE = ("不要了", "都删了", "全都不要了", "算了", "重来")
 REMOVE_WORDS = ("删掉", "去掉", "删除", "退掉", "别要")
 NUM = r"(?:\d+|[一二两三四五六七八九十])"
 UNIT = r"(?:个|份|杯|球|块|只|盒|支|杯装)?"
+
+# 纯指代说法。这些句子本身不含商品名，必须靠焦点或购物车解。
+# 顺序无关，判定用「包含」，所以长词不会被短词挡住。
+ANAPHORA_ADD = (
+    "再来一个", "再来一份", "再来一杯", "再来一球", "再要一个", "再要一份",
+    "还要一个", "再加一个", "再一个", "再来", "一样的", "同样的", "跟刚才一样",
+)
+ANAPHORA_REMOVE = (
+    "那个不要", "这个不要", "那个去掉", "这个去掉", "那个删了", "这个删了",
+    "把它删", "删了它", "那个不想要", "那个别要",
+)
+
+
+def _wants_clear(text: str) -> bool:
+    """整车清空判定。宁严勿宽：误清空比没清空严重得多。"""
+    if any(word in text for word in CLEAR_STRICT):
+        return True
+    bare = re.sub(r"[，。！？、,.!?～~\s]", "", text)
+    return bare in CLEAR_BARE
 
 
 def _to_int(token: str) -> int:
@@ -104,19 +126,71 @@ def _spec_for(item, text: str) -> dict[str, list[str]]:
     return spec
 
 
-def parse(message: str, lines: list[CartLine]) -> tuple[list[dict], str]:
-    """返回动作列表与一句回复。只处理 L1 能覆盖的说法。"""
+def _resolve_target(lines: list[CartLine], focus: Focus | None) -> CartLine | None:
+    """「那个」是哪一行。定不下来就返回 None，由调用方去问，不许猜。
+
+    优先级：指纹 > 商品 id 且该商品只有一行 > 整车只有一行。
+    """
+    if focus is not None:
+        if focus.key:
+            for line in lines:
+                if line.key == focus.key:
+                    return line
+        if focus.item_id:
+            rows = [line for line in lines if line.item_id == focus.item_id]
+            if len(rows) == 1:
+                return rows[0]
+    if len(lines) == 1:
+        return lines[0]
+    return None
+
+
+def _anaphora(text: str, lines: list[CartLine], focus: Focus | None):
+    """纯指代句。认出就返回 (动作, 回复)，认不出返回 None 交给后面的常规解析。"""
+    wants_remove = any(word in text for word in ANAPHORA_REMOVE)
+    wants_add = any(word in text for word in ANAPHORA_ADD)
+    if not (wants_add or wants_remove):
+        return None
+
+    target = _resolve_target(lines, focus)
+    if target is None:
+        if not lines:
+            return [], "购物车还是空的，你说的是哪一样？直接报名字就行。"
+        names = "、".join(line.name for line in lines[:3])
+        return [], f"你说的「那个」我不太确定，是{names}里的哪一样？"
+
+    if wants_remove:
+        return [{"type": "remove_item", "key": target.key}], f"好，{target.name}去掉了。"
+
+    hit = re.search(f"再(?:来|要|加|补)?({NUM}){UNIT}", text)
+    qty = _to_int(hit.group(1)) if hit else (focus.qty if focus and focus.qty else 1)
+    if qty < 1:
+        qty = 1
+    return (
+        [{"type": "add_item", "item_id": target.item_id, "qty": qty, "spec": target.spec}],
+        f"好，{target.name}再来{qty}{target.unit}。",
+    )
+
+
+def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tuple[list[dict], str]:
+    """返回动作列表与一句回复。只处理 L1 能覆盖的说法，外加纯指代。"""
     text = (message or "").strip()
     if not text:
         return [], "你是想加点什么？"
 
     actions: list[dict] = []
 
-    if any(word in text for word in CLEAR_WORDS):
+    # 指代要排在清空判定前面：「那个不要了」整句含「不要了」，先让指代认领掉
+    matched = _match_items(text)
+    if not matched:
+        handled = _anaphora(text, lines, focus)
+        if handled is not None:
+            return handled
+
+    if _wants_clear(text):
         actions.append({"type": "clear_cart"})
         return actions, "行，购物车清空了，重新点吧。"
 
-    matched = _match_items(text)
     cleaned = text
     for _, _, start, end in sorted(matched, key=lambda row: -row[2]):
         cleaned = cleaned[:start] + "□" * (end - start) + cleaned[end:]
