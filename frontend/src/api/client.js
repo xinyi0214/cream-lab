@@ -55,3 +55,11 @@ export function sendChat(message, history, cart, focus) {
     CHAT_TIMEOUT
   )
 }
+
+/** 结算下单。只传商品、数量、规格，金额由服务端重算，客户端一个价格字段都不传。 */
+export function placeOrder(cart, dining, remark) {
+  return request('/api/order', {
+    method: 'POST',
+    body: JSON.stringify({ cart, dining, remark })
+  })
+}

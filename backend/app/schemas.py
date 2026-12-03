@@ -107,6 +107,40 @@ class CartResult(BaseModel):
     checkout: bool
 
 
+# ---------- 订单 ----------
+
+
+class OrderIn(BaseModel):
+    """下单入参。和加购一样只收商品、数量、规格，价格一概不收。"""
+
+    cart: list[CartLineIn] = Field(default_factory=list)
+    dining: Literal["堂食", "自取"] = "自取"
+    remark: str = ""
+
+
+class OrderLine(BaseModel):
+    """下单那一刻的商品快照。菜单改价或下架都不影响已生成的订单。"""
+
+    item_id: str
+    name: str
+    unit: str
+    qty: int
+    unit_price: float
+    line_total: float
+    spec: dict[str, list[str]] = Field(default_factory=dict)
+
+
+class Order(BaseModel):
+    order_no: str
+    created_at: str
+    dining: str
+    remark: str = ""
+    count: int
+    total: float
+    items: list[OrderLine]
+    eta_minutes: int = 0
+
+
 # ---------- 对话 ----------
 
 

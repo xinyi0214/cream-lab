@@ -3,15 +3,19 @@ import { computed, ref } from 'vue'
 import { useCartStore } from '../stores/cart'
 import { formatSpec } from '../utils/spec'
 import { formatMoney } from '../utils/money'
+import CheckoutSheet from './CheckoutSheet.vue'
 
 const cart = useCartStore()
 const open = ref(false)
+const checkoutOpen = ref(false)
 
 const totalText = computed(() => formatMoney(cart.total))
 const visible = computed(() => cart.count > 0 || open.value)
 
-function close() {
+/** 打开结算时先收起购物车面板，两层不叠。 */
+function openCheckout() {
   open.value = false
+  checkoutOpen.value = true
 }
 </script>
 
@@ -38,8 +42,6 @@ function close() {
             <span class="line-price">{{ formatMoney(line.line_total) }}</span>
           </li>
         </ul>
-
-        <p class="tip">结算在 M4 落地，现在只能看不能下单。</p>
       </section>
     </transition>
 
@@ -49,9 +51,13 @@ function close() {
         <span class="label">{{ open ? '收起' : '查看' }}</span>
       </button>
       <span class="total">{{ totalText }}</span>
-      <button type="button" class="checkout" disabled>去结算</button>
+      <button type="button" class="checkout" :disabled="cart.count === 0 || cart.pending" @click="openCheckout">
+        去结算
+      </button>
     </div>
   </div>
+
+  <CheckoutSheet v-if="checkoutOpen" @close="checkoutOpen = false" />
 </template>
 
 <style scoped>
@@ -142,12 +148,6 @@ function close() {
   font-family: var(--font-serif);
   font-size: 13.5px;
   color: var(--red);
-}
-
-.tip {
-  margin-top: 10px;
-  font-size: 11px;
-  color: var(--ink-3);
 }
 
 .bar {
