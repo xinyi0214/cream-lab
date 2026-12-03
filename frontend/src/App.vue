@@ -12,7 +12,7 @@ const tab = ref('menu')
   <div class="page">
     <header class="top">
       <div class="mascot">
-        <Mascot variant="chiikawa" />
+        <Mascot />
       </div>
       <div class="title">
         <h1>奶油研究所</h1>
@@ -45,13 +45,13 @@ const tab = ref('menu')
   display: flex;
   align-items: flex-end;
   gap: 14px;
-  padding-bottom: 18px;
+  padding-bottom: 22px;
   flex-wrap: wrap;
 }
 
 .mascot {
-  width: 96px;
-  flex: 0 0 96px;
+  width: 108px;
+  flex: 0 0 108px;
 }
 
 .title {

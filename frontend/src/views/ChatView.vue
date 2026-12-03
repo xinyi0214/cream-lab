@@ -68,7 +68,7 @@ onMounted(() => {
   <section class="chat">
     <div ref="listEl" class="list">
       <div v-if="showQuick" class="hello">
-        <div class="hello-art"><Mascot variant="chiikawa" /></div>
+        <div class="hello-art"><Mascot /></div>
         <p class="hello-title">直接跟我说想吃什么</p>
         <p class="hello-body">
           菜名、份量、甜度加料都能一句话说完。说错了也行，让我改就行。
