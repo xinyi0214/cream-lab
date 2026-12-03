@@ -105,3 +105,37 @@ class CartResult(BaseModel):
     rejected: list[CartIssue]
     warnings: list[CartIssue]
     checkout: bool
+
+
+# ---------- 对话 ----------
+
+
+class ChatTurn(BaseModel):
+    """一轮历史。只存文字，不存工具调用，上下文靠购物车快照补足。"""
+
+    role: Literal["user", "assistant"]
+    content: str
+
+
+class ChatRequest(BaseModel):
+    message: str
+    history: list[ChatTurn] = Field(default_factory=list)
+    cart: list[CartLineIn] = Field(default_factory=list)
+
+
+class ChatResult(BaseModel):
+    """reply 是模型说的话，summary 是服务端按执行结果生成的动作摘要。
+
+    价格一律出现在 summary 与 cart 里，不取自模型。
+    """
+
+    reply: str
+    summary: str = ""
+    actions: list[CartAction] = Field(default_factory=list)
+    cart: list[CartLine]
+    totals: CartTotals
+    rejected: list[CartIssue] = Field(default_factory=list)
+    warnings: list[CartIssue] = Field(default_factory=list)
+    checkout: bool = False
+    degraded: bool = False
+    model: str = ""

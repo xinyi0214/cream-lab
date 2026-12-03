@@ -2,7 +2,7 @@
 
 > 描述架构现状。每完成一个模块更新一次。设计意图见 `docs/00-项目框架.md`，规范见 `PROJECT_RULES.md`。
 
-版本 v0.4 · 2026-12-03 · 当前状态：M2 已完成
+版本 v0.5 · 2026-12-03 · 当前状态：M3 已完成
 
 ---
 
@@ -28,9 +28,11 @@
 │  services/cart.py  金额计算与购物车执行        │
 │  services/guard.py 动作校验，三道闸前两道      │
 │  services/order.py 订单生成                   │
-│  ai/prompts.py     提示词                     │
-│  ai/tools.py       动作定义与模型调用          │
-│  ai/guard.py       三道闸校验                  │
+│  ai/agent.py       对话编排，动作归一与守门     │
+│  ai/prompts.py     提示词，含菜单与购物车快照   │
+│  ai/tools.py       五个工具定义与动作解析       │
+│  ai/llm.py         模型调用，超时重试          │
+│  ai/fallback.py    本地规则兜底与评测基线       │
 └───────────────────┬─────────────────────────┘
                     │
 ┌───────────────────▼─────────────────────────┐
@@ -49,28 +51,36 @@
 | menu 服务 | menu.json | chat、order、前端菜单页 |
 | cart 服务 | menu 服务、guard | chat、order、前端购物车 |
 | guard | menu 服务 | cart、ai |
-| ai 层 | menu 服务、cart 服务只读 | chat |
+| ai 层 | menu 服务、cart 服务只读、llm | chat |
+| llm | 无 | ai/agent |
+| fallback | menu 服务 | ai/agent |
 | order 服务 | cart 服务、orders.db | 结算接口 |
 | 前端 cart store | 无 | 菜单页、购物车、对话页 |
 
 关键约束：ai 层对 cart 只读，产出动作列表交给 cart 服务执行。ai 层永远不直接改购物车。
+校验不在 ai 层另写一份，`services/guard.py` 是唯一实现，ai 层只是调用方。
 
 ## 3. 一次对话点单的数据流
 
 ```
-用户输入「来个香辣鸡腿堡，两杯可乐」
+用户输入「来一份提拉米苏，两杯冰美式」
   → 前端 chat store 打包 message、cart、history
   → POST /api/chat
-  → routers/chat.py 校验入参
-  → ai/tools.py 拼系统提示，含菜单全文与购物车快照
-  → 调用 DeepSeek，拿回 reply 与 actions
-  → ai/guard.py 三道闸校验 actions
+  → ai/agent.py 先把 cart 过一遍 cart 服务，得到带指纹的购物车快照
+  → ai/prompts.py 拼系统提示，含菜单全文与购物车快照
+  → ai/llm.py 调 DeepSeek，拿回 tool_calls 或正文 JSON
+  → ai/tools.py 两种路径都解析成动作列表
+  → ai/agent.py 白名单过滤 + 商品存在性校验，不合规的转成 rejected
   → services/cart.py 执行动作，重算金额
-  → 返回 reply、actions、全量 cart
+  → 返回 reply、summary、actions、全量 cart
   → 前端用返回的 cart 覆盖本地 store
 ```
 
 金额只在 services/cart.py 出现一次。前端不参与计算，模型不参与计算。
+`summary` 由服务端按执行结果生成，界面上所有数字都来自它，不取自模型的话术。
+
+模型不可用时，`ai/llm.py` 抛 `LLMError`，`ai/agent.py` 转 `ai/fallback.py` 的规则引擎，
+结果标 `degraded: true`。见 ADR-0008。
 
 ## 4. 接口契约
 
@@ -115,20 +125,35 @@
 入参：
 
 ```json
-{ "message": "来个香辣鸡腿堡", "cart": [], "history": [], "dining": "堂食" }
+{
+  "message": "来一份提拉米苏，两杯冰美式",
+  "cart": [{ "item_id": "c01", "qty": 1, "spec": { "sweet": ["标准"] } }],
+  "history": [{ "role": "user", "content": "你好" }, { "role": "assistant", "content": "想吃点什么？" }]
+}
 ```
+
+`history` 是之前所有轮次，前端持有全部历史，服务端只保留最后 50 条防超窗。见 ADR-0008。
 
 出参：
 
 ```json
 {
-  "reply": "加上了，要不要配杯可乐",
-  "actions": [{ "type": "add_item", "item_id": "b01", "qty": 1, "spec": "正常辣" }],
-  "cart": [],
-  "totals": {},
-  "degraded": false
+  "reply": "好，给你加上了。",
+  "summary": "提拉米苏×1、冰美式×2，共 3 件 ¥68.00",
+  "actions": [{ "type": "add_item", "item_id": "c01", "qty": 1, "spec": null }],
+  "cart": [{ "key": "c01|addon:|sweet:标准", "item_id": "c01", "name": "提拉米苏", "unit": "份",
+             "qty": 1, "unit_price": 32, "line_total": 32, "spec": { "sweet": ["标准"], "addon": [] } }],
+  "totals": { "count": 1, "total": 32 },
+  "rejected": [{ "index": 0, "type": "add_item", "message": "菜单里没有 龙虾堡" }],
+  "warnings": [],
+  "checkout": false,
+  "degraded": false,
+  "model": "deepseek-chat"
 }
 ```
+
+`reply` 是模型说的话，`summary` 是服务端按执行结果生成的动作摘要。
+客户端不得从 `reply` 里解析金额，所有数字以 `summary` 与 `cart` 为准。
 
 ### POST /api/order
 
@@ -176,7 +201,7 @@ order_no, dining, items, totals, remark, created_at
 | 状态 | 存放位置 | 生命周期 | 唯一来源 |
 |---|---|---|---|
 | 购物车 | Pinia cart store | 会话内 | 前端持有，每次动作由服务端返回全量覆盖 |
-| 对话历史 | Pinia chat store | 会话内，保留最近 10 轮 | 前端 |
+| 对话历史 | Pinia chat store | 会话内，全部保留；服务端只取最后 50 条 | 前端 |
 | 菜单 | 前端 menu store + 服务端内存缓存 | 会话内 / 进程级 | menu.json |
 | 订单 | SQLite | 持久 | 服务端 |
 
@@ -189,19 +214,23 @@ order_no, dining, items, totals, remark, created_at
 | M0 工程骨架 | 已完成 · 2026-12-03 |
 | M1 菜单服务 | 已完成 · 2026-12-03 |
 | M2 动作协议与购物车 | 已完成 · 2026-12-03 |
-| M3 L1 对话点餐 | 未开始 |
+| M3 对话理解 L1 | 已完成 · 2026-12-03 |
 | M4 结算下单 | 未开始 |
 | M5 L2 多轮改单 | 未开始 |
 | M6 L3 模糊配餐 | 未开始 |
 | M7 评估 | 未开始 |
 | M8 收尾 | 未开始 |
 
-备注：M0 落地前后端骨架与 `/api/health`；M1 落地 `/api/menu`、21 道甜品菜单、菜单页与规格弹层；M2 落地 `/api/cart`、五个动作、三道闸前两道，前端算价的临时文件已删除。早期原型已于 2026-12-03 删除。
+备注：M0 落地前后端骨架与 `/api/health`；M1 落地 `/api/menu`、21 道甜品菜单、菜单页与规格弹层；M2 落地 `/api/cart`、五个动作、三道闸前两道，前端算价的临时文件已删除；M3 落地 `/api/chat`、提示词、五个工具、双通道解析、本地兜底与对话面板。早期原型已于 2026-12-03 删除。
 
 ## 8. 已知待决
 
 1. SQLite 用原生 sqlite3 还是 SQLModel，等 M4 前定
 2. 整模蛋糕的取货时间字段是否进第一版，M4 前定
-3. 前端暂无单测框架，M3 引 vitest 时补 spec 工具与 cart store 队列的用例
+3. 前端暂无单测框架，M7 做评估时一并引 vitest，补 spec 工具与 cart store 队列的用例
 4. 每次动作一次往返，公网会有延迟，M8 若要上线再考虑乐观更新
 5. `checkout` 动作目前只置标记，真正的下单在 M4
+6. 模型的自然语言回复里偶尔自己带价格，目前只靠提示词约束，没有做后处理过滤。
+   界面上的金额一律取 `summary` 与 `cart`，话术里的数字不参与展示，但也没有被拦掉
+7. 推荐克制原则（12.4）尚未实现，主动推荐要等 L3 有推荐能力再补
+8. 提示词目前全量注入 21 道菜的菜单，菜单上百道时要换检索

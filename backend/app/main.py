@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
-from app.routers import cart, health, menu
+from app.routers import cart, chat, health, menu
 
 app = FastAPI(
     title=settings.app_name,
@@ -23,3 +23,4 @@ app.add_middleware(
 app.include_router(health.router)
 app.include_router(menu.router)
 app.include_router(cart.router)
+app.include_router(chat.router)

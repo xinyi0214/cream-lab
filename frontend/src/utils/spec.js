@@ -24,10 +24,11 @@ export function specKey(itemId, spec) {
   return `${itemId}|${parts.join('|')}`
 }
 
-/** 把规格对象转成一行可读文字，例如「少糖 · 奶油+坚果碎」。 */
+/** 把规格对象转成一行可读文字，例如「少糖 · 奶油+坚果碎」。空值安全，模型给的规格可能为 null。 */
 export function formatSpec(spec) {
+  if (!spec) return ''
   return Object.values(spec)
-    .filter((values) => values.length)
+    .filter((values) => Array.isArray(values) && values.length)
     .map((values) => values.join('+'))
     .join(' · ')
 }

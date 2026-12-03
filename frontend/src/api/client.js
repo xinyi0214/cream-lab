@@ -1,10 +1,12 @@
 /* 网络请求统一入口。组件里不许出现裸 fetch，见 PROJECT_RULES.md 6.3。 */
 
 const TIMEOUT = 8000
+/** 对话要等模型，给足时间。后端自身 30 秒超时再加一次重试，这里留余量。 */
+const CHAT_TIMEOUT = 45000
 
-async function request(path, options = {}) {
+async function request(path, options = {}, timeout = TIMEOUT) {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), TIMEOUT)
+  const timer = setTimeout(() => controller.abort(), timeout)
 
   try {
     const resp = await fetch(path, {
@@ -22,7 +24,7 @@ async function request(path, options = {}) {
     return body.data
   } catch (err) {
     if (err.name === 'AbortError') {
-      throw new Error('请求超时，后端可能没启动')
+      throw new Error('等太久了，后端可能没响应')
     }
     throw err
   } finally {
@@ -40,4 +42,16 @@ export function executeCart(cart, actions) {
     method: 'POST',
     body: JSON.stringify({ cart, actions })
   })
+}
+
+/** 一句话进，返回话术、动作与重算后的购物车。history 是之前所有轮次。 */
+export function sendChat(message, history, cart) {
+  return request(
+    '/api/chat',
+    {
+      method: 'POST',
+      body: JSON.stringify({ message, history, cart })
+    },
+    CHAT_TIMEOUT
+  )
 }

@@ -67,5 +67,11 @@ export const useCartStore = defineStore('cart', () => {
     notice.value = ''
   }
 
-  return { lines, totals, pending, notice, count, total, isEmpty, add, setQty, remove, clear, clearNotice }
+  /** 对话接口已经返回了重算后的全量购物车，直接接管，不再发一次请求。 */
+  function adopt(nextLines, nextTotals) {
+    lines.value = nextLines || []
+    totals.value = nextTotals || { count: 0, total: 0 }
+  }
+
+  return { lines, totals, pending, notice, count, total, isEmpty, add, setQty, remove, clear, clearNotice, adopt }
 })

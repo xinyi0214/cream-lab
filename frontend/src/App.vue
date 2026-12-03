@@ -1,7 +1,11 @@
 <script setup>
+import { ref } from 'vue'
 import Mascot from './components/Mascot.vue'
 import MenuView from './views/MenuView.vue'
+import ChatView from './views/ChatView.vue'
 import CartBar from './components/CartBar.vue'
+
+const tab = ref('menu')
 </script>
 
 <template>
@@ -14,13 +18,19 @@ import CartBar from './components/CartBar.vue'
         <h1>奶油研究所</h1>
         <p class="sub">CAKE · DESSERT · COFFEE</p>
       </div>
-      <p class="bubble">想吃点什么？<br />点加号自己选，或者等会儿直接跟我说。</p>
+      <p class="bubble">想吃点什么？<br />自己点，或者直接跟我说。</p>
     </header>
 
-    <MenuView />
+    <nav class="switch">
+      <button type="button" :class="{ on: tab === 'menu' }" @click="tab = 'menu'">看菜单</button>
+      <button type="button" :class="{ on: tab === 'chat' }" @click="tab = 'chat'">跟小奶油说</button>
+    </nav>
+
+    <MenuView v-show="tab === 'menu'" />
+    <ChatView v-show="tab === 'chat'" />
     <CartBar />
 
-    <footer class="foot">M1 · 菜单与手动加购</footer>
+    <footer class="foot">M3 · 一句话点单</footer>
   </div>
 </template>
 
@@ -35,7 +45,7 @@ import CartBar from './components/CartBar.vue'
   display: flex;
   align-items: flex-end;
   gap: 14px;
-  padding-bottom: 24px;
+  padding-bottom: 18px;
   flex-wrap: wrap;
 }
 
@@ -75,6 +85,35 @@ import CartBar from './components/CartBar.vue'
   max-width: 240px;
 }
 
+.switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 5px;
+  margin-bottom: 16px;
+  border: var(--stroke-thin) solid var(--line-soft);
+  border-radius: 999px;
+  background: var(--card);
+}
+
+.switch button {
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  color: var(--ink-2);
+  padding: 7px 20px;
+  border-radius: 999px;
+  transition: all 0.16s ease;
+}
+
+.switch button:hover {
+  color: var(--red);
+}
+
+.switch button.on {
+  color: var(--card);
+  background: var(--red);
+  transform: rotate(-1deg);
+}
+
 .foot {
   margin-top: 26px;
   text-align: center;
@@ -89,6 +128,14 @@ import CartBar from './components/CartBar.vue'
     margin-left: 0;
     max-width: none;
     width: 100%;
+  }
+
+  .switch {
+    display: flex;
+  }
+
+  .switch button {
+    flex: 1;
   }
 }
 </style>

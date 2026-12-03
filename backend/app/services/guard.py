@@ -14,11 +14,13 @@ MAX_QTY = 99
 def sanitize_spec(item: MenuItem, raw: dict[str, list[str]] | None) -> tuple[dict[str, list[str]], list[str]]:
     """把规格修成合法状态。非法项回退默认值并返回说明，不静默吞掉。"""
     groups = {group.key: group for group in item.specs}
+    by_label = {group.label: group for group in item.specs}
     clean: dict[str, list[str]] = {}
     notes: list[str] = []
 
     for key, values in (raw or {}).items():
-        group = groups.get(key)
+        # 模型偶尔用中文标签当键，能对上就认，不改语义
+        group = groups.get(key) or by_label.get(key)
         if group is None:
             notes.append(f"未知规格 {key}，已忽略")
             continue
@@ -38,7 +40,7 @@ def sanitize_spec(item: MenuItem, raw: dict[str, list[str]] | None) -> tuple[dic
             notes.append(f"{group.label} 最多选 {group.max} 项，多出的已去掉")
             picked = picked[: group.max]
 
-        clean[key] = picked
+        clean[group.key] = picked
 
     for group in item.specs:
         if group.key in clean:
