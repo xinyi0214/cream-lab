@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import Mascot from './components/Mascot.vue'
 
 const info = ref(null)
 const loading = ref(true)
@@ -38,24 +39,7 @@ onMounted(check)
 
     <main class="card">
       <div class="scene">
-        <svg class="mascot" viewBox="0 0 200 160" role="img" aria-label="店员小动物">
-          <g fill="none" stroke="#A32B2B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="66" cy="34" r="15" fill="#FFFDFA" />
-            <circle cx="134" cy="34" r="15" fill="#FFFDFA" />
-            <circle cx="100" cy="68" r="42" fill="#FFFDFA" />
-            <ellipse cx="74" cy="80" rx="9" ry="5" fill="rgba(163,43,43,0.13)" stroke="none" />
-            <ellipse cx="126" cy="80" rx="9" ry="5" fill="rgba(163,43,43,0.13)" stroke="none" />
-            <circle cx="84" cy="64" r="3.6" fill="#A32B2B" stroke="none" />
-            <circle cx="116" cy="64" r="3.6" fill="#A32B2B" stroke="none" />
-            <path d="M94 76 q6 7 12 0" />
-            <path d="M8 128 H192" stroke-width="2.6" />
-            <rect x="26" y="109" width="34" height="19" rx="5" fill="#FFFDFA" />
-            <path d="M26 117 q8.5 -7 17 0 q8.5 7 17 0" />
-            <circle cx="43" cy="105" r="3.6" fill="#A32B2B" stroke="none" />
-            <rect x="140" y="109" width="26" height="19" rx="4" fill="#FFFDFA" />
-            <path d="M166 113 q9 1 9 8 q0 7 -9 6" />
-          </g>
-        </svg>
+        <Mascot variant="chiikawa" />
         <p class="bubble">欢迎光临<br />想吃点什么？</p>
       </div>
 
@@ -121,11 +105,6 @@ onMounted(check)
   align-items: center;
   gap: 10px;
   padding-bottom: 18px;
-}
-
-.mascot {
-  width: 190px;
-  flex: 0 0 190px;
 }
 
 .bubble {
