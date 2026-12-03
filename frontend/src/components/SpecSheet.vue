@@ -1,8 +1,9 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import FoodArt from './FoodArt.vue'
 import { cloneSpec, defaultSpec } from '../utils/spec'
-import { formatMoney, unitPrice } from '../utils/price'
+import { formatMoney } from '../utils/money'
+import { executeCart } from '../api/client'
 
 const props = defineProps({
   item: { type: Object, default: null },
@@ -13,29 +14,51 @@ const emit = defineEmits(['close', 'confirm'])
 
 const spec = ref({})
 const qty = ref(1)
+const preview = ref(null)
+
+let timer = null
+let seq = 0
+
+/** 问服务端要价。前端不算钱，连单价都不乘数量。 */
+async function refresh() {
+  if (!props.item) return
+  const mine = ++seq
+  try {
+    const data = await executeCart([], [
+      { type: 'add_item', item_id: props.item.id, spec: spec.value, qty: qty.value }
+    ])
+    if (mine !== seq) return
+    const line = data.cart[0]
+    preview.value = line ? { unit: line.unit_price, total: line.line_total } : null
+  } catch (err) {
+    if (mine === seq) preview.value = null
+  }
+}
+
+watch(
+  [spec, qty],
+  () => {
+    clearTimeout(timer)
+    timer = setTimeout(refresh, 120)
+  },
+  { deep: true }
+)
 
 watch(
   () => props.item,
   (item) => {
-    if (item) {
-      spec.value = defaultSpec(item)
-      qty.value = 1
-    }
+    if (!item) return
+    spec.value = defaultSpec(item)
+    qty.value = 1
+    preview.value = null
   },
   { immediate: true }
 )
 
-const unitText = computed(() => {
-  if (!props.item) return '¥0'
-  return formatMoney(unitPrice(props.item, spec.value))
-})
+onBeforeUnmount(() => clearTimeout(timer))
 
-const totalText = computed(() => {
-  if (!props.item) return '¥0'
-  const one = unitPrice(props.item, spec.value)
-  return formatMoney(Math.round(one * qty.value * 100) / 100)
-})
-
+const unitText = computed(() => (preview.value ? formatMoney(preview.value.unit) : '—'))
+const totalText = computed(() => (preview.value ? formatMoney(preview.value.total) : '—'))
 const groups = computed(() => props.item?.specs || [])
 
 function isPicked(group, option) {
@@ -108,7 +131,7 @@ function submit() {
         </div>
         <button class="submit" type="button" @click="submit">
           加入购物车 · {{ totalText }}
-          <em>单价 {{ unitText }}</em>
+          <em>单价 {{ unitText }}，由后端计算</em>
         </button>
       </footer>
     </section>

@@ -33,3 +33,11 @@ async function request(path, options = {}) {
 export function fetchMenu() {
   return request('/api/menu')
 }
+
+/** 传当前购物车与一批动作，返回服务端重算后的全量购物车。 */
+export function executeCart(cart, actions) {
+  return request('/api/cart', {
+    method: 'POST',
+    body: JSON.stringify({ cart, actions })
+  })
+}

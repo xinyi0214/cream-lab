@@ -1,6 +1,6 @@
 <script setup>
 import FoodArt from './FoodArt.vue'
-import { formatMoney } from '../utils/price'
+import { formatMoney } from '../utils/money'
 
 const props = defineProps({
   item: { type: Object, required: true },

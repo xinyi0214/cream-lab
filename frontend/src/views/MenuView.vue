@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useMenuStore } from '../stores/menu'
 import { useCartStore } from '../stores/cart'
 import ProductCard from '../components/ProductCard.vue'
@@ -9,6 +9,18 @@ const menu = useMenuStore()
 const cart = useCartStore()
 
 const picking = ref(null)
+let noticeTimer = null
+
+watch(
+  () => cart.notice,
+  (message) => {
+    if (!message) return
+    clearTimeout(noticeTimer)
+    noticeTimer = setTimeout(() => cart.clearNotice(), 2600)
+  }
+)
+
+onBeforeUnmount(() => clearTimeout(noticeTimer))
 
 const sheetIcon = computed(() => (picking.value ? menu.categoryIcon(picking.value.cat) : 'cake'))
 const showEmpty = computed(() => !menu.loading && !menu.error && menu.currentItems.length === 0)
@@ -23,9 +35,9 @@ function openSheet(item) {
   picking.value = item
 }
 
-function confirmAdd({ item, spec, qty }) {
-  cart.add(item, spec, qty)
+async function confirmAdd({ item, spec, qty }) {
   picking.value = null
+  await cart.add(item, spec, qty)
 }
 </script>
 
@@ -77,6 +89,10 @@ function confirmAdd({ item, spec, qty }) {
       @close="picking = null"
       @confirm="confirmAdd"
     />
+
+    <transition name="toast">
+      <p v-if="cart.notice" class="toast">{{ cart.notice }}</p>
+    </transition>
   </section>
 </template>
 
@@ -172,5 +188,30 @@ function confirmAdd({ item, spec, qty }) {
   color: var(--red);
   border-bottom: 1px dashed var(--red);
   padding-bottom: 2px;
+}
+
+.toast {
+  position: fixed;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--card);
+  font-size: 12px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  z-index: 50;
+  max-width: min(420px, calc(100% - 40px));
+}
+
+.toast-enter-active,
+.toast-leave-active {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translate(-50%, -6px);
 }
 </style>

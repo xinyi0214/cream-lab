@@ -1,7 +1,8 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useCartStore } from '../stores/cart'
-import { formatMoney } from '../utils/price'
+import { formatSpec } from '../utils/spec'
+import { formatMoney } from '../utils/money'
 
 const cart = useCartStore()
 const open = ref(false)
@@ -20,21 +21,21 @@ function close() {
       <section v-if="open" class="panel">
         <header class="head">
           <span>购物车 · {{ cart.count }} 件</span>
-          <button type="button" class="clear" @click="cart.clear()">清空</button>
+          <button type="button" class="clear" :disabled="cart.pending" @click="cart.clear()">清空</button>
         </header>
 
         <ul class="lines">
           <li v-for="line in cart.lines" :key="line.key" class="line">
             <div class="info">
               <p class="name">{{ line.name }}</p>
-              <p class="spec">{{ line.specText || '默认规格' }}</p>
+              <p class="spec">{{ formatSpec(line.spec) || '默认规格' }}</p>
             </div>
             <div class="qty">
-              <button type="button" aria-label="减少" @click="cart.changeQty(line.key, -1)">−</button>
+              <button type="button" aria-label="减少" :disabled="cart.pending" @click="cart.setQty(line.key, line.qty - 1)">−</button>
               <span>{{ line.qty }}</span>
-              <button type="button" aria-label="增加" @click="cart.changeQty(line.key, 1)">+</button>
+              <button type="button" aria-label="增加" :disabled="cart.pending" @click="cart.setQty(line.key, line.qty + 1)">+</button>
             </div>
-            <span class="line-price">{{ formatMoney(line.unitPrice * line.qty) }}</span>
+            <span class="line-price">{{ formatMoney(line.line_total) }}</span>
           </li>
         </ul>
 

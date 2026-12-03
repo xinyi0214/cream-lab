@@ -1,0 +1,197 @@
+"""M2 购物车与动作协议测试。重点：金额只认服务端、非法动作不弄崩整单。"""
+
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.schemas import CartAction, CartLineIn, CartRequest
+from app.services.cart import execute
+
+client = TestClient(app)
+
+
+def run(cart=None, actions=None):
+    return execute(CartRequest(cart=cart or [], actions=actions or []))
+
+
+# ---------- 接口 ----------
+
+
+def test_cart_endpoint_shape() -> None:
+    resp = client.post("/api/cart", json={"cart": [], "actions": [{"type": "add_item", "item_id": "c01", "qty": 1}]})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["code"] == 0
+    assert set(body["data"].keys()) == {"cart", "totals", "rejected", "warnings", "checkout"}
+
+
+def test_unknown_action_type_is_refused() -> None:
+    resp = client.post("/api/cart", json={"cart": [], "actions": [{"type": "drop_table", "item_id": "c01"}]})
+    assert resp.status_code == 422
+
+
+# ---------- 加购与合并 ----------
+
+
+def test_add_one_item() -> None:
+    result = run(actions=[CartAction(type="add_item", item_id="c01", qty=1)])
+    assert len(result.cart) == 1
+    line = result.cart[0]
+    assert line.item_id == "c01"
+    assert line.unit_price == 32
+    assert result.totals.count == 1
+    assert result.totals.total == 32
+
+
+def test_add_with_toppings_raises_price() -> None:
+    action = CartAction(type="add_item", item_id="c01", qty=1, spec={"sweet": ["标准"], "addon": ["奶油", "坚果碎"]})
+    result = run(actions=[action])
+    assert result.cart[0].unit_price == 39
+    assert result.warnings == []
+
+
+def test_add_same_spec_merges() -> None:
+    action = CartAction(type="add_item", item_id="c01", qty=2, spec={"sweet": ["少糖"], "addon": ["奶油"]})
+    result = run(actions=[action, action])
+    assert len(result.cart) == 1
+    assert result.cart[0].qty == 4
+    assert result.totals.total == 140
+
+
+def test_spec_order_does_not_split_lines() -> None:
+    first = CartAction(type="add_item", item_id="c01", qty=1, spec={"sweet": ["标准"], "addon": ["奶油", "坚果碎"]})
+    second = CartAction(type="add_item", item_id="c01", qty=1, spec={"addon": ["坚果碎", "奶油"], "sweet": ["标准"]})
+    result = run(actions=[first, second])
+    assert len(result.cart) == 1
+    assert result.cart[0].qty == 2
+
+
+def test_different_spec_keeps_separate_lines() -> None:
+    first = CartAction(type="add_item", item_id="c01", qty=1, spec={"sweet": ["标准"]})
+    second = CartAction(type="add_item", item_id="c01", qty=1, spec={"sweet": ["少糖"]})
+    result = run(actions=[first, second])
+    assert len(result.cart) == 2
+
+
+# ---------- 改单 ----------
+
+
+def test_set_qty_changes_line() -> None:
+    cart = [CartLineIn(item_id="c01", qty=1, spec={"sweet": ["标准"]})]
+    result = run(cart=cart, actions=[CartAction(type="set_qty", item_id="c01", qty=3)])
+    assert result.cart[0].qty == 3
+    assert result.cart[0].line_total == 96
+
+
+def test_set_qty_zero_removes_line() -> None:
+    cart = [CartLineIn(item_id="c01", qty=2, spec={"sweet": ["标准"]})]
+    result = run(cart=cart, actions=[CartAction(type="set_qty", item_id="c01", qty=0)])
+    assert result.cart == []
+    assert result.totals.total == 0
+
+
+def test_remove_item() -> None:
+    cart = [CartLineIn(item_id="c01", qty=2, spec={"sweet": ["标准"]})]
+    result = run(cart=cart, actions=[CartAction(type="remove_item", item_id="c01")])
+    assert result.cart == []
+
+
+def test_clear_cart() -> None:
+    cart = [CartLineIn(item_id="c01", qty=1), CartLineIn(item_id="d01", qty=2)]
+    result = run(cart=cart, actions=[CartAction(type="clear_cart")])
+    assert result.cart == []
+    assert result.totals.count == 0
+
+
+def test_checkout_flag() -> None:
+    cart = [CartLineIn(item_id="c01", qty=1)]
+    result = run(cart=cart, actions=[CartAction(type="checkout")])
+    assert result.checkout is True
+    assert result.totals.total == 32
+
+
+# ---------- 三道闸 ----------
+
+
+def test_unknown_item_rejected() -> None:
+    result = run(actions=[CartAction(type="add_item", item_id="龙虾堡", qty=1)])
+    assert result.cart == []
+    assert len(result.rejected) == 1
+    assert "龙虾堡" in result.rejected[0].message
+
+
+def test_unknown_spec_key_falls_back() -> None:
+    action = CartAction(type="add_item", item_id="c01", qty=1, spec={"辣度": ["特辣"]})
+    result = run(actions=[action])
+    assert "辣度" not in result.cart[0].spec
+    assert result.cart[0].spec["sweet"] == ["标准"]
+    assert result.warnings
+
+
+def test_invalid_spec_option_falls_back_to_default() -> None:
+    action = CartAction(type="add_item", item_id="c01", qty=1, spec={"sweet": ["变态甜"]})
+    result = run(actions=[action])
+    assert result.cart[0].spec["sweet"] == ["标准"]
+    assert any("甜度" in w.message for w in result.warnings)
+
+
+def test_single_group_with_two_values_is_corrected() -> None:
+    action = CartAction(type="add_item", item_id="c01", qty=1, spec={"sweet": ["标准", "少糖"]})
+    result = run(actions=[action])
+    assert result.cart[0].spec["sweet"] == ["标准"]
+    assert result.warnings
+
+
+def test_multi_group_over_limit_is_trimmed() -> None:
+    action = CartAction(type="add_item", item_id="c01", qty=1, spec={"addon": ["奶油", "可可粉", "坚果碎"]})
+    result = run(actions=[action])
+    assert len(result.cart[0].spec["addon"]) == 2
+    assert result.warnings
+
+
+def test_bad_qty_rejected() -> None:
+    for qty in (0, -1, 200):
+        result = run(actions=[CartAction(type="add_item", item_id="c01", qty=qty)])
+        assert result.cart == []
+        assert result.rejected
+
+
+def test_set_qty_missing_line_rejected() -> None:
+    result = run(actions=[CartAction(type="set_qty", item_id="c01", qty=2)])
+    assert result.rejected
+    assert result.cart == []
+
+
+def test_client_price_is_ignored() -> None:
+    resp = client.post(
+        "/api/cart",
+        json={"cart": [{"item_id": "c01", "qty": 1, "unit_price": 0.01, "line_total": 0.01}], "actions": []},
+    )
+    data = resp.json()["data"]
+    assert data["cart"][0]["unit_price"] == 32
+    assert data["totals"]["total"] == 32
+
+
+def test_cart_line_with_unknown_item_is_dropped() -> None:
+    result = run(cart=[CartLineIn(item_id="不存在的商品", qty=1)])
+    assert result.cart == []
+    assert result.rejected
+
+
+# ---------- 合计 ----------
+
+
+def test_totals_across_categories() -> None:
+    cart = [
+        CartLineIn(item_id="c01", qty=2, spec={"sweet": ["标准"], "addon": ["奶油", "坚果碎"]}),
+        CartLineIn(item_id="c02", qty=1, spec={"sweet": ["少糖"]}),
+    ]
+    result = run(cart=cart)
+    assert result.totals.count == 3
+    assert result.totals.total == 116
+
+
+def test_empty_cart_totals_zero() -> None:
+    result = run()
+    assert result.totals.count == 0
+    assert result.totals.total == 0
+    assert result.cart == []

@@ -47,3 +47,61 @@ class Menu(BaseModel):
     currency: str
     categories: list[Category]
     items: list[MenuItem]
+
+
+# ---------- 购物车 ----------
+
+
+class CartLineIn(BaseModel):
+    """客户端传来的购物车行。只保留商品、数量、规格，价格一律不收。"""
+
+    item_id: str
+    qty: int = 1
+    spec: dict[str, list[str]] = Field(default_factory=dict)
+
+
+class CartAction(BaseModel):
+    """五种动作，白名单外的类型在解析阶段就会被拒。"""
+
+    type: Literal["add_item", "set_qty", "remove_item", "clear_cart", "checkout"]
+    item_id: str | None = None
+    key: str | None = None
+    qty: int | None = None
+    spec: dict[str, list[str]] | None = None
+
+
+class CartLine(BaseModel):
+    key: str
+    item_id: str
+    name: str
+    unit: str
+    qty: int
+    unit_price: float
+    line_total: float
+    spec: dict[str, list[str]]
+
+
+class CartTotals(BaseModel):
+    count: int
+    total: float
+
+
+class CartRequest(BaseModel):
+    cart: list[CartLineIn] = Field(default_factory=list)
+    actions: list[CartAction] = Field(default_factory=list)
+
+
+class CartIssue(BaseModel):
+    """被丢弃或被修正的动作。index 指在 actions 里的位置，来路不明的记为 -1。"""
+
+    index: int
+    type: str
+    message: str
+
+
+class CartResult(BaseModel):
+    cart: list[CartLine]
+    totals: CartTotals
+    rejected: list[CartIssue]
+    warnings: list[CartIssue]
+    checkout: bool

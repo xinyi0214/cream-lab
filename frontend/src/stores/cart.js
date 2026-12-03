@@ -1,59 +1,71 @@
 /*
- * 购物车。前端是真相源，M2 之后服务端每轮返回全量覆盖。
- * 组件不许自己存购物车数据，只能读这里。
+ * 购物车。前端只持有服务端返回的结果，不做任何加减与算价。
+ * 每次动作都是：把当前购物车和动作发给服务端，拿回全量覆盖。
+ * 见 ARCHITECTURE.md 第 6 节与 ADR-0007。
  */
 
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { cloneSpec, formatSpec, specKey } from '../utils/spec'
-import { unitPrice } from '../utils/price'
+import { executeCart } from '../api/client'
 
 export const useCartStore = defineStore('cart', () => {
-  /** 行结构：key, itemId, name, unit, qty, unitPrice, spec */
+  /** 行结构由后端定义：key, item_id, name, unit, qty, unit_price, line_total, spec */
   const lines = ref([])
+  const totals = ref({ count: 0, total: 0 })
+  const pending = ref(false)
+  const notice = ref('')
 
-  const count = computed(() => lines.value.reduce((sum, line) => sum + line.qty, 0))
-  const total = computed(() =>
-    Math.round(lines.value.reduce((sum, line) => sum + line.qty * line.unitPrice, 0) * 100) / 100
-  )
+  const count = computed(() => totals.value.count)
+  const total = computed(() => totals.value.total)
   const isEmpty = computed(() => lines.value.length === 0)
 
-  function add(item, spec, qty = 1) {
-    const chosen = cloneSpec(spec)
-    const key = specKey(item.id, chosen)
-    const exist = lines.value.find((line) => line.key === key)
-    if (exist) {
-      exist.qty += qty
-      return
-    }
-    lines.value.push({
-      key,
-      itemId: item.id,
-      name: item.name,
-      unit: item.unit,
-      qty,
-      unitPrice: unitPrice(item, chosen),
-      spec: chosen,
-      specText: formatSpec(chosen)
+  /** 动作串行执行。并发提交会各带一份旧购物车，互相覆盖。 */
+  let queue = Promise.resolve()
+  let depth = 0
+
+  function apply(actions) {
+    depth += 1
+    pending.value = true
+    queue = queue.then(async () => {
+      const payload = lines.value.map((line) => ({
+        item_id: line.item_id,
+        qty: line.qty,
+        spec: line.spec
+      }))
+      try {
+        const data = await executeCart(payload, actions)
+        lines.value = data.cart
+        totals.value = data.totals
+        notice.value = data.rejected[0]?.message || data.warnings[0]?.message || ''
+      } catch (err) {
+        notice.value = err.message || '购物车操作失败'
+      } finally {
+        depth -= 1
+        if (depth === 0) pending.value = false
+      }
     })
+    return queue
   }
 
-  function changeQty(key, delta) {
-    const line = lines.value.find((row) => row.key === key)
-    if (!line) return
-    line.qty += delta
-    if (line.qty <= 0) {
-      remove(key)
-    }
+  function add(item, spec, qty = 1) {
+    return apply([{ type: 'add_item', item_id: item.id, spec, qty }])
+  }
+
+  function setQty(key, qty) {
+    return apply([{ type: 'set_qty', key, qty }])
   }
 
   function remove(key) {
-    lines.value = lines.value.filter((line) => line.key !== key)
+    return apply([{ type: 'remove_item', key }])
   }
 
   function clear() {
-    lines.value = []
+    return apply([{ type: 'clear_cart' }])
   }
 
-  return { lines, count, total, isEmpty, add, changeQty, remove, clear }
+  function clearNotice() {
+    notice.value = ''
+  }
+
+  return { lines, totals, pending, notice, count, total, isEmpty, add, setQty, remove, clear, clearNotice }
 })
