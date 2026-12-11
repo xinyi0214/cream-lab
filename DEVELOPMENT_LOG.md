@@ -1059,7 +1059,7 @@ package.json 加 test 与 test:watch。
    `menu_text()` 每行带过敏原与原料两行；`ai/agent.py` 的 `_normalize` 认套餐 id 或名字；
    `ai/fallback.py` 补 24 个新品的别名与 9 条套餐别名。
 10. 菜单数据 2.0 版，45 道商品 12 分类 5 套餐，`combo_discount` 0.9。
-    一次性生成脚本在 `D:\file_cleanup\menu_build.py`，没有进仓库。
+    一次性生成脚本在 `D:\file_cleanup\智能点餐\menu_build.py`，没有进仓库。
 
 **前端**
 
