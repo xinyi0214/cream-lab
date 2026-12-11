@@ -23,3 +23,6 @@ backend/data/*.db
 .idea/
 .DS_Store
 Thumbs.db
+
+# 评测用临时工作树
+_wt/

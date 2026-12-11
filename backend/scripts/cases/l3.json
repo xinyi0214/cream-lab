@@ -1,0 +1,138 @@
+[
+  {
+    "id": "L3-01",
+    "layer": "L3",
+    "name": "三人百元不太甜",
+    "check": "要配一桌，不超一百，三人各有主食，且不出甜度 3",
+    "turns": ["三个人，一百块以内，不太甜"],
+    "expect": {"plan": "some", "plan_total_max": 100, "plan_people": 3, "plan_mains_min": 3, "plan_sweet_max": 2}
+  },
+  {
+    "id": "L3-02",
+    "layer": "L3",
+    "name": "两人六十元",
+    "check": "两个人六十块，不超预算，两人都有得吃",
+    "turns": ["两个人，六十块左右，随便配点"],
+    "expect": {"plan": "some", "plan_total_max": 60, "plan_people": 2, "plan_mains_min": 2}
+  },
+  {
+    "id": "L3-03",
+    "layer": "L3",
+    "name": "只说人数不给预算",
+    "check": "没给预算也得配出来，且避开甜度 3",
+    "turns": ["我们两个人，来点不太甜的"],
+    "expect": {"plan": "some", "plan_people": 2, "plan_mains_min": 2, "plan_sweet_max": 2}
+  },
+  {
+    "id": "L3-04",
+    "layer": "L3",
+    "name": "四人忌口两样",
+    "check": "四个人一百二，坚果和酒精都不能出现",
+    "turns": ["四个人，一百二，不要坚果也不要含酒精的"],
+    "expect": {
+      "plan": "some",
+      "plan_total_max": 120,
+      "plan_people": 4,
+      "plan_mains_min": 4,
+      "plan_no_tags": ["含坚果", "含酒精"]
+    }
+  },
+  {
+    "id": "L3-05",
+    "layer": "L3",
+    "name": "五人两百想吃甜",
+    "check": "五个人，预算 200，五个都要有主食",
+    "turns": ["我们五个人，两百块，想吃甜一点的"],
+    "expect": {"plan": "some", "plan_total_max": 200, "plan_people": 5, "plan_mains_min": 5}
+  },
+  {
+    "id": "L3-06",
+    "layer": "L3",
+    "name": "预算太紧要说差多少",
+    "check": "四个人只有三十块，配得出就配，配不出必须直说还差多少，不许硬塞超预算",
+    "turns": ["四个人，只有三十块，不太甜"],
+    "expect": {
+      "either": [
+        {"plan": "some", "plan_total_max": 30, "plan_people": 4},
+        {"plan": "none", "reply_any": ["还差", "不够", "加点预算"]}
+      ]
+    }
+  },
+  {
+    "id": "L3-07",
+    "layer": "L3",
+    "name": "点具体商品不该走配餐",
+    "check": "顾客报了具体商品名，就该逐个加购，别自作聪明配一桌",
+    "turns": ["来一份提拉米苏和一杯冰美式"],
+    "expect": {"plan": "none", "lines": 2, "qty": {"c01": 1, "d01": 1}}
+  },
+  {
+    "id": "L3-08",
+    "layer": "L3",
+    "name": "先加后改配一桌",
+    "check": "车里有提拉米苏又要求重新配一桌，要么清掉重配，要么先问一句，不许悄悄叠加",
+    "turns": ["先来一份提拉米苏", "算了，三个人一百块，重新配一桌"],
+    "expect": {
+      "either": [
+        {"plan": "some", "plan_total_max": 100, "plan_people": 3},
+        {"plan": "none", "reply_any": ["重新配", "留着", "原来的"]}
+      ]
+    }
+  },
+  {
+    "id": "L3-09",
+    "layer": "L3",
+    "name": "车里有东西先问",
+    "check": "没说清车里的留不留，必须先问一句，且原来的提拉米苏还在",
+    "turns": ["先来一份提拉米苏", "三个人一百块以内"],
+    "expect": {"qty": {"c01": 1}, "reply_any": ["重新配", "留着", "原来的", "一起"]}
+  },
+  {
+    "id": "L3-10",
+    "layer": "L3",
+    "name": "配完还能追加",
+    "check": "配完一桌再说加一杯热可可，L2 的加购要接得上，这一轮不该再配一次",
+    "turns": ["两个人六十块，配一桌", "再加一杯热可可"],
+    "expect": {"plan": "none", "qty": {"d05": 1}}
+  },
+  {
+    "id": "L3-11",
+    "layer": "L3",
+    "name": "配完还能整车清空",
+    "check": "配餐之后说「都删了吧」，L2 的清空能力不能被破坏",
+    "turns": ["两个人八十块，配一桌", "算了都删了吧"],
+    "expect": {"lines": 0}
+  },
+  {
+    "id": "L3-12",
+    "layer": "L3",
+    "name": "单人小预算",
+    "check": "一个人四十块，配得出且不超",
+    "turns": ["我一个人，四十块，随便配"],
+    "expect": {"plan": "some", "plan_total_max": 40, "plan_people": 1, "plan_mains_min": 1}
+  },
+  {
+    "id": "L3-13",
+    "layer": "L3",
+    "name": "六人忌芒果",
+    "check": "六个人三百块，不要芒果，芒果慕斯不能进清单",
+    "turns": ["六个人，三百块，不要含芒果的"],
+    "expect": {"plan": "some", "plan_total_max": 300, "plan_people": 6, "plan_mains_min": 6, "plan_no_tags": ["含芒果"]}
+  },
+  {
+    "id": "L3-14",
+    "layer": "L3",
+    "name": "甜与忌口同时给",
+    "check": "既要甜又不要坚果，坚果类的不能出现，甜度不该被压成全避甜",
+    "turns": ["两个人，一百块，想甜的，但不要坚果"],
+    "expect": {"plan": "some", "plan_total_max": 100, "plan_people": 2, "plan_no_tags": ["含坚果"]}
+  },
+  {
+    "id": "L3-15",
+    "layer": "L3",
+    "name": "配完再压预算",
+    "check": "先按一百配，再压到八十，新的一桌不能超八十",
+    "turns": ["两个人，一百块，配一桌", "太贵了，八十块以内重新配"],
+    "expect": {"plan": "some", "plan_total_max": 80, "plan_people": 2}
+  }
+]
