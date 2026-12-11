@@ -297,7 +297,7 @@ order_no, dining, items, totals, remark, created_at
 | M5 L2 多轮改单 | 已完成 · 2026-12-03 |
 | M6 L3 模糊配餐 | 已完成 · 2026-12-11 |
 | M7 效果评估 | 已完成 · 2026-12-11 |
-| M8 收尾 | 未开始 |
+| M8 收尾 | 进行中 · 2026-12-11 |
 
 备注：M0 落地前后端骨架与 `/api/health`；M1 落地 `/api/menu`、21 道甜品菜单、菜单页与规格弹层；M2 落地 `/api/cart`、五个动作、三道闸前两道，前端算价的临时文件已删除；M3 落地 `/api/chat`、提示词、五个工具、双通道解析、本地兜底与对话面板；M4 落地 orders 服务、SQLite 落库、单号规则、`POST /api/order` 与前端结算层；M5 落地焦点状态、提示词 1.3、话术与动作一致性兜底、规则引擎指代，以及 `scripts/eval_l2.py` 真模型评测，11 条用例连续三轮全过；M6 落地 `services/planner.py` 配餐器、菜单 `sweet_level`、`plan_meal` 工具、picks 四道校验、`PlanCard` 配餐卡与 `scripts/eval_l3.py`，11 条用例连续两轮全过。M7 把三层评测集重建成 15 + 15 + 15 条，判定改声明式 JSON，新增 `scripts/eval_suite.py` 统一 runner，用 git worktree 隔离 v1.2 / v1.3 / v1.4 三个提交分别实跑，缺能力的版本记未覆盖而非 0%，结果与失败归因写在 `docs/20-评测报告.md`。早期原型已于 2026-12-03 删除。
 
@@ -305,7 +305,8 @@ order_no, dining, items, totals, remark, created_at
 
 1. SQLite 选型已定为标准库 sqlite3，不引 ORM，见 M4。订单表只有一张，ORM 的收益抵不过多一层依赖
 2. 整模蛋糕的取货时间字段仍未进模型，M4 跳过了，等真正需要预约时再加
-3. 前端仍无单测框架。M7 原计划一并引 vitest，实际只做了模型侧评测，前端用例推到 M8
+3. 前端单测已补，vitest 39 条盖住工具函数与 cart、chat 两个 store，不引 jsdom。
+   组件渲染测试仍未做，视觉问题继续靠截图核对，理由见 docs 第 11.1 节
 4. 每次动作一次往返，公网会有延迟，M8 若要上线再考虑乐观更新
 5. `checkout` 动作目前只置标记并回话，真正建单走 `POST /api/order`，由前端结算层触发
 6. 模型的自然语言回复里偶尔自己带价格，目前只靠提示词约束，没有做后处理过滤。
