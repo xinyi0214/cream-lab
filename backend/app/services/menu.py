@@ -26,7 +26,13 @@ def _fill_images(menu: Menu) -> Menu:
     for item in menu.items:
         url = gallery.image_url(item.id)
         items.append(item.model_copy(update={"image": url}) if url else item)
-    return menu.model_copy(update={"items": items})
+
+    combos: list[Combo] = []
+    for combo in menu.combos:
+        url = gallery.image_url(combo.id)
+        combos.append(combo.model_copy(update={"image": url}) if url else combo)
+
+    return menu.model_copy(update={"items": items, "combos": combos})
 
 
 def reload() -> None:

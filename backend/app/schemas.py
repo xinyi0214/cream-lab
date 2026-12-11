@@ -45,6 +45,8 @@ class MenuItem(BaseModel):
     id: str
     cat: str
     name: str
+    # 英文名只用于展示，参考菜单式的写法，不参与对话与算钱
+    name_en: str = ""
     price: float
     unit: str
     desc: str = ""
@@ -91,9 +93,12 @@ class Combo(BaseModel):
 
     id: str
     name: str
+    name_en: str = ""
     desc: str = ""
     tags: list[str] = Field(default_factory=list)
     items: list[ComboPick]
+    # 套餐自己的主图，与成员商品图分开。没图时前端显示占位
+    image: str | None = None
     # 下面三个由 menu 服务在加载时算好，写在 JSON 里也会被覆盖
     list_price: float = 0.0
     final_price: float = 0.0

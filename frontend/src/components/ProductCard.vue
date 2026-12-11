@@ -29,6 +29,7 @@ const priceText = formatMoney(props.item.price)
     </div>
 
     <h3 class="name">{{ item.name }}</h3>
+    <p v-if="item.name_en" class="name-en">{{ item.name_en }}</p>
     <p class="desc">{{ item.desc }}</p>
 
     <p class="allergens" :class="{ none: !item.allergens?.length }">
@@ -124,6 +125,15 @@ const priceText = formatMoney(props.item.price)
   font-size: 16px;
   color: var(--ink);
   letter-spacing: 0.04em;
+}
+
+.name-en {
+  margin-top: 2px;
+  font-size: 10.5px;
+  line-height: 1.6;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+  font-style: italic;
 }
 
 .desc {

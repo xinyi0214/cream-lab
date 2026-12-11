@@ -136,7 +136,8 @@
         "酒精",
         "咖啡因"
       ],
-      "ingredients": "马斯卡彭奶酪、手指饼干、浓缩咖啡、蛋黄、淡奶油、少量咖啡酒、可可粉"
+      "ingredients": "马斯卡彭奶酪、手指饼干、浓缩咖啡、蛋黄、淡奶油、少量咖啡酒、可可粉",
+      "name_en": "Classic Tiramisu"
     },
     {
       "id": "c02",
@@ -189,7 +190,8 @@
         "蛋",
         "麸质"
       ],
-      "ingredients": "可丽饼皮、鲜奶油、草莓、牛奶、鸡蛋、黄油"
+      "ingredients": "可丽饼皮、鲜奶油、草莓、牛奶、鸡蛋、黄油",
+      "name_en": "Strawberry Mille Crêpe"
     },
     {
       "id": "c03",
@@ -239,7 +241,8 @@
         "蛋",
         "麸质"
       ],
-      "ingredients": "宇治抹茶粉、鸡蛋、低筋面粉、淡奶油、细砂糖"
+      "ingredients": "宇治抹茶粉、鸡蛋、低筋面粉、淡奶油、细砂糖",
+      "name_en": "Matcha Roll Cake"
     },
     {
       "id": "c04",
@@ -275,7 +278,8 @@
         "大豆",
         "酒精"
       ],
-      "ingredients": "黑巧克力、酒渍樱桃、淡奶油、鸡蛋、低筋面粉、可可粉"
+      "ingredients": "黑巧克力、酒渍樱桃、淡奶油、鸡蛋、低筋面粉、可可粉",
+      "name_en": "Black Forest Gâteau"
     },
     {
       "id": "c05",
@@ -315,7 +319,8 @@
         "蛋",
         "麸质"
       ],
-      "ingredients": "奶油奶酪、淡奶油、鸡蛋、细砂糖、少量低筋面粉"
+      "ingredients": "奶油奶酪、淡奶油、鸡蛋、细砂糖、少量低筋面粉",
+      "name_en": "Basque Burnt Cheesecake"
     },
     {
       "id": "t01",
@@ -363,7 +368,8 @@
         "蛋",
         "麸质"
       ],
-      "ingredients": "千层酥皮、蛋黄、淡奶油、牛奶、细砂糖"
+      "ingredients": "千层酥皮、蛋黄、淡奶油、牛奶、细砂糖",
+      "name_en": "Portuguese Egg Tart"
     },
     {
       "id": "t02",
@@ -393,7 +399,8 @@
         "蛋",
         "麸质"
       ],
-      "ingredients": "甜酥皮、柠檬汁、柠檬皮、鸡蛋、黄油、意式蛋白霜"
+      "ingredients": "甜酥皮、柠檬汁、柠檬皮、鸡蛋、黄油、意式蛋白霜",
+      "name_en": "Lemon Tart"
     },
     {
       "id": "t03",
@@ -428,7 +435,8 @@
         "麸质",
         "肉桂"
       ],
-      "ingredients": "酥皮、苹果、肉桂粉、黄油、细砂糖、鸡蛋"
+      "ingredients": "酥皮、苹果、肉桂粉、黄油、细砂糖、鸡蛋",
+      "name_en": "Apple Pie"
     },
     {
       "id": "i01",
@@ -499,7 +507,8 @@
         "乳制品",
         "蛋"
       ],
-      "ingredients": "牛奶、淡奶油、蛋黄、香草荚、细砂糖"
+      "ingredients": "牛奶、淡奶油、蛋黄、香草荚、细砂糖",
+      "name_en": "Vanilla Bean Ice Cream"
     },
     {
       "id": "i02",
@@ -563,7 +572,8 @@
       "allergens": [
         "乳制品"
       ],
-      "ingredients": "牛奶、淡奶油、抹茶粉、细砂糖"
+      "ingredients": "牛奶、淡奶油、抹茶粉、细砂糖",
+      "name_en": "Matcha Ice Cream"
     },
     {
       "id": "i03",
@@ -612,7 +622,8 @@
         "乳制品",
         "坚果"
       ],
-      "ingredients": "牛奶、淡奶油、开心果酱、蛋黄、细砂糖"
+      "ingredients": "牛奶、淡奶油、开心果酱、蛋黄、细砂糖",
+      "name_en": "Pistachio Gelato"
     },
     {
       "id": "m01",
@@ -649,7 +660,8 @@
         "麸质",
         "芒果"
       ],
-      "ingredients": "芒果果茸、淡奶油、吉利丁、可可海绵、鸡蛋"
+      "ingredients": "芒果果茸、淡奶油、吉利丁、可可海绵、鸡蛋",
+      "name_en": "Mango Mousse"
     },
     {
       "id": "m02",
@@ -699,7 +711,8 @@
         "蛋",
         "大豆"
       ],
-      "ingredients": "黑巧克力、淡奶油、蛋黄、细砂糖"
+      "ingredients": "黑巧克力、淡奶油、蛋黄、细砂糖",
+      "name_en": "Dark Chocolate Mousse"
     },
     {
       "id": "m03",
@@ -734,7 +747,8 @@
         "乳制品",
         "蛋"
       ],
-      "ingredients": "柚子果茸、淡奶油、吉利丁、柠檬皮"
+      "ingredients": "柚子果茸、淡奶油、吉利丁、柠檬皮",
+      "name_en": "Yuzu Mousse"
     },
     {
       "id": "d01",
@@ -786,7 +800,8 @@
       "allergens": [
         "咖啡因"
       ],
-      "ingredients": "浅烘单品浓缩咖啡、冰水"
+      "ingredients": "浅烘单品浓缩咖啡、冰水",
+      "name_en": "Iced Americano"
     },
     {
       "id": "d02",
@@ -877,7 +892,8 @@
         "乳制品",
         "咖啡因"
       ],
-      "ingredients": "双份浓缩咖啡、全脂牛奶"
+      "ingredients": "双份浓缩咖啡、全脂牛奶",
+      "name_en": "Café Latte"
     },
     {
       "id": "d03",
@@ -946,7 +962,8 @@
         "乳制品",
         "咖啡因"
       ],
-      "ingredients": "抹茶粉、全脂牛奶、细砂糖"
+      "ingredients": "抹茶粉、全脂牛奶、细砂糖",
+      "name_en": "Iced Matcha Latte"
     },
     {
       "id": "d04",
@@ -976,7 +993,8 @@
       ],
       "sweet_level": 2,
       "allergens": [],
-      "ingredients": "现打气泡水、果酱、柠檬片"
+      "ingredients": "现打气泡水、果酱、柠檬片",
+      "name_en": "Sparkling Water"
     },
     {
       "id": "d05",
@@ -1025,7 +1043,8 @@
         "乳制品",
         "大豆"
       ],
-      "ingredients": "黑巧克力、全脂牛奶、细砂糖"
+      "ingredients": "黑巧克力、全脂牛奶、细砂糖",
+      "name_en": "Hot Chocolate"
     },
     {
       "id": "w01",
@@ -1077,7 +1096,8 @@
         "蛋",
         "麸质"
       ],
-      "ingredients": "戚风蛋糕体、鲜奶油、草莓、鸡蛋、低筋面粉"
+      "ingredients": "戚风蛋糕体、鲜奶油、草莓、鸡蛋、低筋面粉",
+      "name_en": "6-inch Strawberry Cream Cake"
     },
     {
       "id": "w02",
@@ -1130,7 +1150,8 @@
         "麸质",
         "大豆"
       ],
-      "ingredients": "黑巧克力甘纳许、可可戚风、鸡蛋、低筋面粉、淡奶油"
+      "ingredients": "黑巧克力甘纳许、可可戚风、鸡蛋、低筋面粉、淡奶油",
+      "name_en": "8-inch Chocolate Fudge Cake"
     },
     {
       "id": "b01",
@@ -1181,7 +1202,8 @@
         "麸质",
         "乳制品"
       ],
-      "ingredients": "小麦粉、黄油、牛奶、酵母、盐、细砂糖"
+      "ingredients": "小麦粉、黄油、牛奶、酵母、盐、细砂糖",
+      "name_en": "Butter Croissant"
     },
     {
       "id": "b02",
@@ -1216,7 +1238,8 @@
         "蛋",
         "坚果"
       ],
-      "ingredients": "小麦粉、黄油、杏仁粉、杏仁片、牛奶、鸡蛋、细砂糖"
+      "ingredients": "小麦粉、黄油、杏仁粉、杏仁片、牛奶、鸡蛋、细砂糖",
+      "name_en": "Almond Croissant"
     },
     {
       "id": "b03",
@@ -1251,7 +1274,8 @@
         "蛋",
         "大豆"
       ],
-      "ingredients": "小麦粉、黄油、黑巧克力、牛奶、鸡蛋、酵母"
+      "ingredients": "小麦粉、黄油、黑巧克力、牛奶、鸡蛋、酵母",
+      "name_en": "Chocolate Croissant"
     },
     {
       "id": "b04",
@@ -1287,7 +1311,8 @@
         "乳制品",
         "肉桂"
       ],
-      "ingredients": "小麦粉、黄油、肉桂粉、奶油奶酪、糖粉、牛奶"
+      "ingredients": "小麦粉、黄油、肉桂粉、奶油奶酪、糖粉、牛奶",
+      "name_en": "Cinnamon Roll"
     },
     {
       "id": "p01",
@@ -1320,7 +1345,8 @@
         "乳制品",
         "蛋"
       ],
-      "ingredients": "牛奶、鸡蛋、细砂糖、香草荚、焦糖"
+      "ingredients": "牛奶、鸡蛋、细砂糖、香草荚、焦糖",
+      "name_en": "Crème Caramel"
     },
     {
       "id": "p02",
@@ -1353,7 +1379,8 @@
         "乳制品",
         "蛋"
       ],
-      "ingredients": "牛奶、鸡蛋、抹茶粉、细砂糖"
+      "ingredients": "牛奶、鸡蛋、抹茶粉、细砂糖",
+      "name_en": "Matcha Panna Cotta"
     },
     {
       "id": "p03",
@@ -1370,7 +1397,8 @@
         "乳制品",
         "蛋"
       ],
-      "ingredients": "小麦粉、黄油、鸡蛋、牛奶、香草荚、玉米淀粉"
+      "ingredients": "小麦粉、黄油、鸡蛋、牛奶、香草荚、玉米淀粉",
+      "name_en": "Choux Cream Puff"
     },
     {
       "id": "p04",
@@ -1388,7 +1416,8 @@
         "蛋",
         "大豆"
       ],
-      "ingredients": "小麦粉、黄油、鸡蛋、黑巧克力、淡奶油、牛奶"
+      "ingredients": "小麦粉、黄油、鸡蛋、黑巧克力、淡奶油、牛奶",
+      "name_en": "Chocolate Éclair"
     },
     {
       "id": "s01",
@@ -1438,7 +1467,8 @@
         "乳制品",
         "大豆"
       ],
-      "ingredients": "全麦吐司、火腿、切达芝士、黄油、生菜、黄芥末酱"
+      "ingredients": "全麦吐司、火腿、切达芝士、黄油、生菜、黄芥末酱",
+      "name_en": "Ham & Cheese Sandwich"
     },
     {
       "id": "s02",
@@ -1472,7 +1502,8 @@
         "蛋",
         "大豆"
       ],
-      "ingredients": "白吐司、鸡蛋、蛋黄酱、黑胡椒、生菜"
+      "ingredients": "白吐司、鸡蛋、蛋黄酱、黑胡椒、生菜",
+      "name_en": "Egg Salad Sandwich"
     },
     {
       "id": "s03",
@@ -1506,7 +1537,8 @@
         "乳制品",
         "鱼"
       ],
-      "ingredients": "黑麦面包、烟熏三文鱼、奶油奶酪、莳萝、柠檬、洋葱"
+      "ingredients": "黑麦面包、烟熏三文鱼、奶油奶酪、莳萝、柠檬、洋葱",
+      "name_en": "Smoked Salmon Sandwich"
     },
     {
       "id": "s04",
@@ -1540,7 +1572,8 @@
         "乳制品",
         "蛋"
       ],
-      "ingredients": "酥皮、培根、鸡蛋、淡奶油、格鲁耶尔芝士、洋葱"
+      "ingredients": "酥皮、培根、鸡蛋、淡奶油、格鲁耶尔芝士、洋葱",
+      "name_en": "Quiche Lorraine"
     },
     {
       "id": "e01",
@@ -1596,7 +1629,8 @@
       "allergens": [
         "咖啡因"
       ],
-      "ingredients": "乌龙茶、蜜桃果肉、蜜桃糖浆、冰块"
+      "ingredients": "乌龙茶、蜜桃果肉、蜜桃糖浆、冰块",
+      "name_en": "Peach Oolong Tea"
     },
     {
       "id": "e02",
@@ -1646,7 +1680,8 @@
       ],
       "sweet_level": 2,
       "allergens": [],
-      "ingredients": "柚子酱、气泡水、青柠、蜂蜜"
+      "ingredients": "柚子酱、气泡水、青柠、蜂蜜",
+      "name_en": "Yuzu Sparkling Tea"
     },
     {
       "id": "e03",
@@ -1696,7 +1731,8 @@
       ],
       "sweet_level": 2,
       "allergens": [],
-      "ingredients": "百香果、气泡水、蜂蜜、冰块"
+      "ingredients": "百香果、气泡水、蜂蜜、冰块",
+      "name_en": "Passion Fruit Fizz"
     },
     {
       "id": "e04",
@@ -1748,7 +1784,8 @@
       "allergens": [
         "咖啡因"
       ],
-      "ingredients": "红茶、蜂蜜、柠檬、水"
+      "ingredients": "红茶、蜂蜜、柠檬、水",
+      "name_en": "Honey Lemon Tea"
     },
     {
       "id": "g01",
@@ -1767,7 +1804,8 @@
         "乳制品",
         "蛋"
       ],
-      "ingredients": "小麦粉、黄油、糖粉、鸡蛋、香草荚"
+      "ingredients": "小麦粉、黄油、糖粉、鸡蛋、香草荚",
+      "name_en": "Butter Cookie Tin"
     },
     {
       "id": "g02",
@@ -1785,7 +1823,8 @@
         "蛋",
         "大豆"
       ],
-      "ingredients": "小麦粉、黄油、黑巧克力豆、红糖、鸡蛋"
+      "ingredients": "小麦粉、黄油、黑巧克力豆、红糖、鸡蛋",
+      "name_en": "Chocolate Chip Cookie"
     },
     {
       "id": "g03",
@@ -1804,7 +1843,8 @@
         "乳制品",
         "坚果"
       ],
-      "ingredients": "小麦粉、杏仁粉、黄油、糖粉"
+      "ingredients": "小麦粉、杏仁粉、黄油、糖粉",
+      "name_en": "Snowball Cookies"
     },
     {
       "id": "g04",
@@ -1823,7 +1863,8 @@
         "乳制品",
         "大豆"
       ],
-      "ingredients": "小麦粉、抹茶粉、白巧克力、黄油、淡奶油"
+      "ingredients": "小麦粉、抹茶粉、白巧克力、黄油、淡奶油",
+      "name_en": "Matcha Sandwich Cookie"
     },
     {
       "id": "n01",
@@ -1840,7 +1881,8 @@
       "allergens": [
         "乳制品"
       ],
-      "ingredients": "牛奶、吉利丁、细砂糖、可可粉"
+      "ingredients": "牛奶、吉利丁、细砂糖、可可粉",
+      "name_en": "Little Bear Pudding"
     },
     {
       "id": "n02",
@@ -1859,7 +1901,8 @@
         "蛋",
         "麸质"
       ],
-      "ingredients": "鲜奶油、草莓、海绵蛋糕、牛奶"
+      "ingredients": "鲜奶油、草莓、海绵蛋糕、牛奶",
+      "name_en": "Mini Strawberry Cup"
     },
     {
       "id": "n03",
@@ -1876,7 +1919,8 @@
       "allergens": [
         "乳制品"
       ],
-      "ingredients": "牛奶、淡奶油、玉米淀粉、椰蓉、细砂糖"
+      "ingredients": "牛奶、淡奶油、玉米淀粉、椰蓉、细砂糖",
+      "name_en": "Milk Pudding Cubes"
     },
     {
       "id": "n04",
@@ -1910,7 +1954,8 @@
       "allergens": [
         "乳制品"
       ],
-      "ingredients": "低咖啡因可可粉、全脂牛奶"
+      "ingredients": "低咖啡因可可粉、全脂牛奶",
+      "name_en": "Kids' Hot Cocoa"
     }
   ],
   "combo_discount": 0.9,
@@ -1931,7 +1976,8 @@
           "item_id": "d02",
           "qty": 1
         }
-      ]
+      ],
+      "name_en": "Afternoon Tea for One"
     },
     {
       "id": "cb2",
@@ -1957,7 +2003,8 @@
           "item_id": "d01",
           "qty": 1
         }
-      ]
+      ],
+      "name_en": "Afternoon Tea for Two"
     },
     {
       "id": "cb3",
@@ -1979,7 +2026,8 @@
           "item_id": "d01",
           "qty": 1
         }
-      ]
+      ],
+      "name_en": "Savory Brunch Set"
     },
     {
       "id": "cb4",
@@ -2002,7 +2050,8 @@
           "item_id": "t01",
           "qty": 4
         }
-      ]
+      ],
+      "name_en": "Sharing Platter for Four"
     },
     {
       "id": "cb5",
@@ -2024,7 +2073,8 @@
           "item_id": "n04",
           "qty": 1
         }
-      ]
+      ],
+      "name_en": "Kids' Set"
     }
   ]
 }
