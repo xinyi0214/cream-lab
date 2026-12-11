@@ -256,3 +256,70 @@ def test_anaphora_prefers_focus_over_last_line() -> None:
     ]
     actions, _ = fallback.parse("再来一个", lines, Focus(item_id="c01", key=TIRAMISU_KEY))
     assert actions[0]["item_id"] == "c01"
+
+
+# ---------- 指代不明的硬拦截 ----------
+#
+# 提示词在 M5 能压住这条，M6 加了配餐规则后压不住了：真机连续三轮都把「那个不要了」
+# 当成删提拉米苏。所以改成代码守，条件是五个同时成立，避免误伤正常场景。
+
+
+def test_ambiguous_remove_without_focus_is_blocked(monkeypatch) -> None:
+    monkeypatch.setattr(
+        "app.ai.llm.chat",
+        lambda *a, **k: fake_reply(
+            "提拉米苏去掉了。",
+            [{"function": {"name": "remove_item", "arguments": '{"item_id": "c01"}'}}],
+        ),
+    )
+    data = call("那个不要了", cart=[TIRAMISU, AMERICANO]).json()["data"]
+
+    assert len(data["cart"]) == 2, "不许替顾客猜，两行都要在"
+    assert "哪一个" in data["reply"]
+    assert data["actions"] == []
+
+
+def test_ambiguous_set_qty_without_focus_is_blocked(monkeypatch) -> None:
+    monkeypatch.setattr(
+        "app.ai.llm.chat",
+        lambda *a, **k: fake_reply(
+            "改成两份。",
+            [{"function": {"name": "set_qty", "arguments": '{"item_id": "c01", "qty": 2}'}}],
+        ),
+    )
+    data = call("那个改成两份", cart=[TIRAMISU, AMERICANO]).json()["data"]
+
+    assert all(line["qty"] == 1 for line in data["cart"])
+    assert "哪一个" in data["reply"]
+
+
+def test_named_remove_is_not_blocked(monkeypatch) -> None:
+    monkeypatch.setattr(
+        "app.ai.llm.chat",
+        lambda *a, **k: fake_reply(
+            "冰美式去掉了。",
+            [{"function": {"name": "remove_item", "arguments": '{"item_id": "d01"}'}}],
+        ),
+    )
+    data = call("冰美式不要了", cart=[TIRAMISU, AMERICANO]).json()["data"]
+
+    assert len(data["cart"]) == 1
+    assert data["cart"][0]["item_id"] == "c01"
+
+
+def test_remove_with_live_focus_is_not_blocked(monkeypatch) -> None:
+    monkeypatch.setattr(
+        "app.ai.llm.chat",
+        lambda *a, **k: fake_reply(
+            "提拉米苏去掉了。",
+            [{"function": {"name": "remove_item", "arguments": '{"key": "c01|addon:|sweet:标准"}'}}],
+        ),
+    )
+    data = call(
+        "那个不要了",
+        cart=[TIRAMISU, AMERICANO],
+        focus={"item_id": "c01", "key": TIRAMISU_KEY, "qty": 1},
+    ).json()["data"]
+
+    assert len(data["cart"]) == 1, "焦点明确时按焦点办，不该再问"
+    assert data["cart"][0]["item_id"] == "d01"

@@ -40,6 +40,7 @@ export const useChatStore = defineStore('chat', () => {
       text: '',
       summary: '',
       actions: [],
+      plan: null,
       degraded: false,
       pending: true,
       error: ''
@@ -57,6 +58,7 @@ export const useChatStore = defineStore('chat', () => {
       slot.text = data.reply
       slot.summary = data.summary
       slot.actions = data.actions || []
+      slot.plan = data.plan || null
       slot.degraded = data.degraded
       slot.pending = false
       focus.value = data.focus || null

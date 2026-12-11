@@ -5,6 +5,7 @@ import { useCartStore } from '../stores/cart'
 import { useMenuStore } from '../stores/menu'
 import { formatSpec } from '../utils/spec'
 import Mascot from '../components/Mascot.vue'
+import PlanCard from '../components/PlanCard.vue'
 
 const chat = useChatStore()
 const cart = useCartStore()
@@ -16,8 +17,7 @@ const listEl = ref(null)
 const quick = [
   '来一份提拉米苏',
   '一杯大杯燕麦奶半糖拿铁',
-  '有什么不太甜的吗',
-  '两个人吃，一百块以内',
+  '三个人，一百块以内，不太甜',
   '都删了吧'
 ]
 
@@ -95,7 +95,7 @@ onMounted(() => {
           </svg>
         </div>
 
-        <div class="body">
+        <div class="body" :class="{ wide: message.plan }">
           <p v-if="message.pending" class="typing"><span /><span /><span /></p>
 
           <template v-else>
@@ -103,11 +103,14 @@ onMounted(() => {
               <p>{{ message.text }}</p>
             </div>
 
-            <ul v-if="message.actions && message.actions.length" class="acts">
+            <!-- 配餐这一轮，卡片已经把清单和金额说清楚了，不再重复动作条与摘要 -->
+            <PlanCard v-if="message.plan" :plan="message.plan" :spoken="message.text" />
+
+            <ul v-if="message.actions && message.actions.length && !message.plan" class="acts">
               <li v-for="(action, index) in message.actions" :key="index">{{ actionLabel(action) }}</li>
             </ul>
 
-            <p v-if="message.summary" class="summary">{{ message.summary }}</p>
+            <p v-if="message.summary && !message.plan" class="summary">{{ message.summary }}</p>
 
             <p v-if="message.degraded" class="degraded">
               网络不稳，这句是按本地规则办的
@@ -207,6 +210,11 @@ onMounted(() => {
 
 .body {
   max-width: min(78%, 460px);
+}
+
+/* 配餐卡内容比一句话多，气泡宽度放一点，卡片才不挤 */
+.body.wide {
+  max-width: min(88%, 520px);
 }
 
 .row.user .body {

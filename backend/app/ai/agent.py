@@ -6,11 +6,21 @@
 
 import logging
 from difflib import SequenceMatcher
+from functools import lru_cache
 
 from app.ai import fallback, llm, prompts, tools
-from app.schemas import CartIssue, CartRequest, ChatRequest, ChatResult, Focus
+from app.schemas import (
+    CartIssue,
+    CartRequest,
+    ChatRequest,
+    ChatResult,
+    Focus,
+    PlanLineOut,
+    PlanOut,
+)
 from app.services import cart as cart_service
 from app.services import menu as menu_service
+from app.services import planner
 
 logger = logging.getLogger(__name__)
 
@@ -131,6 +141,32 @@ def _claims_done(text: str) -> bool:
     return any(word in stripped for word in CLAIM_DONE)
 
 
+# 只用指代词说话时，模型在没有锚点的情况下会自己挑一个。挑错比多问一句贵得多。
+ANAPHORA = ("那个", "这个", "它", "那些", "这些", "那杯", "这份", "那款", "那几样", "那份")
+
+# 删和改都会丢东西，加购不会，所以只有这两种动作需要拦
+DESTRUCTIVE = ("remove_item", "set_qty")
+
+
+def _ambiguous_targets(message: str, cart, focus: Focus | None):
+    """这一句是不是在多候选、无锚点的情况下用指代词下了删改令。
+
+    五个条件同时成立才认定有歧义，任何一个不成立就放行：
+    购物车至少两行、话里没点具体商品名、用了指代词、
+    没有可用的焦点、动作本身也没给出行指纹。
+    """
+    if len(cart) < 2:
+        return None
+    if any(item.name in message for item in menu_service.get_items()):
+        return None
+    if not any(word in message for word in ANAPHORA):
+        return None
+    # 焦点那一行还在，就不算歧义，直接按焦点办
+    if focus and focus.key and any(line.key == focus.key for line in cart):
+        return None
+    return cart
+
+
 def _action_item(action: dict):
     """动作指的是哪个商品。删单后行已经不在了，从指纹前缀把 id 捞回来。"""
     item_id = action.get("item_id")
@@ -182,6 +218,206 @@ def _summary(result) -> str:
         return "购物车是空的。"
     parts = [f"{line.name}×{line.qty}" for line in result.cart]
     return "、".join(parts) + f"，共 {result.totals.count} 件 ¥{result.totals.total:.2f}"
+
+
+# ---------- L3 配餐 ----------
+
+
+@lru_cache(maxsize=1)
+def _main_ids() -> frozenset[str]:
+    return frozenset(item.id for item in menu_service.get_items() if item.cat in planner.MAIN_CATS)
+
+
+@lru_cache(maxsize=1)
+def _drink_ids() -> frozenset[str]:
+    return frozenset(item.id for item in menu_service.get_items() if item.cat == planner.DRINK_CAT)
+
+
+def _extract_plan(raw: list[dict]) -> tuple[dict | None, list[dict]]:
+    """把 plan_meal 从动作里摘出来。它不产生购物车动作，由配餐器接管。"""
+    plan_call: dict | None = None
+    rest: list[dict] = []
+    for row in raw:
+        if not isinstance(row, dict):
+            continue
+        kind = row.get("type") or row.get("name")
+        if kind == tools.PLAN_TOOL and plan_call is None:
+            plan_call = row
+        else:
+            rest.append(row)
+    return plan_call, rest
+
+
+def _plan_request(call: dict) -> planner.PlanRequest:
+    people = call.get("people")
+    try:
+        people = int(people) if people is not None else 1
+    except (TypeError, ValueError):
+        people = 1
+
+    budget = call.get("budget")
+    try:
+        budget = float(budget) if budget is not None else None
+    except (TypeError, ValueError):
+        budget = None
+
+    avoid = call.get("avoid_tags")
+    if not isinstance(avoid, list):
+        avoid = []
+
+    return planner.PlanRequest(
+        people=people,
+        budget=budget,
+        sweetness=str(call.get("sweetness") or "any"),
+        avoid_tags=tuple(str(tag) for tag in avoid if tag),
+    )
+
+
+def _pick_actions(picks) -> list[dict] | None:
+    """把模型给的 picks 变成动作。任何一个商品对不上就整份作废，不做局部修补。"""
+    if not isinstance(picks, list) or not picks:
+        return None
+
+    actions: list[dict] = []
+    for row in picks:
+        if not isinstance(row, dict):
+            return None
+        item = _resolve_item(str(row.get("item_id") or ""))
+        if item is None:
+            return None
+        qty = row.get("qty")
+        qty = qty if isinstance(qty, int) and 1 <= qty <= 6 else 1
+        action: dict = {"type": "add_item", "item_id": item.id, "qty": qty}
+        spec = _clean_spec(row.get("spec"))
+        if spec:
+            action["spec"] = spec
+        actions.append(action)
+    return actions or None
+
+
+def _picks_ok(actions: list[dict], req: planner.PlanRequest, probe) -> bool:
+    """模型自己排的那一桌，够不够格直接采用。
+
+    四条同时成立才放行：没有商品被拒、不超预算、人人有得吃、忌口和甜度没破。
+    任何一条不成立都交回配餐器，不在这里打补丁。
+    """
+    if not actions or probe.rejected:
+        return False
+    if req.budget is not None and probe.totals.total > req.budget:
+        return False
+
+    mains = sum(line.qty for line in probe.cart if line.item_id in _main_ids())
+    if mains < req.people:
+        return False
+
+    for line in probe.cart:
+        item = menu_service.get_item(line.item_id)
+        if item is None:
+            return False
+        if any(tag in item.tags for tag in req.avoid_tags):
+            return False
+        if req.sweetness == "low" and item.sweet_level >= 3:
+            return False
+    return True
+
+
+def _plan_reason(req: planner.PlanRequest, probe) -> str:
+    mains = sum(line.qty for line in probe.cart if line.item_id in _main_ids())
+    drinks = sum(line.qty for line in probe.cart if line.item_id in _drink_ids())
+    parts = [f"按 {req.people} 人配了 {mains} 份主体"]
+    if drinks:
+        parts.append(f"{drinks} 杯饮品")
+    tail = f"，一共 {probe.totals.total:g} 元"
+    if req.budget is not None:
+        tail += f"，预算还剩 {req.budget - probe.totals.total:g} 元"
+    return "，".join(parts) + tail + "。"
+
+
+def _plan_out(
+    req: planner.PlanRequest,
+    cart_after,
+    totals,
+    reason: str,
+    source: str,
+    relaxed: bool = False,
+) -> PlanOut:
+    lines = []
+    for line in cart_after:
+        item = menu_service.get_item(line.item_id)
+        lines.append(
+            PlanLineOut(
+                item_id=line.item_id,
+                name=line.name,
+                qty=line.qty,
+                unit=line.unit,
+                cat=item.cat if item else "",
+                line_total=line.line_total,
+            )
+        )
+    return PlanOut(
+        people=req.people,
+        budget=req.budget,
+        total=totals.total,
+        count=totals.count,
+        remaining=round(req.budget - totals.total, 2) if req.budget is not None else None,
+        reason=reason,
+        relaxed=relaxed,
+        source=source,
+        lines=lines,
+    )
+
+
+def _resolve_plan(
+    call: dict,
+    request: ChatRequest,
+    snapshot,
+) -> tuple[str, list[dict], str, bool]:
+    """配餐主流程。
+
+    返回 模式 / 要执行的动作 / 服务端说明 / 是否放宽了甜度。
+    模式为 ask 或 infeasible 时不动购物车，说明就是这一轮要说的话。
+    """
+    req = _plan_request(call)
+    replace = bool(call.get("replace_existing"))
+
+    # 车里有东西又没确认替换，先问。这是顾客自己定的规矩：
+    # 一句话配一桌容易把他刚加的东西冲掉，必须先问一句。
+    if snapshot.cart and not replace:
+        names = "、".join(line.name for line in snapshot.cart[:3])
+        if len(snapshot.cart) > 3:
+            names += " 等几样"
+        return "ask", [], f"车里现在有{names}，是重新配一桌，还是留着一起算？", False
+
+    picks = _pick_actions(call.get("picks"))
+    if picks:
+        probe = cart_service.execute(CartRequest(cart=[], actions=picks))
+        if _picks_ok(picks, req, probe):
+            actions = ([{"type": "clear_cart"}] if snapshot.cart else []) + picks
+            return "model", actions, _plan_reason(req, probe), False
+
+    result = planner.plan(req, menu_service.get_menu())
+    if not result.feasible:
+        return "infeasible", [], result.reason, False
+
+    actions = ([{"type": "clear_cart"}] if snapshot.cart else []) + [
+        {"type": "add_item", "item_id": line.item_id, "qty": line.qty, "spec": line.spec}
+        for line in result.lines
+    ]
+    return "planner", actions, result.reason, result.relaxed_sweetness
+
+
+def _plan_reply(text: str, plan: PlanOut) -> str:
+    """配餐这一轮说的话。
+
+    模型话里已经点出商品名就照用；没点出来就把服务端算好的说明接在后面，
+    免得顾客只听到一句「配好了」却不知道配了什么。
+    """
+    names = {line.name for line in plan.lines}
+    if text and any(name in text for name in names):
+        return text
+    if text:
+        return f"{text} {plan.reason}"
+    return plan.reason
 
 
 def _mentioned(text: str):
@@ -276,7 +512,79 @@ def handle(request: ChatRequest) -> ChatResult:
         degraded = True
         raw_actions, text = fallback.parse(message, snapshot.cart, request.focus)
 
+    plan_call, rest_actions = _extract_plan(raw_actions)
+    if plan_call is not None:
+        # 配餐和逐个加购是两条路，同时出现说明模型没听劝，只走配餐这条
+        if rest_actions:
+            logger.warning("配餐同时给了购物车动作，已忽略：%s", rest_actions)
+
+        mode, plan_actions, plan_reason, relaxed = _resolve_plan(plan_call, request, snapshot)
+
+        if mode in ("ask", "infeasible"):
+            idle = cart_service.execute(CartRequest(cart=request.cart, actions=[]))
+            return ChatResult(
+                reply=plan_reason,
+                summary=_summary(idle),
+                cart=idle.cart,
+                totals=idle.totals,
+                degraded=degraded,
+                model=model_name,
+                focus=request.focus,
+            )
+
+        result = cart_service.execute(CartRequest(cart=request.cart, actions=plan_actions))
+        plan = _plan_out(
+            _plan_request(plan_call),
+            result.cart,
+            result.totals,
+            plan_reason,
+            mode,
+            relaxed,
+        )
+        reply = _plan_reply(text, plan)
+        logger.info(
+            "plan ok source=%s total=%.2f count=%d relaxed=%s",
+            mode,
+            result.totals.total,
+            result.totals.count,
+            relaxed,
+        )
+        return ChatResult(
+            reply=reply,
+            summary=_summary(result),
+            actions=plan_actions,
+            cart=result.cart,
+            totals=result.totals,
+            rejected=result.rejected,
+            warnings=result.warnings,
+            checkout=result.checkout,
+            degraded=degraded,
+            model=model_name,
+            focus=_next_focus(request.focus, plan_actions, result.cart, reply),
+            plan=plan,
+        )
+
     actions, issues = _normalize(raw_actions)
+
+    # 多行购物车、没有可用焦点、话里只用指代词，这时模型给的删改基本都是猜的。
+    # 提示词在 M5 能压住，M6 加了配餐规则后压不住了，所以这条改由代码守。
+    if actions:
+        targets = _ambiguous_targets(message, snapshot.cart, request.focus)
+        if targets and any(
+            action["type"] in DESTRUCTIVE and not action.get("key") for action in actions
+        ):
+            names = "、".join(line.name for line in targets[:3])
+            idle = cart_service.execute(CartRequest(cart=request.cart, actions=[]))
+            logger.info("指代不明已拦截：%s", message)
+            return ChatResult(
+                reply=f"你是指{names}里的哪一个？",
+                summary=_summary(idle),
+                cart=idle.cart,
+                totals=idle.totals,
+                degraded=degraded,
+                model=model_name,
+                focus=request.focus,
+            )
 
     # 说了动作却没给 tool_call，购物车没动但话已经说出去了，顾客会以为点上了。
     # 先用规则引擎补一次，补不出来就把这句假话换掉，不许把「加了」这种话直接送到顾客眼前。

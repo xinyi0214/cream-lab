@@ -9,6 +9,10 @@ import re
 
 TOOL_NAMES = ("add_item", "set_qty", "remove_item", "clear_cart", "checkout")
 
+# L3 单独一个工具，不混进购物车动作里。
+# 它只传条件与可选的方案，最后由配餐器和校验层决定落什么，见 ADR-0011。
+PLAN_TOOL = "plan_meal"
+
 TOOLS: list[dict] = [
     {
         "type": "function",
@@ -77,6 +81,72 @@ TOOLS: list[dict] = [
             "name": "checkout",
             "description": "顾客确认结账时调用。",
             "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": PLAN_TOOL,
+            "description": (
+                "顾客没说要哪一样，只给了人数、预算或口味偏好时调用，例如"
+                "「三个人一百块以内」「来点不太甜的」「随便配一桌」。"
+                "系统会按这些条件配一桌放进购物车。"
+                "顾客点的是具体商品时不要用这个，直接用 add_item。"
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "people": {"type": "integer", "description": "几个人吃，正整数"},
+                    "budget": {
+                        "type": "number",
+                        "description": "总预算，单位元。顾客没说就不传，不要自己编一个",
+                    },
+                    "sweetness": {
+                        "type": "string",
+                        "enum": ["low", "normal", "high", "any"],
+                        "description": "甜度偏好。不太甜、不要太甜填 low；不吃太淡填 high；没说填 any",
+                    },
+                    "avoid_tags": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": (
+                            "要避开的标签，只能从菜单里真实出现过的标签里选，"
+                            "例如 含坚果、含酒精、含芒果、含肉桂。没提到就不传"
+                        ),
+                    },
+                    "replace_existing": {
+                        "type": "boolean",
+                        "description": (
+                            "购物车不是空的时候才需要。顾客明确说重新配一桌就传 true；"
+                            "顾客还没回答留不留车里东西时不要传"
+                        ),
+                    },
+                    "picks": {
+                        "type": "array",
+                        "description": (
+                            "你自己想好的一桌，可选。不填就交给系统配。"
+                            "填了系统会校验人数与预算，不合格会自动换掉"
+                        ),
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "item_id": {"type": "string", "description": "菜单里的商品 id"},
+                                "qty": {"type": "integer", "description": "数量"},
+                                "spec": {
+                                    "type": "object",
+                                    "description": "规格，键为英文键，值为选中项数组，不指定就不传",
+                                    "additionalProperties": {
+                                        "type": "array",
+                                        "items": {"type": "string"},
+                                    },
+                                },
+                            },
+                            "required": ["item_id"],
+                        },
+                    },
+                },
+                "required": ["people"],
+            },
         },
     },
 ]

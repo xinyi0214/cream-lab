@@ -33,6 +33,9 @@ class MenuItem(BaseModel):
     image: str | None = None
     tags: list[str] = Field(default_factory=list)
     specs: list[SpecGroup] = Field(default_factory=list)
+    # 配方本身的甜感，1 轻 2 中 3 重。与规格里的「甜度」不同：
+    # 规格调的是这一份放多少糖，sweet_level 说的是这道甜品天生多甜。
+    sweet_level: int = 2
 
 
 class Category(BaseModel):
@@ -171,6 +174,36 @@ class ChatRequest(BaseModel):
     focus: Focus | None = None
 
 
+class PlanLineOut(BaseModel):
+    """配餐结果里的一行，够前端画卡片就行，不必带上完整规格。"""
+
+    item_id: str
+    name: str
+    qty: int
+    unit: str
+    cat: str
+    line_total: float
+
+
+class PlanOut(BaseModel):
+    """L3 配餐的结构化结果。
+
+    和 cart 的区别：cart 是「车现在有什么」，plan 是「这一桌是按什么条件配的、
+    为什么这么配、还剩多少钱」。前端要展示理由和预算条，光看 cart 不够。
+    """
+
+    people: int = 1
+    budget: float | None = None
+    total: float = 0.0
+    count: int = 0
+    remaining: float | None = None
+    reason: str = ""
+    relaxed: bool = False
+    # model 表示模型自己挑了合格的一套，planner 表示代码重配过
+    source: str = "planner"
+    lines: list[PlanLineOut] = Field(default_factory=list)
+
+
 class ChatResult(BaseModel):
     """reply 是模型说的话，summary 是服务端按执行结果生成的动作摘要。
 
@@ -188,3 +221,5 @@ class ChatResult(BaseModel):
     degraded: bool = False
     model: str = ""
     focus: Focus | None = None
+    # 这一轮是 L3 配餐时有值，普通加购改单为 null
+    plan: PlanOut | None = None

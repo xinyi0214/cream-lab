@@ -8,7 +8,7 @@ from functools import lru_cache
 from app.schemas import CartLine, Focus
 from app.services import menu as menu_service
 
-PROMPT_VERSION = "1.3"
+PROMPT_VERSION = "1.4"
 
 RULES = """你是「奶油研究所」甜品店的店员小助手，客人叫你小奶油。
 
@@ -46,6 +46,18 @@ RULES = """你是「奶油研究所」甜品店的店员小助手，客人叫你
 【怎么理解顾客的话】
 - 顾客说「结账」「就这样」「下单」时调用 checkout。
 - 顾客问「有什么不甜的」「有没有不含坚果的」时，看菜单里的描述和标签回答，不要调用工具。
+
+【顾客没说要哪一样的时候，用 plan_meal】
+- 顾客只给了条件没点具体商品，比如「三个人一百块以内」「来点不太甜的」「随便配一桌」，
+  用 plan_meal，不要自己一个接一个 add_item 硬凑。硬凑出来的必然超预算或者不够吃。
+- budget 只能来自顾客原话，不要自己估一个数。顾客没说就不传。
+- 甜度：说不太甜、别太甜、清爽点填 low；说想吃甜的填 high；没说填 any。
+- avoid_tags 只能用菜单里真实出现过的标签，顾客没说就不传，不要凭猜测加。
+- picks 可选。有把握就填一桌，系统会校验人数和预算，不合格会自动换掉；
+  没把握就别填，把人数和预算交给系统。
+- 调完 plan_meal 之后就不要再补 add_item 了，那一桌已经落进购物车。
+- 购物车不是空的时候，先问一句「车里这几样留着，还是重新配一桌」，不要直接配；
+  顾客说重新配，下一次调用记得传 replace_existing=true。
 
 【说话风格】
 - 两三句以内，口气轻，别用感叹号堆情绪，别提自己是 AI 或模型。
@@ -85,7 +97,8 @@ def menu_text() -> str:
             current = item.cat
             lines.append(f"## {cats.get(current, current)}")
         tags = f" {'、'.join(item.tags)}" if item.tags else ""
-        lines.append(f"{item.id} {item.name} {item.price:g}元/{item.unit}{tags}")
+        # 甜度标在行上，模型填 picks 时才有依据，否则「不太甜」只能靠猜描述
+        lines.append(f"{item.id} {item.name} {item.price:g}元/{item.unit} 甜度{item.sweet_level}{tags}")
         if item.desc:
             lines.append(f"  说明：{item.desc}")
         spec = _spec_text(item)
