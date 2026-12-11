@@ -9,7 +9,7 @@ const props = defineProps({
   manage: { type: Boolean, default: false }
 })
 
-defineEmits(['add', 'swap'])
+defineEmits(['add', 'swap', 'detail'])
 
 const priceText = formatMoney(props.item.price)
 </script>
@@ -17,8 +17,10 @@ const priceText = formatMoney(props.item.price)
 <template>
   <article class="card">
     <div class="art">
-      <img v-if="item.image" :src="item.image" :alt="item.name" class="photo" />
-      <FoodArt v-else :name="icon" />
+      <button type="button" class="open-detail" aria-label="查看详情" @click="$emit('detail', item)">
+        <img v-if="item.image" :src="item.image" :alt="item.name" class="photo" />
+        <FoodArt v-else :name="icon" />
+      </button>
       <button v-if="manage" type="button" class="swap" @click.stop="$emit('swap', item)">
         {{ item.image ? '换图' : '传图' }}
       </button>
@@ -28,7 +30,9 @@ const priceText = formatMoney(props.item.price)
       <span v-for="tag in item.tags" :key="tag" class="tag">{{ tag }}</span>
     </div>
 
-    <h3 class="name">{{ item.name }}</h3>
+    <h3 class="name">
+      <button type="button" class="name-link" @click="$emit('detail', item)">{{ item.name }}</button>
+    </h3>
     <p v-if="item.name_en" class="name-en">{{ item.name_en }}</p>
     <p class="desc">{{ item.desc }}</p>
 
@@ -73,6 +77,32 @@ const priceText = formatMoney(props.item.price)
   justify-content: center;
 }
 
+.open-detail {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.name-link {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  border: none;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.name-link:hover {
+  color: var(--red);
+}
+
 .swap {
   position: absolute;
   top: 0;
@@ -92,7 +122,7 @@ const priceText = formatMoney(props.item.price)
   color: var(--card);
 }
 
-.art :deep(svg) {
+.open-detail :deep(svg) {
   width: 92px;
   height: 92px;
 }
@@ -212,7 +242,7 @@ const priceText = formatMoney(props.item.price)
     margin-bottom: 8px;
   }
 
-  .art :deep(svg) {
+  .open-detail :deep(svg) {
     width: 76px;
     height: 76px;
   }

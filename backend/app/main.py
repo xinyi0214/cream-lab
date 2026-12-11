@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
-from app.routers import admin, cart, chat, health, menu, order
+from app.routers import admin, cart, chat, health, menu, order, plan
 from app.services import gallery
 
 app = FastAPI(
@@ -32,3 +32,4 @@ app.include_router(cart.router)
 app.include_router(chat.router)
 app.include_router(order.router)
 app.include_router(admin.router)
+app.include_router(plan.router)

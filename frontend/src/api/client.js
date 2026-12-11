@@ -56,6 +56,17 @@ export function sendChat(message, history, cart, focus) {
   )
 }
 
+/**
+ * 只读配餐。详情弹层用它出推荐搭配，只拿结果，不动购物车。
+ * 对话接口里的配餐会连带清空购物车，这里不能走那条路。
+ */
+export function fetchPlan(people = 2, avoidTags = []) {
+  return request('/api/plan', {
+    method: 'POST',
+    body: JSON.stringify({ people, avoid_tags: avoidTags })
+  })
+}
+
 /** 结算下单。只传商品、数量、规格，金额由服务端重算，客户端一个价格字段都不传。 */
 export function placeOrder(cart, dining, remark) {
   return request('/api/order', {

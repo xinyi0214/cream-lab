@@ -254,6 +254,15 @@ class ChatRequest(BaseModel):
     focus: Focus | None = None
 
 
+class PlanRequestIn(BaseModel):
+    """只读配餐请求。人数与甜度都会由配餐器再归一化一次，这里只拦明显的坏值。"""
+
+    people: int = Field(default=2, ge=1, le=20)
+    budget: float | None = Field(default=None, gt=0)
+    sweetness: str = "any"
+    avoid_tags: list[str] = Field(default_factory=list)
+
+
 class PlanLineOut(BaseModel):
     """配餐结果里的一行，够前端画卡片就行，不必带上完整规格。"""
 

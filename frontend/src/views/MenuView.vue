@@ -6,12 +6,14 @@ import { useAdminStore } from '../stores/admin'
 import ProductCard from '../components/ProductCard.vue'
 import ComboCard from '../components/ComboCard.vue'
 import SpecSheet from '../components/SpecSheet.vue'
+import DetailSheet from '../components/DetailSheet.vue'
 
 const menu = useMenuStore()
 const cart = useCartStore()
 const admin = useAdminStore()
 
 const picking = ref(null)
+const viewing = ref(null)
 const asking = ref(false)
 const tokenInput = ref('')
 const fileInput = ref(null)
@@ -43,6 +45,24 @@ onMounted(() => {
 })
 
 function openSheet(item) {
+  viewing.value = null
+  picking.value = item
+}
+
+/** 点图或标题看详情，规格弹层此时不能同时开着。 */
+function openDetail(item) {
+  picking.value = null
+  viewing.value = item
+}
+
+/** 详情里点推荐卡的加号，直接加购，不弹规格。 */
+async function addFromDetail({ item, spec, qty }) {
+  await cart.add(item, spec, qty)
+}
+
+/** 详情里点选规格加购，关掉详情再开规格弹层。 */
+function pickFromDetail(item) {
+  viewing.value = null
   picking.value = item
 }
 
@@ -148,6 +168,7 @@ async function onFile(event) {
         :icon="menu.categoryIcon(item.cat)"
         :manage="admin.active"
         @add="openSheet"
+        @detail="openDetail"
         @swap="askSwap"
       />
     </div>
@@ -167,6 +188,14 @@ async function onFile(event) {
         />
       </div>
     </section>
+
+    <DetailSheet
+      :item="viewing"
+      :icon="viewing ? menu.categoryIcon(viewing.cat) : 'cake'"
+      @close="viewing = null"
+      @add="addFromDetail"
+      @pick="pickFromDetail"
+    />
 
     <SpecSheet
       :item="picking"
