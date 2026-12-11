@@ -2,9 +2,11 @@
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
-from app.routers import cart, chat, health, menu, order
+from app.routers import admin, cart, chat, health, menu, order
+from app.services import gallery
 
 app = FastAPI(
     title=settings.app_name,
@@ -20,8 +22,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# 管理员传的商品图，直接由静态目录托管。文件名带时间戳，换图后浏览器不会拿旧的
+gallery.ensure_dir()
+app.mount("/uploads", StaticFiles(directory=str(gallery.UPLOAD_DIR)), name="uploads")
+
 app.include_router(health.router)
 app.include_router(menu.router)
 app.include_router(cart.router)
 app.include_router(chat.router)
 app.include_router(order.router)
+app.include_router(admin.router)

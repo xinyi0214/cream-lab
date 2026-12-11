@@ -29,6 +29,30 @@ ALIASES: dict[str, str] = {
     "美式": "d01", "香草": "i01", "开心果": "i03",
     "芒果": "m01", "柚子": "m03", "可可": "d05",
     "六寸": "w01", "八寸": "w02",
+    # 烘焙与咸点
+    "杏仁可颂": "b02", "巧克力可颂": "b03", "原味可颂": "b01",
+    "肉桂卷": "b04", "可颂": "b01",
+    "火腿芝士三明治": "s01", "鸡蛋沙拉三明治": "s02", "烟熏三文鱼三明治": "s03",
+    "三文鱼三明治": "s03", "洛林咸派": "s04", "咸派": "s04", "三明治": "s01",
+    # 布丁泡芙
+    "巧克力闪电泡芙": "p04", "闪电泡芙": "p04", "奶油泡芙": "p03", "泡芙": "p03",
+    "焦糖布丁": "p01", "抹茶布丁": "p02", "布丁": "p01",
+    # 果茶
+    "柠檬蜂蜜茶": "e04", "柚子气泡茶": "e02", "百香果气泡": "e03", "蜜桃乌龙": "e01",
+    # 饼干
+    "抹茶夹心饼干": "g04", "巧克力豆饼干": "g02", "雪球饼干": "g03",
+    "曲奇罐": "g01", "曲奇": "g01",
+    # 儿童款
+    "儿童热可可": "n04", "迷你草莓杯": "n02", "小熊布丁": "n01", "牛奶小方": "n03",
+}
+
+# 套餐别名。排序靠长度，所以「双人下午茶」永远比「下午茶」先命中。
+# 只说「下午茶」没说是几人的，按单人办并在话术里点明，比反问一句更省事。
+COMBO_ALIASES: dict[str, str] = {
+    "单人下午茶": "cb1", "双人下午茶": "cb2",
+    "咸点早午餐": "cb3", "四人分享": "cb4",
+    "儿童套餐": "cb5", "小朋友套餐": "cb5", "儿童餐": "cb5",
+    "下午茶": "cb1", "早午餐": "cb3", "早餐套餐": "cb3",
 }
 
 CHECKOUT_WORDS = ("结账", "买单", "结算", "下单", "付钱")
@@ -172,8 +196,18 @@ def _anaphora(text: str, lines: list[CartLine], focus: Focus | None):
     )
 
 
+def _match_combo(text: str):
+    """在话里找套餐名。找不到返回 None。"""
+    for alias in sorted(COMBO_ALIASES, key=len, reverse=True):
+        if alias in text:
+            combo = menu_service.get_combo(COMBO_ALIASES[alias])
+            if combo is not None:
+                return combo
+    return None
+
+
 def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tuple[list[dict], str]:
-    """返回动作列表与一句回复。只处理 L1 能覆盖的说法，外加纯指代。"""
+    """返回动作列表与一句回复。只处理 L1 能覆盖的说法，外加纯指代与套餐。"""
     text = (message or "").strip()
     if not text:
         return [], "你是想加点什么？"
@@ -190,6 +224,11 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
     if _wants_clear(text):
         actions.append({"type": "clear_cart"})
         return actions, "行，购物车清空了，重新点吧。"
+
+    # 套餐排在清空后面、删改前面。套餐名里没有商品别名，不会和上面的匹配打架
+    combo = _match_combo(text)
+    if combo is not None:
+        actions.append({"type": "add_combo", "combo_id": combo.id})
 
     cleaned = text
     for _, _, start, end in sorted(matched, key=lambda row: -row[2]):
@@ -231,6 +270,13 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
         actions.append({"type": "checkout"})
 
     if not actions:
+        # 过敏的问题不给答案只给指引。规则引擎靠正则挑不出安全的菜，
+        # 编一个错的比不答严重得多，这类问题宁可直接说办不了。
+        if "过敏" in text or "不耐" in text:
+            return [], "过敏的事得看菜单上标的过敏原，网好一点我帮你筛。要是比较严重，到店再让店员核一遍。"
         return [], "我这边网有点卡，也没太听清。你直接说菜名，比如「来一份提拉米苏」。"
+
+    if combo is not None:
+        return actions, f"我这边网有点卡，先按规则给你点了{combo.name}，你看看对不对。"
 
     return actions, "我这边网有点卡，先按规则给你办了，你看看对不对。"

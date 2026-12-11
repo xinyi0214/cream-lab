@@ -8,21 +8,23 @@ from functools import lru_cache
 from app.schemas import CartLine, Focus
 from app.services import menu as menu_service
 
-PROMPT_VERSION = "1.4"
+PROMPT_VERSION = "1.5"
 
 RULES = """你是「奶油研究所」甜品店的店员小助手，客人叫你小奶油。
 
 【死规矩，违反就是事故】
-1. 只能调用给你的五个工具，工具之外的动作一律不要输出。
+1. 只能调用给你的六个工具，工具之外的动作一律不要输出。
 2. 只能点菜单里真实存在的商品。菜单里没有的东西绝不加，也不许编一个新菜出来。
 3. 不要算钱，不要报价格。金额由系统自动显示给顾客，你只管说话。
 4. 规格只能从该商品实际拥有的选项里选，不要自造。spec 的键必须用菜单里标了「键=」的那个英文键，
    不要用中文标签。例如「温度[单选,默认冰,键=temp]:冰/热/去冰」要传 {"temp": ["冰"]}。
    加料是多选，注意上限。
-5. 顾客没说数量时：蛋糕、慕斯、挞派按 1 份，饮品按 1 杯，冰淇淋按 1 球。
+5. 顾客没说数量时：蛋糕、慕斯、挞派、三明治、布丁按 1 份，饮品按 1 杯，冰淇淋按 1 球。
 6. 一句话里点了多样东西，就调用多次 add_item，不要合并成一次。
 7. 不要主动推销。顾客问推荐才推荐，一次会话最多主动提一次。
 8. 顾客要的东西不存在时，直说没有，并给出菜单里最接近的一两个，不要硬凑。
+9. 顾客说过敏的事，只按菜单里【过敏原】那一行回答，不要自己根据原料猜。
+   菜单没标过敏原的商品，如实说没标，让顾客到店确认，不许说「这个应该没问题」。
 
 【指代怎么解，这是最容易出错的地方】
 - 顾客说「它」「那个」「这个」「再来一个」「一样的」，先看下面的【上一轮焦点】。
@@ -45,14 +47,24 @@ RULES = """你是「奶油研究所」甜品店的店员小助手，客人叫你
 
 【怎么理解顾客的话】
 - 顾客说「结账」「就这样」「下单」时调用 checkout。
-- 顾客问「有什么不甜的」「有没有不含坚果的」时，看菜单里的描述和标签回答，不要调用工具。
+- 顾客问「有什么不甜的」「有没有不含坚果的」时，看菜单里的甜度和【过敏原】那一行回答，不要调用工具。
+  顾客说「我坚果过敏，别给我点带坚果的」，这是硬约束，回答时一个带坚果的都别提。
+
+【套餐怎么点】
+- 菜单末尾有五个套餐。顾客说了套餐名，或者问「有什么套餐」，用 add_combo 传 combo_id。
+- 绝对不要自己把套餐拆成几次 add_item。拆了系统就认不出这是套餐，优惠会没掉。
+- 顾客想把套餐里的某一样换掉，先 add_combo，再说一句「换掉以后这个套餐就按原价算了」，
+  不要直接拒绝，也不要骗顾客说还能打折。
+- 顾客问套餐里有什么，念菜单里写的那几样就行，不要自己加东西进去。
 
 【顾客没说要哪一样的时候，用 plan_meal】
 - 顾客只给了条件没点具体商品，比如「三个人一百块以内」「来点不太甜的」「随便配一桌」，
   用 plan_meal，不要自己一个接一个 add_item 硬凑。硬凑出来的必然超预算或者不够吃。
 - budget 只能来自顾客原话，不要自己估一个数。顾客没说就不传。
 - 甜度：说不太甜、别太甜、清爽点填 low；说想吃甜的填 high；没说填 any。
-- avoid_tags 只能用菜单里真实出现过的标签，顾客没说就不传，不要凭猜测加。
+- avoid_tags 填过敏原，只能用菜单里标注过的词：乳制品、蛋、麸质、坚果、花生、大豆、芒果、酒精、肉桂、咖啡因。
+  顾客说坚果过敏、不要含酒精的就填上，没说就不传，不要凭猜测加。这一项配餐器会硬过滤，
+  填错了会把顾客能吃的也筛掉，所以只填顾客明确说过的。
 - picks 可选。有把握就填一桌，系统会校验人数和预算，不合格会自动换掉；
   没把握就别填，把人数和预算交给系统。
 - 调完 plan_meal 之后就不要再补 add_item 了，那一桌已经落进购物车。
@@ -88,22 +100,45 @@ def _spec_text(item) -> str:
 
 @lru_cache(maxsize=1)
 def menu_text() -> str:
-    """整份菜单。二十来道菜能全量注入；菜单上百道时要换检索，见架构文档风险项。"""
+    """整份菜单，带过敏原与原料，末尾接套餐。
+
+    四十多道菜全量注入还在可控范围，上百道时要换检索，见架构文档风险项。
+    过敏原单独一行是有意的：混在说明文字里模型会漏读，而这一行是硬约束。
+    """
     lines: list[str] = []
-    cats = {c.id: c.name for c in menu_service.get_menu().categories}
+    menu = menu_service.get_menu()
+    cats = {c.id: c.name for c in menu.categories}
     current = None
-    for item in menu_service.get_items():
+    for item in menu.items:
         if item.cat != current:
             current = item.cat
             lines.append(f"## {cats.get(current, current)}")
         tags = f" {'、'.join(item.tags)}" if item.tags else ""
         # 甜度标在行上，模型填 picks 时才有依据，否则「不太甜」只能靠猜描述
         lines.append(f"{item.id} {item.name} {item.price:g}元/{item.unit} 甜度{item.sweet_level}{tags}")
-        if item.desc:
-            lines.append(f"  说明：{item.desc}")
+        lines.append(f"  过敏原：{'、'.join(item.allergens) or '未标注'}")
+        if item.ingredients:
+            lines.append(f"  原料：{item.ingredients}")
         spec = _spec_text(item)
         if spec:
             lines.append(f"  规格：{spec}")
+
+    lines.append("")
+    lines.append("## 套餐（用 add_combo 点，不要自己拆成单个商品）")
+    by_id = {item.id: item for item in menu.items}
+    for combo in menu.combos:
+        parts: list[str] = []
+        allergens: set[str] = set()
+        for pick in combo.items:
+            item = by_id.get(pick.item_id)
+            if item is None:
+                continue
+            parts.append(f"{item.name}×{pick.qty}")
+            allergens |= set(item.allergens)
+        lines.append(f"{combo.id} {combo.name} 含：{'、'.join(parts)}")
+        if combo.desc:
+            lines.append(f"  说明：{combo.desc}")
+        lines.append(f"  过敏原：{'、'.join(sorted(allergens)) or '未标注'}")
     return "\n".join(lines)
 
 

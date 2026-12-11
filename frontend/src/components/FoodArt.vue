@@ -52,6 +52,56 @@ defineProps({
       <path d="M48 64 q12 6 24 0" />
     </g>
 
+    <!-- 烘焙可颂 -->
+    <g v-else-if="name === 'bake'">
+      <path d="M26 76 q0 -30 34 -30 q34 0 34 30 q0 6 -6 6 h-56 q-6 0 -6 -6 z" />
+      <path d="M42 68 l12 -12" />
+      <path d="M58 68 l12 -12" />
+      <path d="M74 68 l10 -10" />
+    </g>
+
+    <!-- 布丁 -->
+    <g v-else-if="name === 'pudding'">
+      <path d="M34 58 h52 l-9 32 q-2 6 -8 6 h-18 q-6 0 -8 -6 z" />
+      <path d="M34 58 q0 -12 26 -12 q26 0 26 12" />
+      <path d="M41 71 h38" />
+    </g>
+
+    <!-- 咸点三明治 -->
+    <g v-else-if="name === 'savory'">
+      <path d="M20 78 L60 34 L100 78 Z" />
+      <path d="M32 68 q9 6 18 0 q9 6 18 0" />
+    </g>
+
+    <!-- 果茶气泡 -->
+    <g v-else-if="name === 'tea'">
+      <path d="M38 46 h44 l-7 46 q-1 6 -6 6 h-18 q-5 0 -6 -6 z" />
+      <path d="M34 46 h52" />
+      <circle cx="68" cy="64" r="9" />
+      <path d="M68 55 v18 M59 64 h18" />
+      <path d="M78 42 L86 20" />
+    </g>
+
+    <!-- 饼干 -->
+    <g v-else-if="name === 'cookie'">
+      <circle cx="60" cy="64" r="27" />
+      <circle cx="49" cy="56" r="3.2" />
+      <circle cx="69" cy="59" r="3.2" />
+      <circle cx="57" cy="75" r="3.2" />
+      <circle cx="73" cy="73" r="2.6" />
+    </g>
+
+    <!-- 儿童款 -->
+    <g v-else-if="name === 'kids'">
+      <circle cx="60" cy="68" r="24" />
+      <circle cx="39" cy="47" r="10" />
+      <circle cx="81" cy="47" r="10" />
+      <circle cx="51" cy="63" r="2.8" />
+      <circle cx="69" cy="63" r="2.8" />
+      <ellipse cx="60" cy="77" rx="9" ry="7" />
+      <circle cx="60" cy="73" r="2.6" />
+    </g>
+
     <!-- 整模蛋糕 -->
     <g v-else>
       <path d="M28 92 V64 q0 -18 32 -18 q32 0 32 18 v28" />

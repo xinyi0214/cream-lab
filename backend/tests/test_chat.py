@@ -166,7 +166,7 @@ def test_chinese_label_as_spec_key(monkeypatch) -> None:
 
 def test_set_qty_on_existing_line(monkeypatch) -> None:
     cart = [{"item_id": "c01", "qty": 2, "spec": {"sweet": ["标准"], "addon": []}}]
-    key = "c01|addon:|sweet:标准"
+    key = "c01|-|addon:|sweet:标准"
     monkeypatch.setattr(
         "app.ai.llm.chat",
         lambda *a, **k: fake_reply("改成三份了。", [{"function": {"name": "set_qty", "arguments": f'{{"key": "{key}", "qty": 3}}'}}]),
@@ -257,8 +257,8 @@ def test_menu_text_covers_every_item() -> None:
 def test_system_prompt_contains_cart_snapshot() -> None:
     from app.schemas import CartLine
 
-    line = CartLine(key="c01|sweet:标准", item_id="c01", name="提拉米苏", unit="份", qty=2, unit_price=32, line_total=64, spec={"sweet": ["标准"]})
+    line = CartLine(key="c01|-|sweet:标准", item_id="c01", name="提拉米苏", unit="份", qty=2, unit_price=32, line_total=64, spec={"sweet": ["标准"]})
     prompt = prompts.build_system_prompt([line])
     assert "提拉米苏" in prompt
-    assert "c01|sweet:标准" in prompt
+    assert "c01|-|sweet:标准" in prompt
     assert "64" in prompt

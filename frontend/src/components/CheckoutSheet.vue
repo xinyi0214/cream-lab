@@ -19,7 +19,12 @@ const dining = ref('自取')
 const remark = ref('')
 
 const totalText = computed(() => formatMoney(cart.total))
+const subtotalText = computed(() => formatMoney(cart.subtotal))
+const saveText = computed(() => formatMoney(cart.discount))
 const canSubmit = computed(() => cart.count > 0 && !order.placing)
+
+/** 套餐优惠在下单后也要能看见，订单接口把原价与优惠一起带回来了。 */
+const orderSaveText = computed(() => formatMoney(order.order?.discount || 0))
 
 async function submit() {
   if (!canSubmit.value) return
@@ -75,6 +80,9 @@ function finish() {
 
         <footer class="foot">
           <div class="sum">
+            <span v-if="cart.discount > 0" class="save">
+              原价 {{ subtotalText }}，套餐省 {{ saveText }}
+            </span>
             <span>合计 {{ cart.count }} 件</span>
             <strong>{{ totalText }}</strong>
           </div>
@@ -91,6 +99,9 @@ function finish() {
           <p class="eta">
             {{ order.order.dining }}，大概 {{ order.order.eta_minutes }} 分钟好，
             {{ order.order.count }} 件 {{ formatMoney(order.order.total) }}
+          </p>
+          <p v-if="order.order.discount > 0" class="save-line">
+            套餐省了 {{ orderSaveText }}
           </p>
           <p class="hint">凭单号取餐，忘掉了可以再问我</p>
         </div>
@@ -251,10 +262,23 @@ function finish() {
 
 .sum {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  gap: 4px 8px;
   font-size: 11.5px;
   color: var(--ink-3);
+}
+
+.sum .save {
+  flex: 1 0 100%;
+  font-size: 10.5px;
+  color: var(--red);
+}
+
+.save-line {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--red);
 }
 
 .sum strong {

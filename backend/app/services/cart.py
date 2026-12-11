@@ -2,6 +2,9 @@
 
 执行方式：客户端把自己手上的购物车和一批动作一起传上来，服务端按菜单重算一遍，
 返回全量购物车。不做增量合并，避免双份真相。见 ARCHITECTURE.md 第 6 节。
+
+套餐不进购物车，展开成真实商品行，每行带 combo_id。折扣在算合计时按组现算，
+所以顾客删掉套餐里的一样东西，优惠会自动收回，不需要额外写一套撤销逻辑。
 """
 
 from app.schemas import (
@@ -15,29 +18,25 @@ from app.schemas import (
     MenuItem,
 )
 from app.services import menu as menu_service
+from app.services import pricing
 from app.services.guard import MAX_QTY, check_qty, sanitize_spec
 
 
-def _canonical_key(item_id: str, spec: dict[str, list[str]]) -> str:
-    """规格指纹。键排序、值排序，保证选项顺序不同也合并成同一行。"""
+def _canonical_key(item_id: str, spec: dict[str, list[str]], combo_id: str | None) -> str:
+    """规格指纹。键排序、值排序，保证选项顺序不同也合并成同一行。
+
+    combo_id 也算进指纹：套餐里的一份提拉米苏和顾客单点的一份是两件事，
+    价格算法不同，不能合成一行，否则折扣会串到单点的那份上。
+    """
     parts = [f"{key}:{'+'.join(sorted(spec[key]))}" for key in sorted(spec)]
-    return f"{item_id}|{'|'.join(parts)}"
+    return f"{item_id}|{combo_id or '-'}|{'|'.join(parts)}"
 
 
-def _unit_price(item: MenuItem, spec: dict[str, list[str]]) -> float:
-    """基础价叠加规格与加料加价。全项目只有这一处算单价。"""
-    price = item.price
-    for group in item.specs:
-        deltas = {option.label: option.delta for option in group.options}
-        for label in spec.get(group.key, []):
-            price += deltas.get(label, 0)
-    return round(price, 2)
-
-
-def _make_line(item: MenuItem, spec: dict[str, list[str]], qty: int) -> CartLine:
-    unit_price = _unit_price(item, spec)
+def _make_line(item: MenuItem, spec: dict[str, list[str]], qty: int,
+               combo_id: str | None = None) -> CartLine:
+    unit_price = pricing.unit_price(item, spec)
     return CartLine(
-        key=_canonical_key(item.id, spec),
+        key=_canonical_key(item.id, spec, combo_id),
         item_id=item.id,
         name=item.name,
         unit=item.unit,
@@ -45,6 +44,7 @@ def _make_line(item: MenuItem, spec: dict[str, list[str]], qty: int) -> CartLine
         unit_price=unit_price,
         line_total=round(unit_price * qty, 2),
         spec=spec,
+        combo_id=combo_id,
     )
 
 
@@ -72,10 +72,18 @@ def _merge(lines: list[CartLine], fresh: CartLine) -> None:
     lines.append(fresh)
 
 
-def compute_totals(lines: list[CartLine]) -> CartTotals:
+def compute_totals(lines: list[CartLine], discount: float | None = None) -> CartTotals:
+    """合计。discount 传进来就不重算，execute 已经算过一遍，免得同一个数算两次。"""
     count = sum(line.qty for line in lines)
-    total = round(sum(line.line_total for line in lines), 2)
-    return CartTotals(count=count, total=total)
+    subtotal = round(sum(line.line_total for line in lines), 2)
+    if discount is None:
+        discount = pricing.combo_discount(lines, menu_service.get_menu())[0]
+    return CartTotals(
+        count=count,
+        subtotal=subtotal,
+        discount=discount,
+        total=round(subtotal - discount, 2),
+    )
 
 
 def _rebuild(rows: list[CartLineIn]) -> tuple[list[CartLine], list[CartIssue]]:
@@ -91,8 +99,10 @@ def _rebuild(rows: list[CartLineIn]) -> tuple[list[CartLine], list[CartIssue]]:
         if reason:
             rejected.append(CartIssue(index=-1, type="cart", message=f"{row.item_id}：{reason}，已移除该行"))
             continue
+        # 套餐下架或改名时，商品本身还有效，只把标记摘掉，不整行拒掉
+        combo_id = row.combo_id if row.combo_id and menu_service.get_combo(row.combo_id) else None
         spec, _ = sanitize_spec(item, row.spec)
-        _merge(lines, _make_line(item, spec, row.qty))
+        _merge(lines, _make_line(item, spec, row.qty, combo_id))
     return lines, rejected
 
 
@@ -109,6 +119,26 @@ def _apply_add(lines, action, index, rejected, warnings) -> None:
     spec, notes = sanitize_spec(item, action.spec)
     warnings.extend(CartIssue(index=index, type=action.type, message=note) for note in notes)
     _merge(lines, _make_line(item, spec, qty))
+
+
+def _apply_combo(lines, action, index, rejected, warnings) -> None:
+    """套餐展开。展成哪些商品、各几份，只有服务端说了算，前端和模型都不许自己拼。"""
+    combo = menu_service.get_combo(action.combo_id) if action.combo_id else None
+    if combo is None:
+        rejected.append(CartIssue(index=index, type=action.type, message=f"没有这个套餐 {action.combo_id}"))
+        return
+    items = []
+    for pick in combo.items:
+        item = menu_service.get_item(pick.item_id)
+        if item is None:
+            rejected.append(CartIssue(index=index, type=action.type,
+                                      message=f"套餐 {combo.name} 里的 {pick.item_id} 已下架，这个套餐暂时点不了"))
+            return
+        items.append((item, pick))
+    for item, pick in items:
+        spec, notes = sanitize_spec(item, menu_service.default_spec(item))
+        warnings.extend(CartIssue(index=index, type=action.type, message=note) for note in notes)
+        _merge(lines, _make_line(item, spec, pick.qty, combo.id))
 
 
 def _apply_set_qty(lines, action, index, rejected) -> None:
@@ -135,6 +165,16 @@ def _apply_remove(lines, action, index, rejected) -> None:
     lines.pop(pos)
 
 
+def _broken_combo_notes(broken: set[str]) -> list[CartIssue]:
+    """套餐被拆散时说一声。不说的话，顾客只会看到总价悄悄涨了回去。"""
+    notes: list[CartIssue] = []
+    for combo_id in sorted(broken):
+        combo = menu_service.get_combo(combo_id)
+        name = combo.name if combo else combo_id
+        notes.append(CartIssue(index=-1, type="combo", message=f"{name}已经拆开，这部分按原价算"))
+    return notes
+
+
 def execute(request: CartRequest) -> CartResult:
     lines, rejected = _rebuild(request.cart)
     warnings: list[CartIssue] = []
@@ -143,6 +183,8 @@ def execute(request: CartRequest) -> CartResult:
     for index, action in enumerate(request.actions):
         if action.type == "add_item":
             _apply_add(lines, action, index, rejected, warnings)
+        elif action.type == "add_combo":
+            _apply_combo(lines, action, index, rejected, warnings)
         elif action.type == "set_qty":
             _apply_set_qty(lines, action, index, rejected)
         elif action.type == "remove_item":
@@ -152,9 +194,13 @@ def execute(request: CartRequest) -> CartResult:
         else:
             checkout = True
 
+    discount, broken = pricing.combo_discount(lines, menu_service.get_menu())
+    if broken:
+        warnings.extend(_broken_combo_notes(broken))
+
     return CartResult(
         cart=lines,
-        totals=compute_totals(lines),
+        totals=compute_totals(lines, discount),
         rejected=rejected,
         warnings=warnings,
         checkout=checkout,

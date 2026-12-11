@@ -7,7 +7,7 @@ DeepSeek 有时返回标准 tool_calls，有时把动作写成正文里的 JSON�
 import json
 import re
 
-TOOL_NAMES = ("add_item", "set_qty", "remove_item", "clear_cart", "checkout")
+TOOL_NAMES = ("add_item", "set_qty", "remove_item", "clear_cart", "checkout", "add_combo")
 
 # L3 单独一个工具，不混进购物车动作里。
 # 它只传条件与可选的方案，最后由配餐器和校验层决定落什么，见 ADR-0011。
@@ -34,6 +34,24 @@ TOOLS: list[dict] = [
                     },
                 },
                 "required": ["item_id"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "add_combo",
+            "description": (
+                "把整个套餐加进购物车。顾客说了套餐名，或者说「来个双人下午茶」「儿童套餐」时用。"
+                "套餐里包含哪几样由系统展开，不要自己拆成几次 add_item，"
+                "拆了就认不出是套餐，优惠会没掉。"
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "combo_id": {"type": "string", "description": "菜单里的套餐 id，例如 cb1"},
+                },
+                "required": ["combo_id"],
             },
         },
     },
@@ -110,8 +128,9 @@ TOOLS: list[dict] = [
                         "type": "array",
                         "items": {"type": "string"},
                         "description": (
-                            "要避开的标签，只能从菜单里真实出现过的标签里选，"
-                            "例如 含坚果、含酒精、含芒果、含肉桂。没提到就不传"
+                            "要避开的东西，填过敏原。只能用菜单里标注过的这些："
+                            "乳制品、蛋、麸质、坚果、花生、大豆、芒果、酒精、肉桂、咖啡因、芝麻、鱼、甲壳类。"
+                            "顾客说坚果过敏、不要含酒精的，就填对应那一个词。没提到就不传"
                         ),
                     },
                     "replace_existing": {

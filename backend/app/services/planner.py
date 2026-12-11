@@ -15,12 +15,13 @@ from math import ceil
 
 from app.schemas import Menu, MenuItem
 
-# 能当「每人一份」的主体
-MAIN_CATS = ("cake", "tart", "mousse")
+# 能当「每人一份」的主体。可颂、布丁、三明治、儿童款都算，
+# 只是 9 元的蛋挞和 16 元的小熊布丁会在打分时被压价，不会因为便宜就占满一桌。
+MAIN_CATS = ("cake", "tart", "mousse", "bake", "pudding", "savory", "kids")
 ICE_CAT = "ice"
-DRINK_CAT = "drink"
-# 整模蛋糕单价远超人均预算，且要提前一天预订，不进常规配餐
-EXCLUDED_CATS = ("whole",)
+DRINK_CATS = ("drink", "tea")
+# 整模蛋糕单价远超人均预算且要预订；饼干是伴手礼，按盒卖，不适合配一桌
+EXCLUDED_CATS = ("whole", "cookie")
 
 # 枚举规模上限，超过这个人数改用贪心，避免组合爆炸
 ENUM_MAX_PEOPLE = 5
@@ -28,6 +29,9 @@ ENUM_MAX_PEOPLE = 5
 MAX_SAME_ITEM = 3
 # 每个数量档位保留几个候选，太多了白算
 OPTION_KEEP = 3
+# 主体候选上限。菜单扩到 45 个之后主体有 27 个，五人的组合数从 3003 涨到 16 万，
+# 一次配餐要跑两分多钟，只能先抽样再做组合
+MAIN_KEEP = 12
 
 SWEET_TARGET = {"low": 1, "normal": 2, "high": 3}
 
@@ -156,12 +160,28 @@ def _normalize(request: PlanRequest) -> PlanRequest:
     )
 
 
+def _avoided(item: MenuItem, avoid: tuple[str, ...]) -> bool:
+    """这一样能不能吃。tags 与 allergens 都看，带不带「含」字都认。
+
+    模型可能照旧说法填「含坚果」，也可能直接填「坚果」，
+    两种都得命中，否则避让会静默失效，而这是最不该失效的一处。
+    """
+    for raw in avoid:
+        tag = raw.strip()
+        if not tag:
+            continue
+        bare = tag[1:] if tag.startswith("含") else tag
+        if tag in item.tags or tag in item.allergens or bare in item.allergens:
+            return True
+    return False
+
+
 def _candidates(req: PlanRequest, menu: Menu, strict_sweet: bool) -> list[MenuItem]:
     out = []
     for item in menu.items:
         if item.cat in EXCLUDED_CATS:
             continue
-        if any(tag in item.tags for tag in req.avoid_tags):
+        if _avoided(item, req.avoid_tags):
             continue
         if strict_sweet and req.sweetness == "low" and item.sweet_level >= 3:
             continue
@@ -169,10 +189,24 @@ def _candidates(req: PlanRequest, menu: Menu, strict_sweet: bool) -> list[MenuIt
     return out
 
 
+def _sample_mains(mains: list[MenuItem]) -> list[MenuItem]:
+    """主体候选太多时按价格等距抽一部分出来做组合。
+
+    为什么不直接截断取便宜的：四人两百块那种单子，主体就得配贵一点的，
+    只留便宜货会让整桌显得寒酸。等距抽样保留从低到高的完整价格跨度，
+    每个价位都有代表，预算档次不同的单子都能配得出来。
+    """
+    if len(mains) <= MAIN_KEEP:
+        return mains
+    rows = sorted(mains, key=lambda item: item.price)
+    step = len(rows) / MAIN_KEEP
+    return [rows[int(index * step)] for index in range(MAIN_KEEP)]
+
+
 def _search(req: PlanRequest, pool: list[MenuItem]) -> tuple[tuple[MenuItem, ...], bool] | None:
-    mains = [item for item in pool if item.cat in MAIN_CATS]
+    mains = _sample_mains([item for item in pool if item.cat in MAIN_CATS])
     ices = [item for item in pool if item.cat == ICE_CAT]
-    drinks = [item for item in pool if item.cat == DRINK_CAT]
+    drinks = [item for item in pool if item.cat in DRINK_CATS]
 
     if not mains:
         return None
@@ -309,10 +343,10 @@ def _greedy(
         take(item)
 
     # 四、余量继续花，从贵的往下加，加到加不动为止
-    for pool, cap in ((drinks, req.people), (ices, 3)):
+    for pool, cats, cap in ((drinks, DRINK_CATS, req.people), (ices, (ICE_CAT,), 3)):
         if not pool:
             continue
-        have = sum(1 for i in chosen if i.cat == pool[0].cat)
+        have = sum(1 for i in chosen if i.cat in cats)
         for item in sorted(pool, key=lambda i: -i.price):
             if have >= cap:
                 break
@@ -348,7 +382,7 @@ def _score(items: tuple[MenuItem, ...], req: PlanRequest, total: float) -> float
             score -= SWEET_PENALTY[target].get(item.sweet_level, 0)
 
     # 饮品覆盖面：几个人至少要有几个人一半的杯子，共用着喝
-    cups = sum(1 for item in items if item.cat == DRINK_CAT)
+    cups = sum(1 for item in items if item.cat in DRINK_CATS)
     want = max(1, ceil(req.people / 2))
     if cups < want:
         score -= (want - cups) * 2.6
@@ -397,7 +431,7 @@ def _build(
         by_id[item.id] = item
 
     # 按品类排序，主食在前甜品在后，输出稳定
-    order = {cat: idx for idx, cat in enumerate(MAIN_CATS + (ICE_CAT, DRINK_CAT))}
+    order = {cat: idx for idx, cat in enumerate(MAIN_CATS + (ICE_CAT,) + DRINK_CATS)}
     ordered_ids = sorted(counts, key=lambda i: (order.get(by_id[i].cat, 9), by_id[i].price))
 
     lines = []
@@ -425,7 +459,7 @@ def _build(
     breakdown = {
         "主体": sum(line.qty for line in lines if line.cat in MAIN_CATS),
         "冰淇淋": sum(line.qty for line in lines if line.cat == ICE_CAT),
-        "饮品": sum(line.qty for line in lines if line.cat == DRINK_CAT),
+        "饮品": sum(line.qty for line in lines if line.cat in DRINK_CATS),
     }
 
     return PlanResult(

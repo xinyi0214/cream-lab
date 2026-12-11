@@ -7,6 +7,8 @@ import { fetchMenu } from '../api/client'
 export const useMenuStore = defineStore('menu', () => {
   const categories = ref([])
   const items = ref([])
+  const combos = ref([])
+  const comboDiscount = ref(0.9)
   const loading = ref(false)
   const error = ref('')
   const activeCat = ref('')
@@ -26,8 +28,13 @@ export const useMenuStore = defineStore('menu', () => {
       const data = await fetchMenu()
       categories.value = data.categories
       items.value = data.items
+      combos.value = data.combos || []
+      comboDiscount.value = data.combo_discount ?? 0.9
       if (!activeCat.value && data.categories.length) {
-        activeCat.value = data.categories[0].id
+        // 支持 ?cat=bake 直接落到某个分类，分享链接和截图核对都用得上
+        const wanted = new URLSearchParams(window.location.search).get('cat')
+        const hit = wanted && data.categories.some((cat) => cat.id === wanted)
+        activeCat.value = hit ? wanted : data.categories[0].id
       }
     } catch (err) {
       error.value = err.message || '菜单加载失败'
@@ -44,6 +51,21 @@ export const useMenuStore = defineStore('menu', () => {
     return items.value.find((item) => item.id === id) || null
   }
 
+  function findCombo(id) {
+    return combos.value.find((combo) => combo.id === id) || null
+  }
+
+  /** 套餐里每一样商品的详情，套餐卡要用它显示名字与过敏原。 */
+  function comboLines(combo) {
+    if (!combo) return []
+    return combo.items
+      .map((pick) => {
+        const item = findItem(pick.item_id)
+        return item ? { ...item, qty: pick.qty } : null
+      })
+      .filter(Boolean)
+  }
+
   function categoryIcon(catId) {
     const cat = categories.value.find((row) => row.id === catId)
     return cat ? cat.icon : 'cake'
@@ -52,6 +74,8 @@ export const useMenuStore = defineStore('menu', () => {
   return {
     categories,
     items,
+    combos,
+    comboDiscount,
     loading,
     error,
     activeCat,
@@ -60,6 +84,8 @@ export const useMenuStore = defineStore('menu', () => {
     load,
     pickCategory,
     findItem,
+    findCombo,
+    comboLines,
     categoryIcon
   }
 })

@@ -63,3 +63,48 @@ export function placeOrder(cart, dining, remark) {
     body: JSON.stringify({ cart, dining, remark })
   })
 }
+
+/** 管理员口令校验。返回 enabled 与已换图数量。 */
+export function adminStatus(token) {
+  return request('/api/admin/status', { headers: { 'X-Admin-Token': token } })
+}
+
+/**
+ * 传一张商品图。body 是 FormData，浏览器自己带 boundary，
+ * 这里不能沿用 request 里那句 application/json，否则服务端解析不出来。
+ */
+export async function uploadImage(itemId, file, token) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 20000)
+
+  try {
+    const form = new FormData()
+    form.append('file', file)
+    const resp = await fetch(`/api/admin/image/${itemId}`, {
+      method: 'POST',
+      body: form,
+      signal: controller.signal,
+      headers: { 'X-Admin-Token': token }
+    })
+    const body = await resp.json()
+    if (body.code !== 0) {
+      throw new Error(body.message || `接口错误 ${body.code}`)
+    }
+    return body.data
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw new Error('上传等太久了，网络可能不太好')
+    }
+    throw err
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** 撤掉这个商品的图，退回线稿。 */
+export function resetImage(itemId, token) {
+  return request(`/api/admin/image/${itemId}`, {
+    method: 'DELETE',
+    headers: { 'X-Admin-Token': token }
+  })
+}

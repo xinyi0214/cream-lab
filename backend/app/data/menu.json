@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "2.0",
   "currency": "CNY",
   "categories": [
     {
@@ -37,6 +37,42 @@
       "name": "整模蛋糕",
       "icon": "whole",
       "intro": "需提前一天预订，门店自取"
+    },
+    {
+      "id": "bake",
+      "name": "烘焙可颂",
+      "icon": "bake",
+      "intro": "当日现烤，出炉四小时内最好吃"
+    },
+    {
+      "id": "pudding",
+      "name": "布丁泡芙",
+      "icon": "pudding",
+      "intro": "冷藏定型，现挤现装"
+    },
+    {
+      "id": "savory",
+      "name": "咸点三明治",
+      "icon": "savory",
+      "intro": "不想吃甜的时候，从这里点"
+    },
+    {
+      "id": "tea",
+      "name": "果茶气泡",
+      "icon": "tea",
+      "intro": "真果肉打底，糖度可调"
+    },
+    {
+      "id": "cookie",
+      "name": "饼干伴手礼",
+      "icon": "cookie",
+      "intro": "可打包带走，常温放三天"
+    },
+    {
+      "id": "kids",
+      "name": "儿童款",
+      "icon": "kids",
+      "intro": "份量小、糖放得少，三岁以上可以吃"
     }
   ],
   "items": [
@@ -48,8 +84,7 @@
       "unit": "份",
       "desc": "马斯卡彭配手指饼干，刷了一层浓缩咖啡，表面撒可可粉。含少量酒精。",
       "tags": [
-        "招牌",
-        "含酒精"
+        "招牌"
       ],
       "specs": [
         {
@@ -93,7 +128,15 @@
           ]
         }
       ],
-      "sweet_level": 2
+      "sweet_level": 2,
+      "allergens": [
+        "乳制品",
+        "蛋",
+        "麸质",
+        "酒精",
+        "咖啡因"
+      ],
+      "ingredients": "马斯卡彭奶酪、手指饼干、浓缩咖啡、蛋黄、淡奶油、少量咖啡酒、可可粉"
     },
     {
       "id": "c02",
@@ -140,7 +183,13 @@
           ]
         }
       ],
-      "sweet_level": 3
+      "sweet_level": 3,
+      "allergens": [
+        "乳制品",
+        "蛋",
+        "麸质"
+      ],
+      "ingredients": "可丽饼皮、鲜奶油、草莓、牛奶、鸡蛋、黄油"
     },
     {
       "id": "c03",
@@ -184,7 +233,13 @@
           ]
         }
       ],
-      "sweet_level": 1
+      "sweet_level": 1,
+      "allergens": [
+        "乳制品",
+        "蛋",
+        "麸质"
+      ],
+      "ingredients": "宇治抹茶粉、鸡蛋、低筋面粉、淡奶油、细砂糖"
     },
     {
       "id": "c04",
@@ -193,9 +248,7 @@
       "price": 34,
       "unit": "份",
       "desc": "黑巧蛋糕配酒渍樱桃，外层裹巧克力碎，整体偏苦不太甜。",
-      "tags": [
-        "含酒精"
-      ],
+      "tags": [],
       "specs": [
         {
           "key": "sweet",
@@ -214,7 +267,15 @@
           ]
         }
       ],
-      "sweet_level": 1
+      "sweet_level": 1,
+      "allergens": [
+        "乳制品",
+        "蛋",
+        "麸质",
+        "大豆",
+        "酒精"
+      ],
+      "ingredients": "黑巧克力、酒渍樱桃、淡奶油、鸡蛋、低筋面粉、可可粉"
     },
     {
       "id": "c05",
@@ -248,7 +309,13 @@
           ]
         }
       ],
-      "sweet_level": 2
+      "sweet_level": 2,
+      "allergens": [
+        "乳制品",
+        "蛋",
+        "麸质"
+      ],
+      "ingredients": "奶油奶酪、淡奶油、鸡蛋、细砂糖、少量低筋面粉"
     },
     {
       "id": "t01",
@@ -290,7 +357,13 @@
           ]
         }
       ],
-      "sweet_level": 3
+      "sweet_level": 3,
+      "allergens": [
+        "乳制品",
+        "蛋",
+        "麸质"
+      ],
+      "ingredients": "千层酥皮、蛋黄、淡奶油、牛奶、细砂糖"
     },
     {
       "id": "t02",
@@ -314,7 +387,13 @@
           ]
         }
       ],
-      "sweet_level": 1
+      "sweet_level": 1,
+      "allergens": [
+        "乳制品",
+        "蛋",
+        "麸质"
+      ],
+      "ingredients": "甜酥皮、柠檬汁、柠檬皮、鸡蛋、黄油、意式蛋白霜"
     },
     {
       "id": "t03",
@@ -323,9 +402,7 @@
       "price": 26,
       "unit": "个",
       "desc": "肉桂炒苹果丁，酥皮编成格纹，切开有汁水。",
-      "tags": [
-        "含肉桂"
-      ],
+      "tags": [],
       "specs": [
         {
           "key": "temp",
@@ -344,7 +421,14 @@
           ]
         }
       ],
-      "sweet_level": 2
+      "sweet_level": 2,
+      "allergens": [
+        "乳制品",
+        "蛋",
+        "麸质",
+        "肉桂"
+      ],
+      "ingredients": "酥皮、苹果、肉桂粉、黄油、细砂糖、鸡蛋"
     },
     {
       "id": "i01",
@@ -410,7 +494,12 @@
           ]
         }
       ],
-      "sweet_level": 3
+      "sweet_level": 3,
+      "allergens": [
+        "乳制品",
+        "蛋"
+      ],
+      "ingredients": "牛奶、淡奶油、蛋黄、香草荚、细砂糖"
     },
     {
       "id": "i02",
@@ -470,7 +559,11 @@
           ]
         }
       ],
-      "sweet_level": 1
+      "sweet_level": 1,
+      "allergens": [
+        "乳制品"
+      ],
+      "ingredients": "牛奶、淡奶油、抹茶粉、细砂糖"
     },
     {
       "id": "i03",
@@ -479,9 +572,7 @@
       "price": 24,
       "unit": "球",
       "desc": "西西里开心果酱打底，颜色偏灰绿，含坚果。",
-      "tags": [
-        "含坚果"
-      ],
+      "tags": [],
       "specs": [
         {
           "key": "size",
@@ -516,7 +607,12 @@
           ]
         }
       ],
-      "sweet_level": 2
+      "sweet_level": 2,
+      "allergens": [
+        "乳制品",
+        "坚果"
+      ],
+      "ingredients": "牛奶、淡奶油、开心果酱、蛋黄、细砂糖"
     },
     {
       "id": "m01",
@@ -526,7 +622,6 @@
       "unit": "份",
       "desc": "芒果果茸做慕斯体，底部是可可海绵，含芒果。",
       "tags": [
-        "含芒果",
         "当季"
       ],
       "specs": [
@@ -547,7 +642,14 @@
           ]
         }
       ],
-      "sweet_level": 3
+      "sweet_level": 3,
+      "allergens": [
+        "乳制品",
+        "蛋",
+        "麸质",
+        "芒果"
+      ],
+      "ingredients": "芒果果茸、淡奶油、吉利丁、可可海绵、鸡蛋"
     },
     {
       "id": "m02",
@@ -591,7 +693,13 @@
           ]
         }
       ],
-      "sweet_level": 1
+      "sweet_level": 1,
+      "allergens": [
+        "乳制品",
+        "蛋",
+        "大豆"
+      ],
+      "ingredients": "黑巧克力、淡奶油、蛋黄、细砂糖"
     },
     {
       "id": "m03",
@@ -621,7 +729,12 @@
           ]
         }
       ],
-      "sweet_level": 1
+      "sweet_level": 1,
+      "allergens": [
+        "乳制品",
+        "蛋"
+      ],
+      "ingredients": "柚子果茸、淡奶油、吉利丁、柠檬皮"
     },
     {
       "id": "d01",
@@ -669,7 +782,11 @@
           ]
         }
       ],
-      "sweet_level": 1
+      "sweet_level": 1,
+      "allergens": [
+        "咖啡因"
+      ],
+      "ingredients": "浅烘单品浓缩咖啡、冰水"
     },
     {
       "id": "d02",
@@ -755,7 +872,12 @@
           ]
         }
       ],
-      "sweet_level": 1
+      "sweet_level": 1,
+      "allergens": [
+        "乳制品",
+        "咖啡因"
+      ],
+      "ingredients": "双份浓缩咖啡、全脂牛奶"
     },
     {
       "id": "d03",
@@ -819,7 +941,12 @@
           ]
         }
       ],
-      "sweet_level": 1
+      "sweet_level": 1,
+      "allergens": [
+        "乳制品",
+        "咖啡因"
+      ],
+      "ingredients": "抹茶粉、全脂牛奶、细砂糖"
     },
     {
       "id": "d04",
@@ -847,7 +974,9 @@
           ]
         }
       ],
-      "sweet_level": 2
+      "sweet_level": 2,
+      "allergens": [],
+      "ingredients": "现打气泡水、果酱、柠檬片"
     },
     {
       "id": "d05",
@@ -891,7 +1020,12 @@
           ]
         }
       ],
-      "sweet_level": 2
+      "sweet_level": 2,
+      "allergens": [
+        "乳制品",
+        "大豆"
+      ],
+      "ingredients": "黑巧克力、全脂牛奶、细砂糖"
     },
     {
       "id": "w01",
@@ -937,7 +1071,13 @@
           ]
         }
       ],
-      "sweet_level": 3
+      "sweet_level": 3,
+      "allergens": [
+        "乳制品",
+        "蛋",
+        "麸质"
+      ],
+      "ingredients": "戚风蛋糕体、鲜奶油、草莓、鸡蛋、低筋面粉"
     },
     {
       "id": "w02",
@@ -983,7 +1123,908 @@
           ]
         }
       ],
-      "sweet_level": 2
+      "sweet_level": 2,
+      "allergens": [
+        "乳制品",
+        "蛋",
+        "麸质",
+        "大豆"
+      ],
+      "ingredients": "黑巧克力甘纳许、可可戚风、鸡蛋、低筋面粉、淡奶油"
+    },
+    {
+      "id": "b01",
+      "cat": "bake",
+      "name": "原味可颂",
+      "price": 16,
+      "unit": "个",
+      "desc": "二十七层黄油裹面，烤到外壳一碰掉渣，掰开是蜂窝状。",
+      "tags": [
+        "现烤"
+      ],
+      "specs": [
+        {
+          "key": "temp",
+          "label": "温度",
+          "type": "single",
+          "default": "加热",
+          "options": [
+            {
+              "label": "加热",
+              "delta": 0
+            },
+            {
+              "label": "常温",
+              "delta": 0
+            }
+          ]
+        },
+        {
+          "key": "addon",
+          "label": "加料",
+          "type": "multi",
+          "max": 2,
+          "options": [
+            {
+              "label": "黄油",
+              "delta": 2
+            },
+            {
+              "label": "果酱",
+              "delta": 2
+            }
+          ]
+        }
+      ],
+      "sweet_level": 1,
+      "allergens": [
+        "麸质",
+        "乳制品"
+      ],
+      "ingredients": "小麦粉、黄油、牛奶、酵母、盐、细砂糖"
+    },
+    {
+      "id": "b02",
+      "cat": "bake",
+      "name": "杏仁可颂",
+      "price": 22,
+      "unit": "个",
+      "desc": "切开填杏仁奶油，表面铺杏仁片撒糖粉，甜度比原味高一层。",
+      "tags": [],
+      "specs": [
+        {
+          "key": "temp",
+          "label": "温度",
+          "type": "single",
+          "default": "加热",
+          "options": [
+            {
+              "label": "加热",
+              "delta": 0
+            },
+            {
+              "label": "常温",
+              "delta": 0
+            }
+          ]
+        }
+      ],
+      "sweet_level": 3,
+      "allergens": [
+        "麸质",
+        "乳制品",
+        "蛋",
+        "坚果"
+      ],
+      "ingredients": "小麦粉、黄油、杏仁粉、杏仁片、牛奶、鸡蛋、细砂糖"
+    },
+    {
+      "id": "b03",
+      "cat": "bake",
+      "name": "巧克力可颂",
+      "price": 20,
+      "unit": "个",
+      "desc": "里面卷两条黑巧克力棒，趁热掰开会流心。",
+      "tags": [],
+      "specs": [
+        {
+          "key": "temp",
+          "label": "温度",
+          "type": "single",
+          "default": "加热",
+          "options": [
+            {
+              "label": "加热",
+              "delta": 0
+            },
+            {
+              "label": "常温",
+              "delta": 0
+            }
+          ]
+        }
+      ],
+      "sweet_level": 2,
+      "allergens": [
+        "麸质",
+        "乳制品",
+        "蛋",
+        "大豆"
+      ],
+      "ingredients": "小麦粉、黄油、黑巧克力、牛奶、鸡蛋、酵母"
+    },
+    {
+      "id": "b04",
+      "cat": "bake",
+      "name": "肉桂卷",
+      "price": 20,
+      "unit": "个",
+      "desc": "面团卷肉桂糖烤香，出炉淋一层奶油奶酪糖霜。",
+      "tags": [
+        "现烤"
+      ],
+      "specs": [
+        {
+          "key": "temp",
+          "label": "温度",
+          "type": "single",
+          "default": "加热",
+          "options": [
+            {
+              "label": "加热",
+              "delta": 0
+            },
+            {
+              "label": "常温",
+              "delta": 0
+            }
+          ]
+        }
+      ],
+      "sweet_level": 3,
+      "allergens": [
+        "麸质",
+        "乳制品",
+        "肉桂"
+      ],
+      "ingredients": "小麦粉、黄油、肉桂粉、奶油奶酪、糖粉、牛奶"
+    },
+    {
+      "id": "p01",
+      "cat": "pudding",
+      "name": "焦糖布丁",
+      "price": 18,
+      "unit": "份",
+      "desc": "香草蛋奶烤到刚好凝固，底下是流动的焦糖，勺子要挖到底。",
+      "tags": [],
+      "specs": [
+        {
+          "key": "addon",
+          "label": "加料",
+          "type": "multi",
+          "max": 2,
+          "options": [
+            {
+              "label": "奶油",
+              "delta": 3
+            },
+            {
+              "label": "焦糖酱",
+              "delta": 2
+            }
+          ]
+        }
+      ],
+      "sweet_level": 3,
+      "allergens": [
+        "乳制品",
+        "蛋"
+      ],
+      "ingredients": "牛奶、鸡蛋、细砂糖、香草荚、焦糖"
+    },
+    {
+      "id": "p02",
+      "cat": "pudding",
+      "name": "抹茶布丁",
+      "price": 20,
+      "unit": "份",
+      "desc": "抹茶粉调进蛋奶液，苦味压住甜，回口清爽。",
+      "tags": [],
+      "specs": [
+        {
+          "key": "addon",
+          "label": "加料",
+          "type": "multi",
+          "max": 2,
+          "options": [
+            {
+              "label": "红豆",
+              "delta": 3
+            },
+            {
+              "label": "奶油",
+              "delta": 3
+            }
+          ]
+        }
+      ],
+      "sweet_level": 1,
+      "allergens": [
+        "乳制品",
+        "蛋"
+      ],
+      "ingredients": "牛奶、鸡蛋、抹茶粉、细砂糖"
+    },
+    {
+      "id": "p03",
+      "cat": "pudding",
+      "name": "奶油泡芙",
+      "price": 16,
+      "unit": "个",
+      "desc": "酥皮壳烤得干脆，现挤香草卡仕达，放久了壳会软。",
+      "tags": [],
+      "specs": [],
+      "sweet_level": 2,
+      "allergens": [
+        "麸质",
+        "乳制品",
+        "蛋"
+      ],
+      "ingredients": "小麦粉、黄油、鸡蛋、牛奶、香草荚、玉米淀粉"
+    },
+    {
+      "id": "p04",
+      "cat": "pudding",
+      "name": "巧克力闪电泡芙",
+      "price": 22,
+      "unit": "个",
+      "desc": "长条泡芙灌黑巧甘纳许，表面淋一层镜面巧克力。",
+      "tags": [],
+      "specs": [],
+      "sweet_level": 2,
+      "allergens": [
+        "麸质",
+        "乳制品",
+        "蛋",
+        "大豆"
+      ],
+      "ingredients": "小麦粉、黄油、鸡蛋、黑巧克力、淡奶油、牛奶"
+    },
+    {
+      "id": "s01",
+      "cat": "savory",
+      "name": "火腿芝士三明治",
+      "price": 26,
+      "unit": "份",
+      "desc": "全麦吐司夹火腿与切达芝士，烤到芝士化开，趁热吃。",
+      "tags": [],
+      "specs": [
+        {
+          "key": "temp",
+          "label": "温度",
+          "type": "single",
+          "default": "加热",
+          "options": [
+            {
+              "label": "加热",
+              "delta": 0
+            },
+            {
+              "label": "常温",
+              "delta": 0
+            }
+          ]
+        },
+        {
+          "key": "cut",
+          "label": "切法",
+          "type": "single",
+          "default": "对半切",
+          "options": [
+            {
+              "label": "对半切",
+              "delta": 0
+            },
+            {
+              "label": "不切",
+              "delta": 0
+            }
+          ]
+        }
+      ],
+      "sweet_level": 1,
+      "allergens": [
+        "麸质",
+        "乳制品",
+        "大豆"
+      ],
+      "ingredients": "全麦吐司、火腿、切达芝士、黄油、生菜、黄芥末酱"
+    },
+    {
+      "id": "s02",
+      "cat": "savory",
+      "name": "鸡蛋沙拉三明治",
+      "price": 22,
+      "unit": "份",
+      "desc": "水煮蛋压碎拌蛋黄酱，撒黑胡椒，夹在烘过的白吐司里。",
+      "tags": [],
+      "specs": [
+        {
+          "key": "cut",
+          "label": "切法",
+          "type": "single",
+          "default": "对半切",
+          "options": [
+            {
+              "label": "对半切",
+              "delta": 0
+            },
+            {
+              "label": "不切",
+              "delta": 0
+            }
+          ]
+        }
+      ],
+      "sweet_level": 1,
+      "allergens": [
+        "麸质",
+        "蛋",
+        "大豆"
+      ],
+      "ingredients": "白吐司、鸡蛋、蛋黄酱、黑胡椒、生菜"
+    },
+    {
+      "id": "s03",
+      "cat": "savory",
+      "name": "烟熏三文鱼三明治",
+      "price": 32,
+      "unit": "份",
+      "desc": "烟熏三文鱼配奶油奶酪与莳萝，黑麦面包打底，咸香不腻。",
+      "tags": [],
+      "specs": [
+        {
+          "key": "cut",
+          "label": "切法",
+          "type": "single",
+          "default": "对半切",
+          "options": [
+            {
+              "label": "对半切",
+              "delta": 0
+            },
+            {
+              "label": "不切",
+              "delta": 0
+            }
+          ]
+        }
+      ],
+      "sweet_level": 1,
+      "allergens": [
+        "麸质",
+        "乳制品",
+        "鱼"
+      ],
+      "ingredients": "黑麦面包、烟熏三文鱼、奶油奶酪、莳萝、柠檬、洋葱"
+    },
+    {
+      "id": "s04",
+      "cat": "savory",
+      "name": "洛林咸派",
+      "price": 24,
+      "unit": "个",
+      "desc": "酥皮底铺培根与格鲁耶尔芝士，倒蛋奶液烤到表面金黄。",
+      "tags": [],
+      "specs": [
+        {
+          "key": "temp",
+          "label": "温度",
+          "type": "single",
+          "default": "加热",
+          "options": [
+            {
+              "label": "加热",
+              "delta": 0
+            },
+            {
+              "label": "常温",
+              "delta": 0
+            }
+          ]
+        }
+      ],
+      "sweet_level": 1,
+      "allergens": [
+        "麸质",
+        "乳制品",
+        "蛋"
+      ],
+      "ingredients": "酥皮、培根、鸡蛋、淡奶油、格鲁耶尔芝士、洋葱"
+    },
+    {
+      "id": "e01",
+      "cat": "tea",
+      "name": "蜜桃乌龙",
+      "price": 22,
+      "unit": "杯",
+      "desc": "乌龙茶底加蜜桃果肉，茶味在前，果香在后。",
+      "tags": [],
+      "specs": [
+        {
+          "key": "temp",
+          "label": "温度",
+          "type": "single",
+          "default": "冰",
+          "options": [
+            {
+              "label": "冰",
+              "delta": 0
+            },
+            {
+              "label": "去冰",
+              "delta": 0
+            },
+            {
+              "label": "热",
+              "delta": 0
+            }
+          ]
+        },
+        {
+          "key": "sweet",
+          "label": "糖度",
+          "type": "single",
+          "default": "半糖",
+          "options": [
+            {
+              "label": "无糖",
+              "delta": 0
+            },
+            {
+              "label": "半糖",
+              "delta": 0
+            },
+            {
+              "label": "全糖",
+              "delta": 0
+            }
+          ]
+        }
+      ],
+      "sweet_level": 2,
+      "allergens": [
+        "咖啡因"
+      ],
+      "ingredients": "乌龙茶、蜜桃果肉、蜜桃糖浆、冰块"
+    },
+    {
+      "id": "e02",
+      "cat": "tea",
+      "name": "柚子气泡茶",
+      "price": 24,
+      "unit": "杯",
+      "desc": "柚子酱兑气泡水，加一片青柠，酸得提神。",
+      "tags": [],
+      "specs": [
+        {
+          "key": "temp",
+          "label": "温度",
+          "type": "single",
+          "default": "冰",
+          "options": [
+            {
+              "label": "冰",
+              "delta": 0
+            },
+            {
+              "label": "去冰",
+              "delta": 0
+            }
+          ]
+        },
+        {
+          "key": "sweet",
+          "label": "糖度",
+          "type": "single",
+          "default": "半糖",
+          "options": [
+            {
+              "label": "无糖",
+              "delta": 0
+            },
+            {
+              "label": "半糖",
+              "delta": 0
+            },
+            {
+              "label": "全糖",
+              "delta": 0
+            }
+          ]
+        }
+      ],
+      "sweet_level": 2,
+      "allergens": [],
+      "ingredients": "柚子酱、气泡水、青柠、蜂蜜"
+    },
+    {
+      "id": "e03",
+      "cat": "tea",
+      "name": "百香果气泡",
+      "price": 22,
+      "unit": "杯",
+      "desc": "百香果肉直接挖进杯里，籽多，喝起来有颗粒感。",
+      "tags": [],
+      "specs": [
+        {
+          "key": "temp",
+          "label": "温度",
+          "type": "single",
+          "default": "冰",
+          "options": [
+            {
+              "label": "冰",
+              "delta": 0
+            },
+            {
+              "label": "去冰",
+              "delta": 0
+            }
+          ]
+        },
+        {
+          "key": "sweet",
+          "label": "糖度",
+          "type": "single",
+          "default": "半糖",
+          "options": [
+            {
+              "label": "无糖",
+              "delta": 0
+            },
+            {
+              "label": "半糖",
+              "delta": 0
+            },
+            {
+              "label": "全糖",
+              "delta": 0
+            }
+          ]
+        }
+      ],
+      "sweet_level": 2,
+      "allergens": [],
+      "ingredients": "百香果、气泡水、蜂蜜、冰块"
+    },
+    {
+      "id": "e04",
+      "cat": "tea",
+      "name": "柠檬蜂蜜茶",
+      "price": 20,
+      "unit": "杯",
+      "desc": "红茶底加蜂蜜与手切柠檬片，温着喝最舒服。",
+      "tags": [],
+      "specs": [
+        {
+          "key": "temp",
+          "label": "温度",
+          "type": "single",
+          "default": "热",
+          "options": [
+            {
+              "label": "热",
+              "delta": 0
+            },
+            {
+              "label": "冰",
+              "delta": 0
+            }
+          ]
+        },
+        {
+          "key": "sweet",
+          "label": "糖度",
+          "type": "single",
+          "default": "半糖",
+          "options": [
+            {
+              "label": "无糖",
+              "delta": 0
+            },
+            {
+              "label": "半糖",
+              "delta": 0
+            },
+            {
+              "label": "全糖",
+              "delta": 0
+            }
+          ]
+        }
+      ],
+      "sweet_level": 2,
+      "allergens": [
+        "咖啡因"
+      ],
+      "ingredients": "红茶、蜂蜜、柠檬、水"
+    },
+    {
+      "id": "g01",
+      "cat": "cookie",
+      "name": "黄油曲奇罐",
+      "price": 68,
+      "unit": "罐",
+      "desc": "十二枚装铁罐，黄油味重，酥到拿起来会掉粉。送人合适。",
+      "tags": [
+        "伴手礼"
+      ],
+      "specs": [],
+      "sweet_level": 2,
+      "allergens": [
+        "麸质",
+        "乳制品",
+        "蛋"
+      ],
+      "ingredients": "小麦粉、黄油、糖粉、鸡蛋、香草荚"
+    },
+    {
+      "id": "g02",
+      "cat": "cookie",
+      "name": "巧克力豆饼干",
+      "price": 12,
+      "unit": "片",
+      "desc": "单片装，边缘烤脆中间软，巧克力豆给得足。",
+      "tags": [],
+      "specs": [],
+      "sweet_level": 3,
+      "allergens": [
+        "麸质",
+        "乳制品",
+        "蛋",
+        "大豆"
+      ],
+      "ingredients": "小麦粉、黄油、黑巧克力豆、红糖、鸡蛋"
+    },
+    {
+      "id": "g03",
+      "cat": "cookie",
+      "name": "雪球饼干",
+      "price": 28,
+      "unit": "袋",
+      "desc": "六枚装，裹满糖粉，咬开是杏仁粉的酥松口感。",
+      "tags": [
+        "伴手礼"
+      ],
+      "specs": [],
+      "sweet_level": 2,
+      "allergens": [
+        "麸质",
+        "乳制品",
+        "坚果"
+      ],
+      "ingredients": "小麦粉、杏仁粉、黄油、糖粉"
+    },
+    {
+      "id": "g04",
+      "cat": "cookie",
+      "name": "抹茶夹心饼干",
+      "price": 32,
+      "unit": "盒",
+      "desc": "八枚装，两片抹茶饼干夹白巧，苦甜分明。",
+      "tags": [
+        "伴手礼"
+      ],
+      "specs": [],
+      "sweet_level": 2,
+      "allergens": [
+        "麸质",
+        "乳制品",
+        "大豆"
+      ],
+      "ingredients": "小麦粉、抹茶粉、白巧克力、黄油、淡奶油"
+    },
+    {
+      "id": "n01",
+      "cat": "kids",
+      "name": "小熊布丁",
+      "price": 16,
+      "unit": "份",
+      "desc": "牛奶布丁做成小熊形状，糖放得少，三岁以上可以吃。",
+      "tags": [
+        "儿童"
+      ],
+      "specs": [],
+      "sweet_level": 1,
+      "allergens": [
+        "乳制品"
+      ],
+      "ingredients": "牛奶、吉利丁、细砂糖、可可粉"
+    },
+    {
+      "id": "n02",
+      "cat": "kids",
+      "name": "迷你草莓杯",
+      "price": 18,
+      "unit": "杯",
+      "desc": "小杯装，一层奶油一层草莓，份量刚好够小朋友吃完。",
+      "tags": [
+        "儿童"
+      ],
+      "specs": [],
+      "sweet_level": 2,
+      "allergens": [
+        "乳制品",
+        "蛋",
+        "麸质"
+      ],
+      "ingredients": "鲜奶油、草莓、海绵蛋糕、牛奶"
+    },
+    {
+      "id": "n03",
+      "cat": "kids",
+      "name": "牛奶小方",
+      "price": 14,
+      "unit": "份",
+      "desc": "牛奶冻切小块裹椰蓉，凉着吃，甜度低。",
+      "tags": [
+        "儿童"
+      ],
+      "specs": [],
+      "sweet_level": 1,
+      "allergens": [
+        "乳制品"
+      ],
+      "ingredients": "牛奶、淡奶油、玉米淀粉、椰蓉、细砂糖"
+    },
+    {
+      "id": "n04",
+      "cat": "kids",
+      "name": "儿童热可可",
+      "price": 16,
+      "unit": "杯",
+      "desc": "低咖啡因可可粉兑温牛奶，不加糖也顺口，温度做到不烫嘴。",
+      "tags": [
+        "儿童"
+      ],
+      "specs": [
+        {
+          "key": "sweet",
+          "label": "糖度",
+          "type": "single",
+          "default": "不加糖",
+          "options": [
+            {
+              "label": "不加糖",
+              "delta": 0
+            },
+            {
+              "label": "半糖",
+              "delta": 0
+            }
+          ]
+        }
+      ],
+      "sweet_level": 1,
+      "allergens": [
+        "乳制品"
+      ],
+      "ingredients": "低咖啡因可可粉、全脂牛奶"
+    }
+  ],
+  "combo_discount": 0.9,
+  "combos": [
+    {
+      "id": "cb1",
+      "name": "单人下午茶",
+      "desc": "一块提拉米苏配一杯拿铁，一个人坐一下午的标配。",
+      "tags": [
+        "下午茶"
+      ],
+      "items": [
+        {
+          "item_id": "c01",
+          "qty": 1
+        },
+        {
+          "item_id": "d02",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "cb2",
+      "name": "双人下午茶",
+      "desc": "两甜两饮，草莓千层和抹茶卷各来一块，两个人分着吃。",
+      "tags": [
+        "下午茶"
+      ],
+      "items": [
+        {
+          "item_id": "c02",
+          "qty": 1
+        },
+        {
+          "item_id": "c03",
+          "qty": 1
+        },
+        {
+          "item_id": "d02",
+          "qty": 1
+        },
+        {
+          "item_id": "d01",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "cb3",
+      "name": "咸点早午餐",
+      "desc": "三明治配可颂再来杯美式，不想吃甜的就这么点。",
+      "tags": [
+        "早午餐"
+      ],
+      "items": [
+        {
+          "item_id": "s01",
+          "qty": 1
+        },
+        {
+          "item_id": "b01",
+          "qty": 1
+        },
+        {
+          "item_id": "d01",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "cb4",
+      "name": "四人分享",
+      "desc": "六寸整模配两杯拿铁与四个蛋挞，四个人分刚好，需提前一天预订。",
+      "tags": [
+        "分享",
+        "需预订"
+      ],
+      "items": [
+        {
+          "item_id": "w01",
+          "qty": 1
+        },
+        {
+          "item_id": "d02",
+          "qty": 2
+        },
+        {
+          "item_id": "t01",
+          "qty": 4
+        }
+      ]
+    },
+    {
+      "id": "cb5",
+      "name": "儿童套餐",
+      "desc": "小熊布丁、牛奶小方加一杯低咖啡因热可可，糖都放得少。",
+      "tags": [
+        "儿童"
+      ],
+      "items": [
+        {
+          "item_id": "n01",
+          "qty": 1
+        },
+        {
+          "item_id": "n03",
+          "qty": 1
+        },
+        {
+          "item_id": "n04",
+          "qty": 1
+        }
+      ]
     }
   ]
 }

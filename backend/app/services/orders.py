@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS orders (
     dining     TEXT NOT NULL,
     remark     TEXT NOT NULL DEFAULT '',
     item_count INTEGER NOT NULL,
+    subtotal   REAL NOT NULL DEFAULT 0,
+    discount   REAL NOT NULL DEFAULT 0,
     total      REAL NOT NULL,
     items      TEXT NOT NULL
 );
@@ -32,6 +34,19 @@ CREATE INDEX IF NOT EXISTS idx_orders_created ON orders (created_at);
 """
 
 NO_PREFIX = "CY"
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """老库补列。加套餐之前建的表没有 subtotal 与 discount 两列。
+
+    不做版本表，只按列名判断，重复执行没有副作用。
+    """
+    cols = {row["name"] for row in conn.execute("PRAGMA table_info(orders)")}
+    if "subtotal" not in cols:
+        conn.execute("ALTER TABLE orders ADD COLUMN subtotal REAL NOT NULL DEFAULT 0")
+    if "discount" not in cols:
+        conn.execute("ALTER TABLE orders ADD COLUMN discount REAL NOT NULL DEFAULT 0")
+    conn.commit()
 
 
 class OrderError(Exception):
@@ -44,6 +59,7 @@ def _connect() -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.executescript(SCHEMA)
+    _migrate(conn)
     return conn
 
 
@@ -68,12 +84,16 @@ def _eta(count: int) -> int:
 
 
 def _row_to_order(row: sqlite3.Row) -> Order:
+    # 加套餐之前下的单没有 subtotal，回填成实收金额，那批单本来就没有折扣
+    subtotal = row["subtotal"] or row["total"]
     return Order(
         order_no=row["order_no"],
         created_at=row["created_at"],
         dining=row["dining"],
         remark=row["remark"],
         count=row["item_count"],
+        subtotal=subtotal,
+        discount=row["discount"],
         total=row["total"],
         items=[OrderLine(**item) for item in json.loads(row["items"])],
         eta_minutes=_eta(row["item_count"]),
@@ -84,9 +104,14 @@ def create(
     lines: list[CartLine],
     dining: str,
     remark: str = "",
+    discount: float = 0.0,
     now: datetime | None = None,
 ) -> Order:
-    """按购物车快照建单。金额只认传进来的 line_total，不重新算，避免第二处算价。"""
+    """按购物车快照建单。金额只认传进来的 line_total，不重新算，避免第二处算价。
+
+    discount 由 cart 服务算好传进来。这个函数不判断套餐齐不齐，
+    因为它在结账链路的末端，前面已经判过了，再判一遍就有两套规则。
+    """
     if not lines:
         raise OrderError("购物车是空的，先挑点东西吧。")
 
@@ -94,7 +119,8 @@ def create(
     items = [OrderLine(**line.model_dump(exclude={"key"})).model_dump() for line in lines]
     payload = json.dumps(items, ensure_ascii=False)
     count = sum(line.qty for line in lines)
-    total = round(sum(line.line_total for line in lines), 2)
+    subtotal = round(sum(line.line_total for line in lines), 2)
+    total = round(subtotal - discount, 2)
     created_at = stamp.isoformat(timespec="seconds")
 
     for _ in range(3):
@@ -103,9 +129,9 @@ def create(
             with conn:
                 order_no = _next_no(conn, stamp)
                 conn.execute(
-                    "INSERT INTO orders (order_no, created_at, dining, remark, item_count, total, items)"
-                    " VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    (order_no, created_at, dining, remark, count, total, payload),
+                    "INSERT INTO orders (order_no, created_at, dining, remark, item_count,"
+                    " subtotal, discount, total, items) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (order_no, created_at, dining, remark, count, subtotal, discount, total, payload),
                 )
                 row = conn.execute("SELECT * FROM orders WHERE order_no = ?", (order_no,)).fetchone()
             return _row_to_order(row)

@@ -1020,3 +1020,109 @@ package.json 加 test 与 test:watch。
 2. `chat.js` 发送失败时用户那句仍进历史，模型会看到两个连续 user 中间没有 assistant，
    两种处理都说得通，记为待定
 3. M8 的录屏脚本与面试讲稿还没做
+
+---
+
+## 2026-12-11 · 菜单扩容、套餐、过敏原与图片上传
+
+需求三句话：多加一点种类、加一些常见套餐、不同食品要加成分免得顾客过敏。
+做到一半追加第四句：给管理员一个上传图片的入口，图标先不用管。
+
+菜单从 6 类 21 道扩到 12 类 45 道，加 5 个套餐，统一 9 折。
+新增 24 道商品分布在冰淇淋、烘焙可颂、布丁泡芙、咸点三明治、果茶气泡、儿童小份六类。
+
+### 做了什么
+
+**后端**
+
+1. 新增 `app/services/pricing.py`，单价、取整、套餐折扣全收在一处：
+   `unit_price`、`floor_yuan`、`combo_final`、`combo_list_price`、
+   `discountable_units`、`combo_discount`。折扣返回 `(优惠额, 散套集合)`。
+2. 新增 `app/services/gallery.py`，上传目录与映射表管理：`save`、`clear`、
+   `image_url`、`uploaded_count`。一律转 webp，quality 82，长边缩到 1000，
+   文件名带毫秒时间戳。`ALLOWED_SUFFIX` 只认 JPEG/PNG/WEBP，`MAX_PIXELS` 4000 万防解码炸弹。
+3. 新增 `app/routers/admin.py`，三个端点：`GET /api/admin/status`、
+   `POST /api/admin/image/{item_id}`、`DELETE /api/admin/image/{item_id}`。
+   口令从环境变量 `ADMIN_TOKEN` 读，留空即关闭整个入口。
+4. `schemas.py`：加 `ALLERGENS` 13 个枚举值与 `field_validator`；
+   `MenuItem` 加 `allergens` 与 `ingredients`；新增 `ComboPick` 与 `Combo`，
+   含 `list_price`、`final_price`、`saving`；`CartLine` 与动作都加 `combo_id`；
+   `CartTotals` 拆成 `subtotal`、`discount`、`total`。
+5. `services/cart.py`：指纹改三段 `item_id|combo_id|spec`；新增 `_apply_combo` 与
+   `_broken_combo_notes`；`compute_totals` 接折扣参数，散套时追加提示。
+6. `services/menu.py`：`_fill_combo_prices`、`_fill_images`、`get_combo`、`reload`。
+7. `services/orders.py`：订单表加 `subtotal` 与 `discount` 两列，`_migrate()` 补列，
+   老库 `subtotal` 为 0 时回填成 `total`。
+8. `services/planner.py`：品类常量重写成 `MAIN_CATS`、`DRINK_CATS`、`EXCLUDED_CATS`；
+   加 `_sample_mains` 等距抽 12 个主体；`_avoided()` 同时匹配 tags 与 allergens。
+9. `ai/tools.py` 加 `add_combo` 工具；`ai/prompts.py` 版本 1.5，加过敏死规矩与套餐区，
+   `menu_text()` 每行带过敏原与原料两行；`ai/agent.py` 的 `_normalize` 认套餐 id 或名字；
+   `ai/fallback.py` 补 24 个新品的别名与 9 条套餐别名。
+10. 菜单数据 2.0 版，45 道商品 12 分类 5 套餐，`combo_discount` 0.9。
+    一次性生成脚本在 `D:\file_cleanup\menu_build.py`，没有进仓库。
+
+**前端**
+
+1. 新增 `components/ComboCard.vue` 套餐卡，显示省多少、成员清单、聚合过敏原；
+   新增 `stores/admin.js` 管理态，令牌存 sessionStorage。
+2. `ProductCard.vue` 加 `manage` 属性与右上角「传图」「换图」按钮；
+   `SpecSheet.vue` 加过敏原与原料两块；`CartBar.vue` 套餐行打标、显示已省金额。
+3. `MenuView.vue` 加管理按钮、口令表单、管理模式条，隐藏文件输入。
+4. `FoodArt.vue` 补六个品类的线稿图标（这六个图标只画到第二版，用户说先不用管）。
+5. `vite.config.js` 补 `/uploads` 代理。
+
+### 验证
+
+| 手段 | 覆盖什么 | 结果 |
+|---|---|---|
+| 套餐折扣断言 | 七种边界，先断言后改码 | 全对，散套有提示 |
+| 后端单测 | 新增 `test_admin.py` 15 条，另修 8 条旧断言 | 140 passed，12.4 秒 |
+| 前端单测 | `cart.spec.js` 补 5 条套餐用例 | 44 passed |
+| 构建回归 | 测试文件不进包，新组件体积可控 | `index.js` 111.96 kB（复测） |
+| 真实界面 | CDP 驱动 Edge 点按钮、塞文件 | 换图成功，按钮从传图变换图 |
+| 图片压缩 | 38KB jpg 转 webp | 8KB，菜单页加载无压力 |
+
+### 踩的坑
+
+1. **规格指纹改三段，5 条老测试全红。** 硬编码的 `c01|addon:|sweet:标准` 变成
+   `c01|-|addon:|sweet:标准`，批量替换解决。
+2. **`planner.DRINK_CAT` 改名后漏改一处。** `ai/agent.py` 第 244 行 AttributeError。
+   Python 改名字没有编译期保护，只能靠测试。
+3. **测试从 4.7 秒涨到 140 秒。** 主体候选 11 变 27，五人组合 3003 变 16 万。
+   加等距抽样回到 12 秒左右，代价是最优解降级为近似解。
+   本想量一次未抽样的确切耗时，把 `MAIN_KEEP` 临时改成 99 跑三条 planner 用例，
+   结果 120 秒还没跑完就被中断，遂放弃精确值，只记“改前 140 秒”这个早先的实测。
+   现在的 12.4 秒是连跑三次的保守值，早期一次量到 5.8 秒，按高的记。
+4. **提拉米苏的图在界面上不显示。** Vite 只代理 `/api`，`/uploads` 打到了 5173。
+   加代理解决。第一反应查的是后端，方向错了。
+5. **`python-multipart` 装不上。** 清华源没有，换官方源装 0.0.34。
+6. **`b"这不是图片"` 报 ASCII 编码错误。** 测试里的字节字面量必须 `.encode("utf-8")`。
+7. **上传后菜单不变。** 服务端内存缓存没清，`reload()` 漏调。接口 200、文件在磁盘、
+   界面不动，这个组合最容易让人去查前端。
+8. **CDP 截图截到无法访问此页面。** `&` 起的 vite 被 Bash 会话带走，改后台任务。
+9. **`127.0.0.1:5270` 连不上，`localhost` 能连。** vite 只监听 `::1`。
+
+### Commit Message
+
+```
+feat(menu): 菜单扩到 45 道加 5 套餐，补过敏原与原料，开管理员传图入口
+
+菜单 6 类 21 道扩到 12 类 45 道，5 个套餐统一 9 折；
+套餐展开成真实商品行，指纹扩成 item_id|combo_id|spec，
+折扣在算合计时按组现算，散套自动回原价并提示；
+新增 ALLERGENS 13 个枚举与 ingredients 文本，pydantic 启动校验；
+新增 services/pricing.py 与 services/gallery.py，
+admin 路由三个端点，口令走环境变量，留空即关闭；
+图片转 webp 长边 1000，映射存 images.json，上传后清菜单缓存；
+配餐器主体按价格等距抽 12 个，全量测试从 140 秒回到 12 秒左右。
+```
+
+### 遗留
+
+1. 套餐焦点落在展开的第一行，顾客说「再来一份」加的是那一样不是整套。
+   改它要给焦点加来源标记，而评测集里没有覆盖这个说法的用例，记为已知行为
+2. 可颂、布丁、三明治等六个线稿图标只到第二版，用户明确说图标先不用管
+3. 管理口令是共享的，无法追溯是谁换的图；要审计得上账号体系，这一版不做
+4. 菜单 45 道仍全量注入提示词，过百道要换检索
+5. 上传的图没有过期清理，映射表会一直长
+6. 3 道气泡水类商品没标过敏原，界面显示「未标注过敏原」，是有意保留

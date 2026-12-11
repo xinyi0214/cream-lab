@@ -52,7 +52,8 @@ export const useChatStore = defineStore('chat', () => {
       const payload = cart.lines.map((line) => ({
         item_id: line.item_id,
         qty: line.qty,
-        spec: line.spec
+        spec: line.spec,
+        combo_id: line.combo_id || null
       }))
       const data = await sendChat(content, prior, payload, focus.value)
       slot.text = data.reply

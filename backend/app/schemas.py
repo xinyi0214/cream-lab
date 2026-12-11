@@ -2,7 +2,25 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+# 过敏原枚举。菜单数据里只允许出现这些词，写错一个在启动校验时就会报错，
+# 不做「未知过敏原当成没有」的宽容处理，因为那一边是食品安全。
+ALLERGENS = (
+    "乳制品",
+    "蛋",
+    "麸质",
+    "坚果",
+    "花生",
+    "大豆",
+    "芒果",
+    "酒精",
+    "肉桂",
+    "咖啡因",
+    "芝麻",
+    "鱼",
+    "甲壳类",
+)
 
 
 class SpecOption(BaseModel):
@@ -36,6 +54,18 @@ class MenuItem(BaseModel):
     # 配方本身的甜感，1 轻 2 中 3 重。与规格里的「甜度」不同：
     # 规格调的是这一份放多少糖，sweet_level 说的是这道甜品天生多甜。
     sweet_level: int = 2
+    # 过敏原是硬约束，用来做服务端过滤，不交给模型判断。
+    allergens: list[str] = Field(default_factory=list)
+    # 原料文本给人看，不参与任何计算。
+    ingredients: str = ""
+
+    @field_validator("allergens")
+    @classmethod
+    def _known_allergens(cls, value: list[str]) -> list[str]:
+        unknown = [tag for tag in value if tag not in ALLERGENS]
+        if unknown:
+            raise ValueError(f"未知过敏原 {unknown}，只允许 {list(ALLERGENS)}")
+        return value
 
 
 class Category(BaseModel):
@@ -45,29 +75,66 @@ class Category(BaseModel):
     intro: str = ""
 
 
+class ComboPick(BaseModel):
+    """套餐里的一样东西。qty 是这套餐含几份，顾客另加的份数不算在套餐里。"""
+
+    item_id: str
+    qty: int = 1
+
+
+class Combo(BaseModel):
+    """套餐只是菜单上的一个视图，展开后进购物车的仍然是真实商品行。
+
+    套餐本身不进购物车，所以没有价格与规格，只有「哪几样各几份」。
+    售价由服务端按 combo_discount 现算，list_price 与 final_price 只用于展示。
+    """
+
+    id: str
+    name: str
+    desc: str = ""
+    tags: list[str] = Field(default_factory=list)
+    items: list[ComboPick]
+    # 下面三个由 menu 服务在加载时算好，写在 JSON 里也会被覆盖
+    list_price: float = 0.0
+    final_price: float = 0.0
+    saving: float = 0.0
+
+
 class Menu(BaseModel):
     version: str
     currency: str
     categories: list[Category]
     items: list[MenuItem]
+    combos: list[Combo] = Field(default_factory=list)
+    # 统一折扣率，所有套餐共用。改这里就是改全部套餐，不给单个套餐开口子。
+    combo_discount: float = 0.9
 
 
 # ---------- 购物车 ----------
 
 
 class CartLineIn(BaseModel):
-    """客户端传来的购物车行。只保留商品、数量、规格，价格一律不收。"""
+    """客户端传来的购物车行。只保留商品、数量、规格，价格一律不收。
+
+    combo_id 表示这一行是某个套餐展开出来的，散套判断要靠它。
+    """
 
     item_id: str
     qty: int = 1
     spec: dict[str, list[str]] = Field(default_factory=dict)
+    combo_id: str | None = None
 
 
 class CartAction(BaseModel):
-    """五种动作，白名单外的类型在解析阶段就会被拒。"""
+    """六种动作，白名单外的类型在解析阶段就会被拒。
 
-    type: Literal["add_item", "set_qty", "remove_item", "clear_cart", "checkout"]
+    add_combo 只收一个套餐 id，展开成哪些商品行由服务端决定，
+    避免前端和模型各自展开一遍造成双份真相。
+    """
+
+    type: Literal["add_item", "set_qty", "remove_item", "clear_cart", "checkout", "add_combo"]
     item_id: str | None = None
+    combo_id: str | None = None
     key: str | None = None
     qty: int | None = None
     spec: dict[str, list[str]] | None = None
@@ -82,10 +149,15 @@ class CartLine(BaseModel):
     unit_price: float
     line_total: float
     spec: dict[str, list[str]]
+    combo_id: str | None = None
 
 
 class CartTotals(BaseModel):
+    """subtotal 是原价合计，discount 是套餐优惠，total 是应收。"""
+
     count: int
+    subtotal: float = 0.0
+    discount: float = 0.0
     total: float
 
 
@@ -131,6 +203,7 @@ class OrderLine(BaseModel):
     unit_price: float
     line_total: float
     spec: dict[str, list[str]] = Field(default_factory=dict)
+    combo_id: str | None = None
 
 
 class Order(BaseModel):
@@ -139,6 +212,8 @@ class Order(BaseModel):
     dining: str
     remark: str = ""
     count: int
+    subtotal: float = 0.0
+    discount: float = 0.0
     total: float
     items: list[OrderLine]
     eta_minutes: int = 0

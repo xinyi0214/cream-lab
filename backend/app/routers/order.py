@@ -33,10 +33,13 @@ def place(payload: OrderIn) -> dict:
         return fail(CODE_ORDER_EMPTY, "购物车是空的，先挑点东西吧。")
 
     try:
-        order = order_service.create(result.cart, payload.dining, payload.remark.strip())
+        order = order_service.create(
+            result.cart, payload.dining, payload.remark.strip(), result.totals.discount
+        )
     except order_service.OrderError as exc:
         logger.warning("下单失败：%s", exc)
         return fail(CODE_ORDER_EMPTY, str(exc))
 
-    logger.info("下单成功 %s 共 %d 件 %.2f 元", order.order_no, order.count, order.total)
+    logger.info("下单成功 %s 共 %d 件 原价 %.2f 优惠 %.2f 实收 %.2f",
+                order.order_no, order.count, order.subtotal, order.discount, order.total)
     return ok(order.model_dump())

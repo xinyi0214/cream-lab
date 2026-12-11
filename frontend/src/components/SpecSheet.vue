@@ -104,6 +104,19 @@ function submit() {
         </div>
       </header>
 
+      <section class="recipe">
+        <div class="recipe-row">
+          <span class="recipe-label">过敏原</span>
+          <span class="recipe-value" :class="{ none: !item.allergens?.length }">
+            {{ item.allergens?.length ? item.allergens.join('、') : '未标注，到店请再确认一次' }}
+          </span>
+        </div>
+        <div v-if="item.ingredients" class="recipe-row">
+          <span class="recipe-label">原料</span>
+          <span class="recipe-value">{{ item.ingredients }}</span>
+        </div>
+      </section>
+
       <div v-for="group in groups" :key="group.key" class="group">
         <div class="group-head">
           <span class="label">{{ group.label }}</span>
@@ -201,6 +214,39 @@ function submit() {
   font-size: 11.5px;
   line-height: 1.7;
   color: var(--ink-2);
+}
+
+.recipe {
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: var(--paper);
+  border-radius: 14px 10px 14px 10px;
+}
+
+.recipe-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.recipe-row + .recipe-row {
+  margin-top: 6px;
+}
+
+.recipe-label {
+  flex: 0 0 auto;
+  color: var(--ink-3);
+  letter-spacing: 0.08em;
+}
+
+.recipe-value {
+  color: var(--ink-2);
+}
+
+.recipe-value.none {
+  color: var(--red);
 }
 
 .group {

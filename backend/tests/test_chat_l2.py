@@ -15,7 +15,7 @@ client = TestClient(app)
 
 TIRAMISU = {"item_id": "c01", "qty": 1, "spec": {"sweet": ["标准"], "addon": []}}
 AMERICANO = {"item_id": "d01", "qty": 1, "spec": {"temp": ["冰"], "size": ["中杯"]}}
-TIRAMISU_KEY = "c01|addon:|sweet:标准"
+TIRAMISU_KEY = "c01|-|addon:|sweet:标准"
 
 
 def fake_reply(content="", tool_calls=None):
@@ -191,7 +191,7 @@ def test_fallback_remove_with_focus(monkeypatch) -> None:
     data = call(
         "那个不要了",
         cart=[TIRAMISU, AMERICANO],
-        focus={"item_id": "d01", "key": "d01|size:中杯|temp:冰"},
+        focus={"item_id": "d01", "key": "d01|-|size:中杯|temp:冰"},
     ).json()["data"]
     assert [line["item_id"] for line in data["cart"]] == ["c01"]
 
@@ -252,7 +252,7 @@ def test_focus_text_mentions_qty_and_unit() -> None:
 def test_anaphora_prefers_focus_over_last_line() -> None:
     lines = [
         CartLine(key=TIRAMISU_KEY, item_id="c01", name="提拉米苏", unit="份", qty=1, unit_price=32, line_total=32, spec={}),
-        CartLine(key="d01|size:中杯|temp:冰", item_id="d01", name="冰美式", unit="杯", qty=1, unit_price=18, line_total=18, spec={}),
+        CartLine(key="d01|-|size:中杯|temp:冰", item_id="d01", name="冰美式", unit="杯", qty=1, unit_price=18, line_total=18, spec={}),
     ]
     actions, _ = fallback.parse("再来一个", lines, Focus(item_id="c01", key=TIRAMISU_KEY))
     assert actions[0]["item_id"] == "c01"
@@ -312,7 +312,7 @@ def test_remove_with_live_focus_is_not_blocked(monkeypatch) -> None:
         "app.ai.llm.chat",
         lambda *a, **k: fake_reply(
             "提拉米苏去掉了。",
-            [{"function": {"name": "remove_item", "arguments": '{"key": "c01|addon:|sweet:标准"}'}}],
+            [{"function": {"name": "remove_item", "arguments": '{"key": "c01|-|addon:|sweet:标准"}'}}],
         ),
     )
     data = call(

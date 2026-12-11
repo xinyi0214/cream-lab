@@ -15,7 +15,9 @@ def get_menu() -> dict:
         {
             "version": data.version,
             "currency": data.currency,
+            "combo_discount": data.combo_discount,
             "categories": [c.model_dump() for c in data.categories],
             "items": [i.model_dump() for i in data.items],
+            "combos": [c.model_dump() for c in data.combos],
         }
     )

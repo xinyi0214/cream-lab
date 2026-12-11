@@ -24,5 +24,13 @@ class Settings(BaseSettings):
     llm_model: str = "deepseek-chat"
     llm_timeout: int = 30
 
+    # 管理员口令。留空表示关闭换图入口，上传接口一律拒绝，
+    # 这样默认配置下这个功能是关着的，不会因为忘记配而裸奔。
+    admin_token: str = ""
+    # 单张图上限，单位 MB。手机直出照片常见 3 到 6 MB，压完只剩几十 KB
+    upload_max_mb: int = 6
+    # 压缩时长边最多多少像素。菜单卡最大也就三百多像素宽，一千足够清晰
+    upload_max_side: int = 1000
+
 
 settings = Settings()

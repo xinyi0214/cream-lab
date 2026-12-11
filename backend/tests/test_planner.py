@@ -9,9 +9,7 @@ import pytest
 
 from app.schemas import Menu
 from app.services import menu as menu_service
-from app.services.planner import PlanRequest, cheapest_possible, plan
-
-MAIN_CATS = ("cake", "tart", "mousse")
+from app.services.planner import MAIN_CATS, PlanRequest, cheapest_possible, plan
 
 
 @pytest.fixture(scope="module")

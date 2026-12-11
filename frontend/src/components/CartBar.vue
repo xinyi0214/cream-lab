@@ -10,7 +10,14 @@ const open = ref(false)
 const checkoutOpen = ref(false)
 
 const totalText = computed(() => formatMoney(cart.total))
+const subtotalText = computed(() => formatMoney(cart.subtotal))
+const saveText = computed(() => formatMoney(cart.discount))
 const visible = computed(() => cart.count > 0 || open.value)
+
+/** 套餐展开出来的行，在明细里标一下，顾客才知道哪几样是一套的。 */
+function comboName(line) {
+  return line.combo_id ? '套餐' : ''
+}
 
 /** 打开结算时先收起购物车面板，两层不叠。 */
 function openCheckout() {
@@ -31,7 +38,10 @@ function openCheckout() {
         <ul class="lines">
           <li v-for="line in cart.lines" :key="line.key" class="line">
             <div class="info">
-              <p class="name">{{ line.name }}</p>
+              <p class="name">
+                {{ line.name }}
+                <span v-if="comboName(line)" class="combo-tag">套餐</span>
+              </p>
               <p class="spec">{{ formatSpec(line.spec) || '默认规格' }}</p>
             </div>
             <div class="qty">
@@ -42,6 +52,10 @@ function openCheckout() {
             <span class="line-price">{{ formatMoney(line.line_total) }}</span>
           </li>
         </ul>
+
+        <p v-if="cart.discount > 0" class="save-line">
+          原价 {{ subtotalText }}，套餐省 {{ saveText }}
+        </p>
       </section>
     </transition>
 
@@ -50,7 +64,10 @@ function openCheckout() {
         <span class="badge">{{ cart.count }}</span>
         <span class="label">{{ open ? '收起' : '查看' }}</span>
       </button>
-      <span class="total">{{ totalText }}</span>
+      <span class="total">
+        <em v-if="cart.discount > 0">已省 {{ saveText }}</em>
+        {{ totalText }}
+      </span>
       <button type="button" class="checkout" :disabled="cart.count === 0 || cart.pending" @click="openCheckout">
         去结算
       </button>
@@ -116,6 +133,29 @@ function openCheckout() {
   font-family: var(--font-serif);
   font-size: 13.5px;
   color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.combo-tag {
+  font-family: var(--font-sans, inherit);
+  font-size: 9.5px;
+  color: var(--red);
+  border: 1px solid rgba(163, 43, 43, 0.35);
+  border-radius: 6px;
+  padding: 0 4px;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+}
+
+.save-line {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--line);
+  font-size: 11px;
+  color: var(--ink-3);
+  text-align: right;
 }
 
 .spec {
@@ -189,6 +229,15 @@ function openCheckout() {
   font-family: var(--font-serif);
   font-size: 18px;
   color: var(--red);
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.total em {
+  font-style: normal;
+  font-size: 10.5px;
+  color: var(--ink-3);
 }
 
 .checkout {

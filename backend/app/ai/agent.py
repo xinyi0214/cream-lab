@@ -29,6 +29,7 @@ HISTORY_LIMIT = 50
 
 FIELDS = {
     "add_item": ("item_id", "qty", "spec"),
+    "add_combo": ("combo_id",),
     "set_qty": ("key", "item_id", "qty"),
     "remove_item": ("key", "item_id"),
     "clear_cart": (),
@@ -106,6 +107,17 @@ def _normalize(raw: list[dict]) -> tuple[list[dict], list[CartIssue]]:
             else:
                 action["spec"] = spec
 
+        if kind == "add_combo":
+            combo_id = str(action.get("combo_id") or "")
+            combo = menu_service.get_combo(combo_id)
+            if combo is None:
+                by_name = next((c for c in menu_service.get_menu().combos if c.name == combo_id), None)
+                if by_name is None:
+                    issues.append(CartIssue(index=index, type=kind, message=f"没有这个套餐 {combo_id}"))
+                    continue
+                combo = by_name
+            action["combo_id"] = combo.id
+
         actions.append(action)
 
     return actions, issues
@@ -116,6 +128,8 @@ def _default_reply(actions: list[dict]) -> str:
     kinds = {action["type"] for action in actions}
     if "checkout" in kinds:
         return "好，这就给你结账。"
+    if "add_combo" in kinds:
+        return "好，套餐给你点上了。"
     if "add_item" in kinds:
         return "好，给你加上了。"
     if "clear_cart" in kinds:
@@ -196,6 +210,11 @@ def _describe(actions: list[dict], cart_after) -> str:
         unit = item.unit if item else "份"
         if kind == "add_item" and item:
             parts.append(f"{name}加了{action.get('qty') or 1}{unit}")
+        elif kind == "add_combo":
+            combo = menu_service.get_combo(str(action.get("combo_id") or ""))
+            if combo is not None:
+                names = "和".join(_combo_names(combo))
+                parts.append(f"{combo.name}给你点上了，里面有{names}")
         elif kind == "set_qty":
             line = next((row for row in cart_after if row.key == action.get("key")), None)
             if line is not None:
@@ -209,6 +228,30 @@ def _describe(actions: list[dict], cart_after) -> str:
     return "，".join(parts) + "。" if parts else ""
 
 
+def _combo_names(combo) -> list[str]:
+    names: list[str] = []
+    for pick in combo.items:
+        item = menu_service.get_item(pick.item_id)
+        if item is not None:
+            names.append(f"{item.name}×{pick.qty}" if pick.qty > 1 else item.name)
+    return names
+
+
+def _spoken_names(actions: list[dict]) -> set[str]:
+    """这些动作该在话里点出哪些名字。套餐点的是套餐名，不是里面每一样。"""
+    names: set[str] = set()
+    for action in actions:
+        if action.get("type") == "add_combo":
+            combo = menu_service.get_combo(str(action.get("combo_id") or ""))
+            if combo is not None:
+                names.add(combo.name)
+            continue
+        item = _action_item(action)
+        if item is not None:
+            names.add(item.name)
+    return names
+
+
 def _speak_with_names(reply: str, actions: list[dict], cart_after) -> str:
     """话术里必须点出动了哪个商品。模型不肯说，服务端替它说。
 
@@ -217,7 +260,7 @@ def _speak_with_names(reply: str, actions: list[dict], cart_after) -> str:
     """
     if not actions:
         return reply
-    names = {item.name for item in map(_action_item, actions) if item is not None}
+    names = _spoken_names(actions)
     if not names or any(name in reply for name in names):
         return reply
     return _describe(actions, cart_after) or reply
@@ -228,7 +271,10 @@ def _summary(result) -> str:
     if not result.cart:
         return "购物车是空的。"
     parts = [f"{line.name}×{line.qty}" for line in result.cart]
-    return "、".join(parts) + f"，共 {result.totals.count} 件 ¥{result.totals.total:.2f}"
+    tail = f"，共 {result.totals.count} 件 ¥{result.totals.total:.2f}"
+    if result.totals.discount > 0:
+        tail += f"，套餐省了 {result.totals.discount:g} 元（原价 ¥{result.totals.subtotal:.2f}）"
+    return "、".join(parts) + tail
 
 
 # ---------- L3 配餐 ----------
@@ -241,7 +287,7 @@ def _main_ids() -> frozenset[str]:
 
 @lru_cache(maxsize=1)
 def _drink_ids() -> frozenset[str]:
-    return frozenset(item.id for item in menu_service.get_items() if item.cat == planner.DRINK_CAT)
+    return frozenset(item.id for item in menu_service.get_items() if item.cat in planner.DRINK_CATS)
 
 
 def _extract_plan(raw: list[dict]) -> tuple[dict | None, list[dict]]:
@@ -462,6 +508,14 @@ def _next_focus(prev: Focus | None, actions: list[dict], cart_after, reply: str)
             if rows:
                 line = rows[-1]
                 return Focus(item_id=line.item_id, key=line.key, qty=action.get("qty") or 1)
+        elif kind == "add_combo":
+            # 焦点落在套餐展开的第一行。顾客接着说「再来一份」时会加这一样，
+            # 不是再加一整个套餐，这是已知取舍，见开发过程文档。
+            combo_id = action.get("combo_id")
+            rows = [line for line in cart_after if combo_id and line.combo_id == combo_id]
+            if rows:
+                line = rows[0]
+                return Focus(item_id=line.item_id, key=line.key, qty=line.qty)
         elif kind in ("set_qty", "remove_item"):
             key = action.get("key")
             alive = next((line for line in cart_after if key and line.key == key), None)

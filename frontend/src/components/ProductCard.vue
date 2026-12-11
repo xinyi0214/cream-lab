@@ -4,10 +4,12 @@ import { formatMoney } from '../utils/money'
 
 const props = defineProps({
   item: { type: Object, required: true },
-  icon: { type: String, default: 'cake' }
+  icon: { type: String, default: 'cake' },
+  /** 管理模式才显示换图按钮。真正的门在服务端，这里只是不显示。 */
+  manage: { type: Boolean, default: false }
 })
 
-defineEmits(['add'])
+defineEmits(['add', 'swap'])
 
 const priceText = formatMoney(props.item.price)
 </script>
@@ -17,6 +19,9 @@ const priceText = formatMoney(props.item.price)
     <div class="art">
       <img v-if="item.image" :src="item.image" :alt="item.name" class="photo" />
       <FoodArt v-else :name="icon" />
+      <button v-if="manage" type="button" class="swap" @click.stop="$emit('swap', item)">
+        {{ item.image ? '换图' : '传图' }}
+      </button>
     </div>
 
     <div class="tags">
@@ -25,6 +30,11 @@ const priceText = formatMoney(props.item.price)
 
     <h3 class="name">{{ item.name }}</h3>
     <p class="desc">{{ item.desc }}</p>
+
+    <p class="allergens" :class="{ none: !item.allergens?.length }">
+      <template v-if="item.allergens?.length">含 {{ item.allergens.join('、') }}</template>
+      <template v-else>未标注过敏原</template>
+    </p>
 
     <div class="foot">
       <span class="price">
@@ -54,11 +64,31 @@ const priceText = formatMoney(props.item.price)
 }
 
 .art {
+  position: relative;
   height: 104px;
   margin-bottom: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.swap {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-size: 10.5px;
+  color: var(--red);
+  background: rgba(255, 253, 250, 0.92);
+  border: 1px solid rgba(163, 43, 43, 0.35);
+  border-radius: 8px;
+  padding: 2px 7px;
+  letter-spacing: 0.04em;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.swap:hover {
+  background: var(--red);
+  color: var(--card);
 }
 
 .art :deep(svg) {
@@ -106,6 +136,20 @@ const priceText = formatMoney(props.item.price)
   -webkit-box-orient: vertical;
   overflow: hidden;
   min-height: 40px;
+}
+
+.allergens {
+  margin-top: 8px;
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: var(--ink-3);
+  letter-spacing: 0.02em;
+  border-top: var(--stroke-thin) dashed var(--line);
+  padding-top: 6px;
+}
+
+.allergens.none {
+  color: rgba(120, 108, 96, 0.6);
 }
 
 .foot {

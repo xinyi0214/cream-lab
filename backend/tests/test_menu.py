@@ -23,7 +23,9 @@ def test_menu_returns_ok() -> None:
 def test_menu_envelope_shape() -> None:
     body = client.get("/api/menu").json()
     assert set(body.keys()) == {"code", "data", "message"}
-    assert set(body["data"].keys()) == {"version", "currency", "categories", "items"}
+    assert set(body["data"].keys()) == {
+        "version", "currency", "combo_discount", "categories", "items", "combos"
+    }
 
 
 def test_menu_has_categories_and_items() -> None:

@@ -9,14 +9,17 @@ import { computed, ref } from 'vue'
 import { executeCart } from '../api/client'
 
 export const useCartStore = defineStore('cart', () => {
-  /** 行结构由后端定义：key, item_id, name, unit, qty, unit_price, line_total, spec */
+  /** 行结构由后端定义：key, item_id, name, unit, qty, unit_price, line_total, spec, combo_id */
   const lines = ref([])
-  const totals = ref({ count: 0, total: 0 })
+  /** totals 由后端算：count, subtotal, discount, total */
+  const totals = ref({ count: 0, subtotal: 0, discount: 0, total: 0 })
   const pending = ref(false)
   const notice = ref('')
 
   const count = computed(() => totals.value.count)
   const total = computed(() => totals.value.total)
+  const subtotal = computed(() => totals.value.subtotal ?? totals.value.total)
+  const discount = computed(() => totals.value.discount ?? 0)
   const isEmpty = computed(() => lines.value.length === 0)
 
   /** 动作串行执行。并发提交会各带一份旧购物车，互相覆盖。 */
@@ -27,10 +30,12 @@ export const useCartStore = defineStore('cart', () => {
     depth += 1
     pending.value = true
     queue = queue.then(async () => {
+      // combo_id 必须回传，否则服务端认不出哪些行属于套餐，优惠会静默消失
       const payload = lines.value.map((line) => ({
         item_id: line.item_id,
         qty: line.qty,
-        spec: line.spec
+        spec: line.spec,
+        combo_id: line.combo_id || null
       }))
       try {
         const data = await executeCart(payload, actions)
@@ -49,6 +54,11 @@ export const useCartStore = defineStore('cart', () => {
 
   function add(item, spec, qty = 1) {
     return apply([{ type: 'add_item', item_id: item.id, spec, qty }])
+  }
+
+  /** 套餐只传 id，展开成哪几行由服务端决定。前端不拼套餐内容。 */
+  function addCombo(comboId) {
+    return apply([{ type: 'add_combo', combo_id: comboId }])
   }
 
   function setQty(key, qty) {
@@ -70,8 +80,12 @@ export const useCartStore = defineStore('cart', () => {
   /** 对话接口已经返回了重算后的全量购物车，直接接管，不再发一次请求。 */
   function adopt(nextLines, nextTotals) {
     lines.value = nextLines || []
-    totals.value = nextTotals || { count: 0, total: 0 }
+    totals.value = nextTotals || { count: 0, subtotal: 0, discount: 0, total: 0 }
   }
 
-  return { lines, totals, pending, notice, count, total, isEmpty, add, setQty, remove, clear, clearNotice, adopt }
+  return {
+    lines, totals, pending, notice,
+    count, total, subtotal, discount, isEmpty,
+    add, addCombo, setQty, remove, clear, clearNotice, adopt
+  }
 })
