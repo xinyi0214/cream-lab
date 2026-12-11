@@ -28,5 +28,8 @@ Thumbs.db
 _wt/
 
 # 管理员上传的商品图，不入库
+# 作品集需要实拍图，映射表引用的 50 张用 git add -f 定点入库
+# 换图留下的旧文件继续被这里挡住
 backend/app/data/uploads/
+# 同上，images.json 定点入库
 backend/app/data/images.json
