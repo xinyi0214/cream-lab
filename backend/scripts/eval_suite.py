@@ -345,12 +345,20 @@ def main() -> int:
     parser.add_argument("--layer", default=None, help="只跑某一层，L1/L2/L3")
     parser.add_argument("--tag", default="local", help="结果文件名，建议按版本命名，如 v12")
     parser.add_argument("--limit", type=int, default=0, help="每层只跑前 N 条，调试用")
+    parser.add_argument("--case", default=None, help="只跑指定 id，多个用逗号分隔，如 L2-03,L2-13")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args()
 
     TAG = args.tag
     caps = probe()
     cases = load_cases(args.layer)
+    if args.case:
+        # 查一条用例的复现情况时不用把整层都跑一遍，省时间也省模型调用
+        wanted = {name.strip() for name in args.case.split(",") if name.strip()}
+        cases = [case for case in cases if case["id"] in wanted]
+        missing = wanted - {case["id"] for case in cases}
+        if missing:
+            print(f"没有这些用例：{', '.join(sorted(missing))}")
     if args.limit:
         seen: dict = {}
         picked = []

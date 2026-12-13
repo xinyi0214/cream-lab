@@ -75,6 +75,14 @@ REMOVE_WORDS = ("删掉", "去掉", "删除", "退掉", "别要")
 REMOVE_TAIL = ("不要", "别要", "不用", "撤掉")
 SPEC_AFTER_NEG = ("糖", "冰", "热", "奶", "奶油", "甜", "可可粉", "坚果", "焦糖",
                   "肉桂", "红豆", "草莓", "棉花糖", "巧克力", "果酱", "黄油", "蛋白霜")
+
+# 改规格的说法词。「换」和「改」单独出现也要认，顾客常说「换热的美式」这种省略句。
+# 只处理购物车里已有的行，所以不会把「来一杯拿铁」误当改规格。
+SPEC_INTENT = ("换成", "改成", "换个", "换", "改", "加", "再多点", "来点")
+
+# 别名后面跟这些字，说明说的是加料不是那个商品。「可可」是热可可的别名，
+# 但「可可粉」是提拉米苏的加料，两者得分开。
+ADDON_TAIL = ("粉", "碎", "酱", "粒", "片", "干")
 NUM = r"(?:\d+|[一二两三四五六七八九十])"
 UNIT = r"(?:个|份|杯|球|块|只|盒|支|杯装)?"
 
@@ -132,6 +140,11 @@ def _match_items(text: str) -> list[tuple[str, int, int, int]]:
     for alias in sorted(ALIASES, key=len, reverse=True):
         pos = rest.find(alias)
         if pos < 0:
+            continue
+        # 「可可粉」不是热可可。别名「可可」后面跟着粉、碎、酱这类字，
+        # 说的是加料，不是那个商品，命中要跳过，否则「加点可可粉」会加一杯热可可。
+        tail = rest[pos + len(alias) : pos + len(alias) + 1]
+        if tail in ADDON_TAIL:
             continue
         item = menu_service.get_item(ALIASES[alias])
         if item is None:
@@ -193,6 +206,26 @@ def _spec_for(item, text: str) -> dict[str, list[str]]:
         if picked:
             spec[group.key] = picked
     return spec
+
+
+def _looks_like_qty(text: str) -> bool:
+    """这句里有没有「一份」「两杯」这种数量加单位。
+
+    有数量就是加购或改量，不能当改规格处理。早先只看得到「加点可可粉」里的
+    「加」，把「再来一杯拿铁」也当成改规格，会把加一份办成改规格，反而不加。
+    """
+    return re.search(fr"{NUM}\s*(?:个|份|杯|球|块|只|盒|支)", text) is not None
+
+
+def _spec_change(item, text: str) -> dict[str, list[str]] | None:
+    """这句是在改这一样的规格吗。只在有明确改法词时才认。
+
+    「换成冰的」「加点可可粉」算；没有改法词的一律不算，
+    规则引擎认不准的时候宁可不动购物车，也不要凭空改一样东西的规格。
+    """
+    if not any(word in text for word in SPEC_INTENT):
+        return None
+    return _spec_for(item, text) or None
 
 
 def _resolve_target(lines: list[CartLine], focus: Focus | None) -> CartLine | None:
@@ -301,6 +334,14 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
             actions.append({"type": "remove_item", "key": line.key})
             matched = [row for row in matched if row[0] != item.id]
             continue
+        # 改规格排在改量前面。有数量词的是加购或改量，不能当改规格，
+        # 所以先确认这句里没有「一份」「两杯」这类数量。
+        if not _looks_like_qty(text):
+            change = _spec_change(item, text)
+            if change:
+                actions.append({"type": "set_spec", "key": line.key, "spec": change})
+                matched = [row for row in matched if row[0] != item.id]
+                continue
         hit = re.search(f"(改成|换成|要){NUM}", text)
         if hit or re.search(f"{NUM}{UNIT}$", tail):
             qty = _to_int(re.sub(UNIT, "", (hit.group() if hit else "").replace("改成", "").replace("换成", "").replace("要", "")) or "1")
@@ -309,6 +350,26 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
                 qty = _to_int(re.sub(UNIT, "", tail_hit.group())) if tail_hit else qty
             actions.append({"type": "set_qty", "key": line.key, "qty": qty})
             matched = [row for row in matched if row[0] != item.id]
+
+    # 没有商品名时，靠焦点或单车定位那一行，再看这句是改规格还是改量。
+    # 早先这里只认带商品名的句子，顾客说「换成冰的」「改成三份」都答不上来，
+    # 模型那边一旦也没给 tool_call，整句会退化成「你是想加一份还是改点什么」。
+    if not actions and not matched and lines:
+        target = _resolve_target(lines, focus)
+        if target is not None:
+            item = menu_service.get_item(target.item_id)
+            if item is not None and not _looks_like_qty(text):
+                change = _spec_change(item, text)
+                if change:
+                    actions.append({"type": "set_spec", "key": target.key, "spec": change})
+        if not actions:
+            qty_hit = re.search(f"(?:改成|换成|调成)({NUM})", text)
+            if qty_hit:
+                target = _resolve_target(lines, focus)
+                if target is not None:
+                    actions.append(
+                        {"type": "set_qty", "key": target.key, "qty": _to_int(qty_hit.group(1))}
+                    )
 
     for item_id, qty, _, _ in matched:
         item = menu_service.get_item(item_id)

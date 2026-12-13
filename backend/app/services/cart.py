@@ -167,6 +167,60 @@ def _apply_set_qty(lines, action, index, rejected) -> None:
     lines[pos].line_total = round(lines[pos].unit_price * qty, 2)
 
 
+def _apply_set_spec(lines, action, index, rejected, warnings) -> None:
+    """改一行已有的规格。只改说到的那几项，其余沿用行里现在的值。
+
+    合并规则分两种：单选规格按键覆盖，多选规格做并集。
+    「换成冰的」不该顺手把顾客选的燕麦奶和大杯一起冲掉；
+    「再加点可可粉」也不该把已经加的奶油顶掉，加料是累加的东西。
+
+    改完规格指纹会变，价格也随加价变，所以不能就地改字段，
+    要按新规格重造一行，再把数量并过去。新指纹撞上另一行时并数量，不留两行。
+    """
+    pos = _find(lines, action)
+    if pos is None:
+        rejected.append(CartIssue(index=index, type=action.type, message="购物车里找不到这一项"))
+        return
+
+    line = lines[pos]
+    item = menu_service.get_item(line.item_id)
+    if item is None:
+        rejected.append(CartIssue(index=index, type=action.type,
+                                  message=f"菜单里没有 {line.item_id}，这行先清掉"))
+        lines.pop(pos)
+        return
+
+    groups = {group.key: group for group in item.specs}
+    by_label = {group.label: group for group in item.specs}
+
+    merged = {key: list(values) for key, values in line.spec.items()}
+    touched: list[str] = []
+    for key, values in (action.spec or {}).items():
+        group = groups.get(key) or by_label.get(key)
+        if group is None:
+            # 键对不上就交给 sanitize_spec 报「未知规格」，这里不猜
+            merged[key] = list(values)
+            touched.append(key)
+            continue
+        if group.type == "multi":
+            merged[group.key] = list(dict.fromkeys([*(merged.get(group.key) or []), *values]))
+        else:
+            merged[group.key] = list(values)
+        touched.append(group.key)
+
+    spec, notes = sanitize_spec(item, merged)
+    warnings.extend(CartIssue(index=index, type=action.type, message=note) for note in notes)
+
+    # 一项都没真改到，就当这次动作没发生，别把旧行删了换成等价的新行
+    if not touched or spec == line.spec:
+        rejected.append(CartIssue(index=index, type=action.type, message="规格没有变化"))
+        return
+
+    fresh = _make_line(item, spec, line.qty, line.combo_id)
+    lines.pop(pos)
+    _merge(lines, fresh)
+
+
 def _apply_remove(lines, action, index, rejected) -> None:
     pos = _find(lines, action)
     if pos is None:
@@ -197,6 +251,8 @@ def execute(request: CartRequest) -> CartResult:
             _apply_combo(lines, action, index, rejected, warnings)
         elif action.type == "set_qty":
             _apply_set_qty(lines, action, index, rejected)
+        elif action.type == "set_spec":
+            _apply_set_spec(lines, action, index, rejected, warnings)
         elif action.type == "remove_item":
             _apply_remove(lines, action, index, rejected)
         elif action.type == "clear_cart":

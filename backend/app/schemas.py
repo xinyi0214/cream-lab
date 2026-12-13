@@ -205,13 +205,16 @@ class CartLineIn(BaseModel):
 
 
 class CartAction(BaseModel):
-    """六种动作，白名单外的类型在解析阶段就会被拒。
+    """七种动作，白名单外的类型在解析阶段就会被拒。
 
     add_combo 只收一个套餐 id，展开成哪些商品行由服务端决定，
     避免前端和模型各自展开一遍造成双份真相。
+    set_spec 只收要改的那几项，没提到的规格沿用行里现有的值。
     """
 
-    type: Literal["add_item", "set_qty", "remove_item", "clear_cart", "checkout", "add_combo"]
+    type: Literal[
+        "add_item", "set_qty", "remove_item", "clear_cart", "checkout", "add_combo", "set_spec"
+    ]
     item_id: str | None = None
     combo_id: str | None = None
     key: str | None = None

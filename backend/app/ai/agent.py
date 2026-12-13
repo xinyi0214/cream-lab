@@ -31,6 +31,7 @@ FIELDS = {
     "add_item": ("item_id", "qty", "spec"),
     "add_combo": ("combo_id",),
     "set_qty": ("key", "item_id", "qty"),
+    "set_spec": ("key", "item_id", "spec"),
     "remove_item": ("key", "item_id"),
     "clear_cart": (),
     "checkout": (),
@@ -118,6 +119,15 @@ def _normalize(raw: list[dict]) -> tuple[list[dict], list[CartIssue]]:
                 combo = by_name
             action["combo_id"] = combo.id
 
+        # 改规格必须带内容。只说「改一下」而没给改什么，落到服务端只会变成一次空转，
+        # 顾客却以为改好了，所以在这一层就拦下来问一句。
+        if kind == "set_spec":
+            spec = _clean_spec(action.get("spec"))
+            if spec is None:
+                issues.append(CartIssue(index=index, type=kind, message="没说要改成什么规格"))
+                continue
+            action["spec"] = spec
+
         actions.append(action)
 
     return actions, issues
@@ -134,7 +144,7 @@ def _default_reply(actions: list[dict]) -> str:
         return "好，给你加上了。"
     if "clear_cart" in kinds:
         return "清空了。"
-    if kinds & {"set_qty", "remove_item"}:
+    if kinds & {"set_qty", "remove_item", "set_spec"}:
         return "改好了。"
     return "嗯，我在听。"
 
@@ -170,7 +180,7 @@ def _claims_done(text: str) -> bool:
 ANAPHORA = ("那个", "这个", "它", "那些", "这些", "那杯", "这份", "那款", "那几样", "那份")
 
 # 删和改都会丢东西，加购不会，所以只有这两种动作需要拦
-DESTRUCTIVE = ("remove_item", "set_qty")
+DESTRUCTIVE = ("remove_item", "set_qty", "set_spec")
 
 
 def _ambiguous_targets(message: str, cart, focus: Focus | None):
@@ -223,6 +233,15 @@ def _describe(actions: list[dict], cart_after) -> str:
                 parts.append(f"{name}改好了")
         elif kind == "remove_item" and item:
             parts.append(f"{name}去掉了")
+        elif kind == "set_spec" and item:
+            picked = (action.get("spec") or {})
+            labels = "、".join(dict.fromkeys(v for values in picked.values() for v in values))
+            if not labels:
+                parts.append(f"{name}改好了")
+            elif "addon" in picked:
+                parts.append(f"{name}加了{labels}")
+            else:
+                parts.append(f"{name}改成{labels}")
         elif kind == "clear_cart":
             parts.append("购物车清空了")
     return "，".join(parts) + "。" if parts else ""
@@ -651,15 +670,20 @@ def handle(request: ChatRequest) -> ChatResult:
                 focus=request.focus,
             )
 
-    # 说了动作却没给 tool_call，购物车没动但话已经说出去了，顾客会以为点上了。
-    # 先用规则引擎补一次，补不出来就把这句假话换掉，不许把「加了」这种话直接送到顾客眼前。
-    if not actions and not degraded and _claims_done(text):
-        retry_actions, _ = fallback.parse(message, snapshot.cart, request.focus)
+    # 模型没给 tool_call 时，一律先用规则引擎试一次。分两种情形：
+    # 一种是它嘴上说做了、实际什么也没做，这种话不能原样送到顾客眼前；
+    # 另一种是它干脆没听懂、回了一句反问，其实规则引擎认得，就该把事办了。
+    # 规则引擎只在明确命中时才吐动作，知识问答和真正的反问它给不出动作，不会误吞。
+    if not actions and not degraded:
+        retry_actions, retry_reply = fallback.parse(message, snapshot.cart, request.focus)
         retry_clean, retry_issues = _normalize(retry_actions)
         if retry_clean:
-            logger.warning("模型声称已处理但没有 tool_call，规则引擎补上：%s", retry_clean)
+            logger.warning("模型没给 tool_call，规则引擎补上：%s", retry_clean)
             actions, issues = retry_clean, retry_issues
-        else:
+            # 模型原来那句在撒谎或者只是反问，换成规则引擎按动作生成的说法
+            if _claims_done(text) or not text:
+                text = retry_reply
+        elif _claims_done(text):
             logger.warning("模型声称已处理但无动作，规则引擎也补不出来，改口")
             text = "这句我有点没把握，你是想加一份，还是想改点什么？"
 

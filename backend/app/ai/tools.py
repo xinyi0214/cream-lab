@@ -7,7 +7,7 @@ DeepSeek 有时返回标准 tool_calls，有时把动作写成正文里的 JSON�
 import json
 import re
 
-TOOL_NAMES = ("add_item", "set_qty", "remove_item", "clear_cart", "checkout", "add_combo")
+TOOL_NAMES = ("add_item", "set_qty", "set_spec", "remove_item", "clear_cart", "checkout", "add_combo")
 
 # L3 单独一个工具，不混进购物车动作里。
 # 它只传条件与可选的方案，最后由配餐器和校验层决定落什么，见 ADR-0011。
@@ -68,6 +68,33 @@ TOOLS: list[dict] = [
                     "qty": {"type": "integer", "description": "改成的数量"},
                 },
                 "required": ["qty"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "set_spec",
+            "description": (
+                "改购物车里某一行的规格，比如「换成冰的」「改大杯」「换燕麦奶」「加点可可粉」。"
+                "spec 里只填要改的那几项，没提到的规格保持原值；"
+                "加料是多选，会自动叠加，不用把已有的重复写进来。只改规格不改数量。"
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "key": {"type": "string", "description": "购物车行的指纹，最精确"},
+                    "item_id": {"type": "string", "description": "不知道指纹时用商品 id 指代"},
+                    "spec": {
+                        "type": "object",
+                        "description": (
+                            "要改的规格，键用菜单里的键名，值为选中的选项数组。"
+                            "例如 {\"temp\": [\"冰\"]} 或 {\"addon\": [\"可可粉\"]}。"
+                        ),
+                        "additionalProperties": {"type": "array", "items": {"type": "string"}},
+                    },
+                },
+                "required": ["spec"],
             },
         },
     },
