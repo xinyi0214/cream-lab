@@ -1,6 +1,7 @@
 """菜单服务。进程内缓存，只读，不碰 HTTP 细节。"""
 
 import json
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -20,12 +21,18 @@ def get_menu() -> Menu:
 def _fill_images(menu: Menu) -> Menu:
     """把管理员传过的图合并进菜单。图片映射单独存，见 gallery 模块。
 
-    menu.json 里本来就写了 image 的，映射没覆盖就保留原值。
+    多图时第一张作主图，整组写进 images 供详情页画廊用。
+    menu.json 里本来就写了 image、映射又没覆盖的，保留原值并当成长度 1 的画廊。
     """
     items: list[MenuItem] = []
     for item in menu.items:
-        url = gallery.image_url(item.id)
-        items.append(item.model_copy(update={"image": url}) if url else item)
+        urls = gallery.images_of(item.id)
+        if urls:
+            items.append(item.model_copy(update={"image": urls[0], "images": urls}))
+        elif item.image:
+            items.append(item.model_copy(update={"images": [item.image]}))
+        else:
+            items.append(item)
 
     combos: list[Combo] = []
     for combo in menu.combos:
@@ -98,3 +105,22 @@ def default_spec(item: MenuItem) -> dict[str, list[str]]:
 
 def category_ids() -> set[str]:
     return {c.id for c in get_menu().categories}
+
+
+def save(menu: Menu) -> None:
+    """写回菜单文件。先写临时文件再原子替换，写一半崩掉也不会留下半份菜单。
+
+    价格、套餐折后价这类算出来的字段会被 load 时覆盖，存进去也无妨，
+    但写之前把它们清掉，文件里只留人工维护的字段，看的人不会被误导。
+    """
+    payload = menu.model_dump()
+    for combo in payload.get("combos", []):
+        for field in ("list_price", "final_price", "saving"):
+            combo.pop(field, None)
+    tmp = MENU_PATH.with_suffix(".json.tmp")
+    tmp.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    os.replace(tmp, MENU_PATH)
+    reload()

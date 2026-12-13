@@ -2,9 +2,11 @@
 /** 商品详情弹层。看大图与全套说明，下半部分调只读配餐接口出推荐搭配。 */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import FoodArt from './FoodArt.vue'
-import { fetchPlan } from '../api/client'
+import { fetchPlan, fetchReviews } from '../api/client'
 import { defaultSpec } from '../utils/spec'
 import { formatMoney } from '../utils/money'
+import { kcalFor, stockFor } from '../utils/nutrition'
+import { galleryShots, reviewDate } from '../utils/review'
 import { useMenuStore } from '../stores/menu'
 
 const props = defineProps({
@@ -20,6 +22,50 @@ const plan = ref(null)
 const loading = ref(false)
 const error = ref('')
 let seq = 0
+
+/** 画廊图片。多图商品用 images，单图老数据退回 image，都没有就画线稿。 */
+const shots = computed(() => galleryShots(props.item))
+
+const current = ref(0)
+const lightboxUrl = ref('')
+
+/** 横滑到哪张就点亮哪个点。 */
+function onScroll(event) {
+  const el = event.target
+  if (!el.clientWidth) return
+  current.value = Math.round(el.scrollLeft / el.clientWidth)
+}
+
+function openLightbox(url) {
+  lightboxUrl.value = url
+}
+
+/** 评价区。条数与平均分由接口一起给，详情里不用自己算。 */
+const reviews = ref([])
+const reviewCount = ref(0)
+const reviewAvg = ref(0)
+
+async function loadReviews(itemId) {
+  reviews.value = []
+  reviewCount.value = 0
+  reviewAvg.value = 0
+  try {
+    const data = await fetchReviews(itemId)
+    reviews.value = data.rows || []
+    reviewCount.value = data.count || 0
+    reviewAvg.value = data.avg || 0
+  } catch {
+    // 评价没取到不影响看商品，静默降级，不弹错误
+  }
+}
+
+function formatDate(value) {
+  return reviewDate(value)
+}
+
+/** 详情里展示的默认规格热量与库存，没点进规格弹层前先用默认规格算。 */
+const baseKcal = computed(() => kcalFor(props.item, defaultSpec(props.item)))
+const defaultStock = computed(() => stockFor(props.item, defaultSpec(props.item)))
 
 /** 推荐里把当前这道去掉，免得弹层里推荐自己。再取前三道，卡片不要太长。 */
 const picks = computed(() => {
@@ -53,7 +99,10 @@ watch(
   () => {
     plan.value = null
     people.value = 2
+    current.value = 0
+    lightboxUrl.value = ''
     load()
+    if (props.item?.id) loadReviews(props.item.id)
   },
   { immediate: true }
 )
@@ -85,8 +134,23 @@ onBeforeUnmount(() => {
       <button class="close" type="button" aria-label="关闭详情" @click="emit('close')">×</button>
 
       <div class="hero">
-        <img v-if="item.image" :src="item.image" :alt="item.name" />
+        <div v-if="shots.length" class="gallery" @scroll="onScroll">
+          <button
+            v-for="(url, index) in shots"
+            :key="url"
+            type="button"
+            class="slide"
+            :aria-label="`看第 ${index + 1} 张大图`"
+            @click="openLightbox(url)"
+          >
+            <img :src="url" :alt="`${item.name} 第 ${index + 1} 张`" loading="lazy" />
+          </button>
+        </div>
         <div v-else class="art"><FoodArt :name="icon" /></div>
+        <span v-if="shots.length > 1" class="dots">
+          <i v-for="(url, index) in shots" :key="url" :class="{ on: index === current }" />
+        </span>
+        <span v-if="shots.length > 1" class="shot-count">{{ current + 1 }}/{{ shots.length }}</span>
       </div>
 
       <header class="head">
@@ -104,6 +168,10 @@ onBeforeUnmount(() => {
       <p class="desc">{{ item.desc }}</p>
 
       <section class="recipe">
+        <div v-if="baseKcal" class="row">
+          <span class="label">热量</span>
+          <span class="value">约 {{ baseKcal }} kcal / 份</span>
+        </div>
         <div class="row">
           <span class="label">过敏原</span>
           <span class="value" :class="{ none: !item.allergens?.length }">
@@ -116,7 +184,39 @@ onBeforeUnmount(() => {
         </div>
       </section>
 
-      <button class="add-main" type="button" @click="addThis">选规格加购</button>
+      <button class="add-main" type="button" :disabled="defaultStock <= 0" @click="addThis">
+        {{ defaultStock <= 0 ? '已售罄' : '选规格加购' }}
+      </button>
+
+      <section v-if="reviewCount" class="reviews">
+        <div class="review-head">
+          <h3>大家怎么说</h3>
+          <span class="review-score">{{ reviewAvg.toFixed(1) }}/5 · {{ reviewCount }} 条</span>
+        </div>
+        <ul class="review-list">
+          <li v-for="row in reviews" :key="row.id" class="review">
+            <div class="r-top">
+              <span class="r-stars" :aria-label="`${row.rating} 星`">
+                <i v-for="n in 5" :key="n" :class="{ on: row.rating >= n }">★</i>
+              </span>
+              <time class="r-date">{{ formatDate(row.created_at) }}</time>
+            </div>
+            <p v-if="row.content" class="r-text">{{ row.content }}</p>
+            <div v-if="row.images?.length" class="r-shots">
+              <img
+                v-for="url in row.images"
+                :key="url"
+                :src="url"
+                :alt="`${item.name} 的评价图`"
+                loading="lazy"
+                @click="openLightbox(url)"
+              />
+            </div>
+            <p v-if="row.reply" class="r-reply">店家回复：{{ row.reply }}</p>
+          </li>
+        </ul>
+      </section>
+      <p v-else class="review-empty">还没有人评过，买过的顾客可以说两句</p>
 
       <section class="pair">
         <div class="pair-head">
@@ -151,6 +251,11 @@ onBeforeUnmount(() => {
         <p v-if="plan?.reason && !loading" class="reason">{{ plan.reason }}</p>
       </section>
     </section>
+
+    <div v-if="lightboxUrl" class="lightbox" @click.self="lightboxUrl = ''">
+      <img :src="lightboxUrl" :alt="`${item.name} 大图`" />
+      <button type="button" class="lightbox-x" aria-label="关闭大图" @click="lightboxUrl = ''">×</button>
+    </div>
   </div>
 </template>
 
@@ -194,6 +299,7 @@ onBeforeUnmount(() => {
 }
 
 .hero {
+  position: relative;
   height: 250px;
   border-radius: 20px 14px 20px 14px;
   overflow: hidden;
@@ -202,10 +308,70 @@ onBeforeUnmount(() => {
   place-items: center;
 }
 
-.hero img {
+.gallery {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.gallery::-webkit-scrollbar {
+  display: none;
+}
+
+.slide {
+  flex: 0 0 100%;
+  height: 100%;
+  scroll-snap-align: center;
+  padding: 0;
+  border: none;
+  background: var(--paper-deep);
+  cursor: zoom-in;
+}
+
+.slide img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.dots {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow: 0 0 0 1px rgba(58, 46, 40, 0.14);
+}
+
+.dots i.on {
+  background: var(--red);
+}
+
+.shot-count {
+  position: absolute;
+  /* 右上角是关闭按钮，角标要让开它，否则两样叠在一起 */
+  top: 14px;
+  right: 52px;
+  z-index: 2;
+  font-size: 10.5px;
+  color: var(--card);
+  background: rgba(58, 46, 40, 0.5);
+  border-radius: 999px;
+  padding: 1px 8px;
+  letter-spacing: 0.04em;
 }
 
 .hero .art :deep(svg) {
@@ -308,6 +474,11 @@ onBeforeUnmount(() => {
   color: var(--card);
   font-size: 13px;
   letter-spacing: 0.06em;
+}
+
+.add-main:disabled {
+  background: var(--line);
+  cursor: not-allowed;
 }
 
 .pair {
@@ -428,6 +599,148 @@ onBeforeUnmount(() => {
   font-size: 11px;
   line-height: 1.7;
   color: var(--ink-3);
+}
+
+.reviews {
+  margin-top: 18px;
+}
+
+.review-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.review-head h3 {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.review-score {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.review-list {
+  list-style: none;
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.review {
+  border-top: var(--stroke-thin) dashed var(--line);
+  padding-top: 9px;
+}
+
+.review:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.r-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.r-stars {
+  display: flex;
+  gap: 1px;
+  font-size: 12px;
+  color: var(--line);
+}
+
+.r-stars i {
+  font-style: normal;
+}
+
+.r-stars i.on {
+  color: var(--red);
+}
+
+.r-date {
+  font-size: 10.5px;
+  color: var(--ink-3);
+  letter-spacing: 0.02em;
+}
+
+.r-text {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--ink-2);
+}
+
+.r-shots {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.r-shots img {
+  width: 66px;
+  height: 66px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: var(--stroke-thin) solid var(--line-soft);
+  cursor: zoom-in;
+}
+
+.r-reply {
+  margin-top: 6px;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--ink-2);
+  background: rgba(163, 43, 43, 0.05);
+  border-left: 2px solid var(--red);
+  border-radius: 0 6px 6px 0;
+  padding: 5px 8px;
+}
+
+.review-empty {
+  margin-top: 16px;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  border-top: var(--stroke-thin) dashed var(--line);
+  padding-top: 10px;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(30, 24, 20, 0.86);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.lightbox img {
+  max-width: 100%;
+  max-height: 88vh;
+  border-radius: 12px;
+  object-fit: contain;
+}
+
+.lightbox-x {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 253, 250, 0.16);
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
 }
 
 @media (max-width: 560px) {

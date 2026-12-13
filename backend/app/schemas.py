@@ -24,10 +24,16 @@ ALLERGENS = (
 
 
 class SpecOption(BaseModel):
-    """规格选项。delta 是相对基础价的加价，单位元。"""
+    """规格选项。delta 是相对基础价的加价，单位元。
+
+    kcal_delta 是相对商品基础热量的增减，单位 kcal。单选组里少糖是负数，
+    多选组里每一份加料都是正数。一份商品的热量是基础值加所有选中项之和，
+    这样规格组合不用逐个枚举，改一个选项的配方只动一处。
+    """
 
     label: str
     delta: float = 0.0
+    kcal_delta: float = 0.0
 
 
 class SpecGroup(BaseModel):
@@ -51,6 +57,8 @@ class MenuItem(BaseModel):
     unit: str
     desc: str = ""
     image: str | None = None
+    # 详情页画廊用的多图，第一张就是 image。没传过多图的商品这里只有一张。
+    images: list[str] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
     specs: list[SpecGroup] = Field(default_factory=list)
     # 配方本身的甜感，1 轻 2 中 3 重。与规格里的「甜度」不同：
@@ -60,6 +68,19 @@ class MenuItem(BaseModel):
     allergens: list[str] = Field(default_factory=list)
     # 原料文本给人看，不参与任何计算。
     ingredients: str = ""
+    # 基础热量，单位 kcal，按一份标准规格算。选中规格的 kcal_delta 另加。
+    base_kcal: float = 0.0
+    # 上下架。下架的商品不出现在菜单、配餐与可下单列表里，老订单不受影响。
+    active: bool = True
+    # 默认库存种子，服务首次启动时灌进 stock 表，之后以表为准。
+    stock: int = 0
+
+    @field_validator("base_kcal", "stock")
+    @classmethod
+    def _non_negative(cls, value):
+        if value < 0:
+            raise ValueError("热量与库存不能是负数")
+        return value
 
     @field_validator("allergens")
     @classmethod
@@ -68,6 +89,57 @@ class MenuItem(BaseModel):
         if unknown:
             raise ValueError(f"未知过敏原 {unknown}，只允许 {list(ALLERGENS)}")
         return value
+
+
+class MenuItemIn(BaseModel):
+    """管理员新增或编辑商品。id 由路径或服务端生成，不从这里收。"""
+
+    cat: str
+    name: str
+    name_en: str = ""
+    price: float = Field(gt=0)
+    unit: str = "份"
+    desc: str = ""
+    tags: list[str] = Field(default_factory=list)
+    specs: list[SpecGroup] = Field(default_factory=list)
+    sweet_level: int = Field(default=2, ge=1, le=3)
+    allergens: list[str] = Field(default_factory=list)
+    ingredients: str = ""
+    base_kcal: float = Field(default=0.0, ge=0)
+    active: bool = True
+    stock: int = Field(default=0, ge=0)
+
+    @field_validator("allergens")
+    @classmethod
+    def _known_allergens(cls, value: list[str]) -> list[str]:
+        unknown = [tag for tag in value if tag not in ALLERGENS]
+        if unknown:
+            raise ValueError(f"未知过敏原 {unknown}")
+        return value
+
+
+class ComboPickIn(BaseModel):
+    item_id: str
+    qty: int = Field(default=1, ge=1)
+
+
+class ComboIn(BaseModel):
+    """管理员新增或编辑套餐。id 由路径或服务端生成。"""
+
+    name: str
+    name_en: str = ""
+    desc: str = ""
+    tags: list[str] = Field(default_factory=list)
+    items: list[ComboPickIn] = Field(default_factory=list)
+    image: str | None = None
+    active: bool = True
+
+
+class StockIn(BaseModel):
+    """管理员改库存。spec_key 为空改默认行，非空改具体规格行。"""
+
+    qty: int = Field(ge=0)
+    spec_key: str = ""
 
 
 class Category(BaseModel):
@@ -99,6 +171,8 @@ class Combo(BaseModel):
     items: list[ComboPick]
     # 套餐自己的主图，与成员商品图分开。没图时前端显示占位
     image: str | None = None
+    # 套餐上下架。下架后不能加购，老订单不受影响。
+    active: bool = True
     # 下面三个由 menu 服务在加载时算好，写在 JSON 里也会被覆盖
     list_price: float = 0.0
     final_price: float = 0.0
@@ -222,6 +296,53 @@ class Order(BaseModel):
     total: float
     items: list[OrderLine]
     eta_minutes: int = 0
+
+
+# ---------- 评价 ----------
+
+
+class ReviewIn(BaseModel):
+    """顾客写评价。凭订单号证明买过，星星必给，文字选填。
+
+    不引入账号体系，理由同后台口令：这是点餐前台，为评价建一套注册登录
+    比整个评价功能还重，而 order_no 已经能证明这单确实存在。
+    """
+
+    order_no: str
+    item_id: str
+    rating: int = Field(ge=1, le=5)
+    content: str = ""
+
+    @field_validator("content")
+    @classmethod
+    def _trim_content(cls, value: str) -> str:
+        # 前端 maxlength 拦一道，服务端再截一次，防止绕过前端塞长文进库
+        return value.strip()[:200]
+
+
+class ReviewReplyIn(BaseModel):
+    """管理员回复。空串表示撤掉回复。"""
+
+    reply: str = ""
+
+    @field_validator("reply")
+    @classmethod
+    def _trim_reply(cls, value: str) -> str:
+        return value.strip()[:200]
+
+
+class Review(BaseModel):
+    """一条评价。images 是评价图，和商品图库分开存，不会混进详情画廊。"""
+
+    id: int
+    order_no: str
+    item_id: str
+    rating: int
+    content: str = ""
+    images: list[str] = Field(default_factory=list)
+    reply: str = ""
+    replied_at: str = ""
+    created_at: str
 
 
 # ---------- 对话 ----------

@@ -80,9 +80,12 @@
       "id": "c01",
       "cat": "cake",
       "name": "提拉米苏",
-      "price": 32,
+      "name_en": "Classic Tiramisu",
+      "price": 32.0,
       "unit": "份",
       "desc": "马斯卡彭配手指饼干，刷了一层浓缩咖啡，表面撒可可粉。含少量酒精。",
+      "image": null,
+      "images": [],
       "tags": [
         "招牌"
       ],
@@ -91,41 +94,49 @@
           "key": "sweet",
           "label": "甜度",
           "type": "single",
-          "default": "标准",
           "options": [
             {
               "label": "标准",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "少糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -60.0
             },
             {
               "label": "无糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -90.0
             }
-          ]
+          ],
+          "default": "标准",
+          "max": null
         },
         {
           "key": "addon",
           "label": "加料",
           "type": "multi",
-          "max": 2,
           "options": [
             {
               "label": "奶油",
-              "delta": 3
+              "delta": 3.0,
+              "kcal_delta": 90.0
             },
             {
               "label": "可可粉",
-              "delta": 2
+              "delta": 2.0,
+              "kcal_delta": 20.0
             },
             {
               "label": "坚果碎",
-              "delta": 4
+              "delta": 4.0,
+              "kcal_delta": 55.0
             }
-          ]
+          ],
+          "default": null,
+          "max": 2
         }
       ],
       "sweet_level": 2,
@@ -137,15 +148,20 @@
         "咖啡因"
       ],
       "ingredients": "马斯卡彭奶酪、手指饼干、浓缩咖啡、蛋黄、淡奶油、少量咖啡酒、可可粉",
-      "name_en": "Classic Tiramisu"
+      "base_kcal": 480.0,
+      "active": true,
+      "stock": 8
     },
     {
       "id": "c02",
       "cat": "cake",
       "name": "草莓千层",
-      "price": 38,
+      "name_en": "Strawberry Mille Crêpe",
+      "price": 38.0,
       "unit": "份",
       "desc": "十二层可丽饼夹鲜奶油，中间铺当季草莓，切开能看到明显的层次。",
+      "image": null,
+      "images": [],
       "tags": [
         "当季",
         "招牌"
@@ -155,33 +171,39 @@
           "key": "sweet",
           "label": "甜度",
           "type": "single",
-          "default": "标准",
           "options": [
             {
               "label": "标准",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "少糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -60.0
             }
-          ]
+          ],
+          "default": "标准",
+          "max": null
         },
         {
           "key": "addon",
           "label": "加料",
           "type": "multi",
-          "max": 2,
           "options": [
             {
               "label": "奶油",
-              "delta": 3
+              "delta": 3.0,
+              "kcal_delta": 90.0
             },
             {
               "label": "草莓",
-              "delta": 6
+              "delta": 6.0,
+              "kcal_delta": 25.0
             }
-          ]
+          ],
+          "default": null,
+          "max": 2
         }
       ],
       "sweet_level": 3,
@@ -191,48 +213,59 @@
         "麸质"
       ],
       "ingredients": "可丽饼皮、鲜奶油、草莓、牛奶、鸡蛋、黄油",
-      "name_en": "Strawberry Mille Crêpe"
+      "base_kcal": 510.0,
+      "active": true,
+      "stock": 8
     },
     {
       "id": "c03",
       "cat": "cake",
       "name": "抹茶卷",
-      "price": 28,
+      "name_en": "Matcha Roll Cake",
+      "price": 28.0,
       "unit": "份",
       "desc": "宇治抹茶做的蛋糕体，卷淡奶油，抹茶放得足，后味微苦。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "sweet",
           "label": "甜度",
           "type": "single",
-          "default": "标准",
           "options": [
             {
               "label": "标准",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "少糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -60.0
             }
-          ]
+          ],
+          "default": "标准",
+          "max": null
         },
         {
           "key": "addon",
           "label": "加料",
           "type": "multi",
-          "max": 2,
           "options": [
             {
               "label": "奶油",
-              "delta": 3
+              "delta": 3.0,
+              "kcal_delta": 90.0
             },
             {
               "label": "红豆",
-              "delta": 3
+              "delta": 3.0,
+              "kcal_delta": 60.0
             }
-          ]
+          ],
+          "default": null,
+          "max": 2
         }
       ],
       "sweet_level": 1,
@@ -242,32 +275,40 @@
         "麸质"
       ],
       "ingredients": "宇治抹茶粉、鸡蛋、低筋面粉、淡奶油、细砂糖",
-      "name_en": "Matcha Roll Cake"
+      "base_kcal": 430.0,
+      "active": true,
+      "stock": 8
     },
     {
       "id": "c04",
       "cat": "cake",
       "name": "黑森林",
-      "price": 34,
+      "name_en": "Black Forest Gâteau",
+      "price": 34.0,
       "unit": "份",
       "desc": "黑巧蛋糕配酒渍樱桃，外层裹巧克力碎，整体偏苦不太甜。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "sweet",
           "label": "甜度",
           "type": "single",
-          "default": "标准",
           "options": [
             {
               "label": "标准",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "少糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -60.0
             }
-          ]
+          ],
+          "default": "标准",
+          "max": null
         }
       ],
       "sweet_level": 1,
@@ -279,15 +320,20 @@
         "酒精"
       ],
       "ingredients": "黑巧克力、酒渍樱桃、淡奶油、鸡蛋、低筋面粉、可可粉",
-      "name_en": "Black Forest Gâteau"
+      "base_kcal": 460.0,
+      "active": true,
+      "stock": 8
     },
     {
       "id": "c05",
       "cat": "cake",
       "name": "巴斯克",
-      "price": 30,
+      "name_en": "Basque Burnt Cheesecake",
+      "price": 30.0,
       "unit": "份",
       "desc": "高温烤到表面焦黑，中心是半流心的状态，冷藏后口感更实。",
+      "image": null,
+      "images": [],
       "tags": [
         "招牌"
       ],
@@ -296,21 +342,25 @@
           "key": "temp",
           "label": "温度",
           "type": "single",
-          "default": "常温",
           "options": [
             {
               "label": "常温",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "加热",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "冷藏",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "常温",
+          "max": null
         }
       ],
       "sweet_level": 2,
@@ -320,15 +370,20 @@
         "麸质"
       ],
       "ingredients": "奶油奶酪、淡奶油、鸡蛋、细砂糖、少量低筋面粉",
-      "name_en": "Basque Burnt Cheesecake"
+      "base_kcal": 390.0,
+      "active": true,
+      "stock": 8
     },
     {
       "id": "t01",
       "cat": "tart",
       "name": "葡式蛋挞",
-      "price": 9,
+      "name_en": "Portuguese Egg Tart",
+      "price": 9.0,
       "unit": "个",
       "desc": "千层酥皮，蛋液烤到表面起焦斑，出炉两小时内最好吃。",
+      "image": null,
+      "images": [],
       "tags": [
         "现烤"
       ],
@@ -337,29 +392,34 @@
           "key": "temp",
           "label": "温度",
           "type": "single",
-          "default": "现烤",
           "options": [
             {
               "label": "现烤",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "常温",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "现烤",
+          "max": null
         },
         {
           "key": "addon",
           "label": "加料",
           "type": "multi",
-          "max": 1,
           "options": [
             {
               "label": "肉桂粉",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 5.0
             }
-          ]
+          ],
+          "default": null,
+          "max": 1
         }
       ],
       "sweet_level": 3,
@@ -369,28 +429,35 @@
         "麸质"
       ],
       "ingredients": "千层酥皮、蛋黄、淡奶油、牛奶、细砂糖",
-      "name_en": "Portuguese Egg Tart"
+      "base_kcal": 210.0,
+      "active": true,
+      "stock": 12
     },
     {
       "id": "t02",
       "cat": "tart",
       "name": "柠檬挞",
-      "price": 22,
+      "name_en": "Lemon Tart",
+      "price": 22.0,
       "unit": "个",
       "desc": "手刨柠檬皮进馅，酸度明显，上面挤一层意式蛋白霜。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "addon",
           "label": "加料",
           "type": "multi",
-          "max": 1,
           "options": [
             {
               "label": "蛋白霜",
-              "delta": 3
+              "delta": 3.0,
+              "kcal_delta": 40.0
             }
-          ]
+          ],
+          "default": null,
+          "max": 1
         }
       ],
       "sweet_level": 1,
@@ -400,32 +467,40 @@
         "麸质"
       ],
       "ingredients": "甜酥皮、柠檬汁、柠檬皮、鸡蛋、黄油、意式蛋白霜",
-      "name_en": "Lemon Tart"
+      "base_kcal": 330.0,
+      "active": true,
+      "stock": 12
     },
     {
       "id": "t03",
       "cat": "tart",
       "name": "苹果派",
-      "price": 26,
+      "name_en": "Apple Pie",
+      "price": 26.0,
       "unit": "个",
       "desc": "肉桂炒苹果丁，酥皮编成格纹，切开有汁水。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "temp",
           "label": "温度",
           "type": "single",
-          "default": "加热",
           "options": [
             {
               "label": "加热",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "常温",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "加热",
+          "max": null
         }
       ],
       "sweet_level": 2,
@@ -436,15 +511,20 @@
         "肉桂"
       ],
       "ingredients": "酥皮、苹果、肉桂粉、黄油、细砂糖、鸡蛋",
-      "name_en": "Apple Pie"
+      "base_kcal": 380.0,
+      "active": true,
+      "stock": 12
     },
     {
       "id": "i01",
       "cat": "ice",
       "name": "香草冰淇淋",
-      "price": 18,
+      "name_en": "Vanilla Bean Ice Cream",
+      "price": 18.0,
       "unit": "球",
       "desc": "马达加斯加香草荚，奶味重，能看见黑色香草籽。",
+      "image": null,
+      "images": [],
       "tags": [
         "招牌"
       ],
@@ -453,53 +533,63 @@
           "key": "size",
           "label": "份量",
           "type": "single",
-          "default": "单球",
           "options": [
             {
               "label": "单球",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "双球",
-              "delta": 16
+              "delta": 16.0,
+              "kcal_delta": 100.0
             }
-          ]
+          ],
+          "default": "单球",
+          "max": null
         },
         {
           "key": "pack",
           "label": "装法",
           "type": "single",
-          "default": "装杯",
           "options": [
             {
               "label": "装杯",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "装筒",
-              "delta": 2
+              "delta": 2.0,
+              "kcal_delta": 30.0
             }
-          ]
+          ],
+          "default": "装杯",
+          "max": null
         },
         {
           "key": "addon",
           "label": "加料",
           "type": "multi",
-          "max": 3,
           "options": [
             {
               "label": "坚果碎",
-              "delta": 4
+              "delta": 4.0,
+              "kcal_delta": 55.0
             },
             {
               "label": "巧克力酱",
-              "delta": 3
+              "delta": 3.0,
+              "kcal_delta": 80.0
             },
             {
               "label": "焦糖酱",
-              "delta": 3
+              "delta": 3.0,
+              "kcal_delta": 70.0
             }
-          ]
+          ],
+          "default": null,
+          "max": 3
         }
       ],
       "sweet_level": 3,
@@ -508,64 +598,78 @@
         "蛋"
       ],
       "ingredients": "牛奶、淡奶油、蛋黄、香草荚、细砂糖",
-      "name_en": "Vanilla Bean Ice Cream"
+      "base_kcal": 200.0,
+      "active": true,
+      "stock": 20
     },
     {
       "id": "i02",
       "cat": "ice",
       "name": "抹茶冰淇淋",
-      "price": 20,
+      "name_en": "Matcha Ice Cream",
+      "price": 20.0,
       "unit": "球",
       "desc": "抹茶粉下得重，苦味在前，甜味在后。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "size",
           "label": "份量",
           "type": "single",
-          "default": "单球",
           "options": [
             {
               "label": "单球",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "双球",
-              "delta": 18
+              "delta": 18.0,
+              "kcal_delta": 100.0
             }
-          ]
+          ],
+          "default": "单球",
+          "max": null
         },
         {
           "key": "pack",
           "label": "装法",
           "type": "single",
-          "default": "装杯",
           "options": [
             {
               "label": "装杯",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "装筒",
-              "delta": 2
+              "delta": 2.0,
+              "kcal_delta": 30.0
             }
-          ]
+          ],
+          "default": "装杯",
+          "max": null
         },
         {
           "key": "addon",
           "label": "加料",
           "type": "multi",
-          "max": 3,
           "options": [
             {
               "label": "红豆",
-              "delta": 3
+              "delta": 3.0,
+              "kcal_delta": 60.0
             },
             {
               "label": "坚果碎",
-              "delta": 4
+              "delta": 4.0,
+              "kcal_delta": 55.0
             }
-          ]
+          ],
+          "default": null,
+          "max": 3
         }
       ],
       "sweet_level": 1,
@@ -573,48 +677,59 @@
         "乳制品"
       ],
       "ingredients": "牛奶、淡奶油、抹茶粉、细砂糖",
-      "name_en": "Matcha Ice Cream"
+      "base_kcal": 210.0,
+      "active": true,
+      "stock": 20
     },
     {
       "id": "i03",
       "cat": "ice",
       "name": "开心果冰淇淋",
-      "price": 24,
+      "name_en": "Pistachio Gelato",
+      "price": 24.0,
       "unit": "球",
       "desc": "西西里开心果酱打底，颜色偏灰绿，含坚果。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "size",
           "label": "份量",
           "type": "single",
-          "default": "单球",
           "options": [
             {
               "label": "单球",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "双球",
-              "delta": 22
+              "delta": 22.0,
+              "kcal_delta": 100.0
             }
-          ]
+          ],
+          "default": "单球",
+          "max": null
         },
         {
           "key": "pack",
           "label": "装法",
           "type": "single",
-          "default": "装杯",
           "options": [
             {
               "label": "装杯",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "装筒",
-              "delta": 2
+              "delta": 2.0,
+              "kcal_delta": 30.0
             }
-          ]
+          ],
+          "default": "装杯",
+          "max": null
         }
       ],
       "sweet_level": 2,
@@ -623,15 +738,20 @@
         "坚果"
       ],
       "ingredients": "牛奶、淡奶油、开心果酱、蛋黄、细砂糖",
-      "name_en": "Pistachio Gelato"
+      "base_kcal": 240.0,
+      "active": true,
+      "stock": 20
     },
     {
       "id": "m01",
       "cat": "mousse",
       "name": "芒果慕斯",
-      "price": 34,
+      "name_en": "Mango Mousse",
+      "price": 34.0,
       "unit": "份",
       "desc": "芒果果茸做慕斯体，底部是可可海绵，含芒果。",
+      "image": null,
+      "images": [],
       "tags": [
         "当季"
       ],
@@ -640,17 +760,20 @@
           "key": "sweet",
           "label": "甜度",
           "type": "single",
-          "default": "标准",
           "options": [
             {
               "label": "标准",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "少糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -60.0
             }
-          ]
+          ],
+          "default": "标准",
+          "max": null
         }
       ],
       "sweet_level": 3,
@@ -661,48 +784,59 @@
         "芒果"
       ],
       "ingredients": "芒果果茸、淡奶油、吉利丁、可可海绵、鸡蛋",
-      "name_en": "Mango Mousse"
+      "base_kcal": 320.0,
+      "active": true,
+      "stock": 8
     },
     {
       "id": "m02",
       "cat": "mousse",
       "name": "巧克力慕斯",
-      "price": 34,
+      "name_en": "Dark Chocolate Mousse",
+      "price": 34.0,
       "unit": "份",
       "desc": "七成可可含量的黑巧，口感厚，回口微酸。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "sweet",
           "label": "甜度",
           "type": "single",
-          "default": "标准",
           "options": [
             {
               "label": "标准",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "少糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -60.0
             }
-          ]
+          ],
+          "default": "标准",
+          "max": null
         },
         {
           "key": "addon",
           "label": "加料",
           "type": "multi",
-          "max": 2,
           "options": [
             {
               "label": "奶油",
-              "delta": 3
+              "delta": 3.0,
+              "kcal_delta": 90.0
             },
             {
               "label": "巧克力碎",
-              "delta": 3
+              "delta": 3.0,
+              "kcal_delta": 60.0
             }
-          ]
+          ],
+          "default": null,
+          "max": 2
         }
       ],
       "sweet_level": 1,
@@ -712,15 +846,20 @@
         "大豆"
       ],
       "ingredients": "黑巧克力、淡奶油、蛋黄、细砂糖",
-      "name_en": "Dark Chocolate Mousse"
+      "base_kcal": 360.0,
+      "active": true,
+      "stock": 8
     },
     {
       "id": "m03",
       "cat": "mousse",
       "name": "柚子慕斯",
-      "price": 36,
+      "name_en": "Yuzu Mousse",
+      "price": 36.0,
       "unit": "份",
       "desc": "柚子果茸加一点柠檬皮，酸得比较亮，不腻。",
+      "image": null,
+      "images": [],
       "tags": [
         "当季"
       ],
@@ -729,17 +868,20 @@
           "key": "sweet",
           "label": "甜度",
           "type": "single",
-          "default": "标准",
           "options": [
             {
               "label": "标准",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "少糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -60.0
             }
-          ]
+          ],
+          "default": "标准",
+          "max": null
         }
       ],
       "sweet_level": 1,
@@ -748,52 +890,64 @@
         "蛋"
       ],
       "ingredients": "柚子果茸、淡奶油、吉利丁、柠檬皮",
-      "name_en": "Yuzu Mousse"
+      "base_kcal": 300.0,
+      "active": true,
+      "stock": 8
     },
     {
       "id": "d01",
       "cat": "drink",
       "name": "冰美式",
-      "price": 18,
+      "name_en": "Iced Americano",
+      "price": 18.0,
       "unit": "杯",
       "desc": "浅烘单品豆，双份浓缩兑冰水，酸质明显。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "temp",
           "label": "温度",
           "type": "single",
-          "default": "冰",
           "options": [
             {
               "label": "冰",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "热",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "去冰",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "冰",
+          "max": null
         },
         {
           "key": "size",
           "label": "杯型",
           "type": "single",
-          "default": "中杯",
           "options": [
             {
               "label": "中杯",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "大杯",
-              "delta": 4
+              "delta": 4.0,
+              "kcal_delta": 80.0
             }
-          ]
+          ],
+          "default": "中杯",
+          "max": null
         }
       ],
       "sweet_level": 1,
@@ -801,15 +955,20 @@
         "咖啡因"
       ],
       "ingredients": "浅烘单品浓缩咖啡、冰水",
-      "name_en": "Iced Americano"
+      "base_kcal": 5.0,
+      "active": true,
+      "stock": 30
     },
     {
       "id": "d02",
       "cat": "drink",
       "name": "拿铁",
-      "price": 24,
+      "name_en": "Café Latte",
+      "price": 24.0,
       "unit": "杯",
       "desc": "双份浓缩配蒸汽牛奶，奶泡薄，口感顺。",
+      "image": null,
+      "images": [],
       "tags": [
         "招牌"
       ],
@@ -818,73 +977,87 @@
           "key": "temp",
           "label": "温度",
           "type": "single",
-          "default": "热",
           "options": [
             {
               "label": "热",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "冰",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "热",
+          "max": null
         },
         {
           "key": "milk",
           "label": "奶",
           "type": "single",
-          "default": "全脂奶",
           "options": [
             {
               "label": "全脂奶",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "燕麦奶",
-              "delta": 3
+              "delta": 3.0,
+              "kcal_delta": 25.0
             },
             {
               "label": "脱脂奶",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -35.0
             }
-          ]
+          ],
+          "default": "全脂奶",
+          "max": null
         },
         {
           "key": "sweet",
           "label": "糖度",
           "type": "single",
-          "default": "不另外加糖",
           "options": [
             {
               "label": "不另外加糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -90.0
             },
             {
               "label": "半糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -35.0
             },
             {
               "label": "全糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "不另外加糖",
+          "max": null
         },
         {
           "key": "size",
           "label": "杯型",
           "type": "single",
-          "default": "中杯",
           "options": [
             {
               "label": "中杯",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "大杯",
-              "delta": 4
+              "delta": 4.0,
+              "kcal_delta": 80.0
             }
-          ]
+          ],
+          "default": "中杯",
+          "max": null
         }
       ],
       "sweet_level": 1,
@@ -893,68 +1066,83 @@
         "咖啡因"
       ],
       "ingredients": "双份浓缩咖啡、全脂牛奶",
-      "name_en": "Café Latte"
+      "base_kcal": 150.0,
+      "active": true,
+      "stock": 30
     },
     {
       "id": "d03",
       "cat": "drink",
       "name": "抹茶拿铁",
-      "price": 26,
+      "name_en": "Iced Matcha Latte",
+      "price": 26.0,
       "unit": "杯",
       "desc": "抹茶粉现打，配牛奶，不加糖也有淡淡回甘。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "temp",
           "label": "温度",
           "type": "single",
-          "default": "热",
           "options": [
             {
               "label": "热",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "冰",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "热",
+          "max": null
         },
         {
           "key": "milk",
           "label": "奶",
           "type": "single",
-          "default": "全脂奶",
           "options": [
             {
               "label": "全脂奶",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "燕麦奶",
-              "delta": 3
+              "delta": 3.0,
+              "kcal_delta": 25.0
             }
-          ]
+          ],
+          "default": "全脂奶",
+          "max": null
         },
         {
           "key": "sweet",
           "label": "糖度",
           "type": "single",
-          "default": "半糖",
           "options": [
             {
               "label": "半糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -35.0
             },
             {
               "label": "无糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -90.0
             },
             {
               "label": "全糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "半糖",
+          "max": null
         }
       ],
       "sweet_level": 1,
@@ -963,79 +1151,98 @@
         "咖啡因"
       ],
       "ingredients": "抹茶粉、全脂牛奶、细砂糖",
-      "name_en": "Iced Matcha Latte"
+      "base_kcal": 170.0,
+      "active": true,
+      "stock": 30
     },
     {
       "id": "d04",
       "cat": "drink",
       "name": "气泡水",
-      "price": 14,
+      "name_en": "Sparkling Water",
+      "price": 14.0,
       "unit": "杯",
       "desc": "现打气泡水加果酱，可选柠檬或青提。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "flavor",
           "label": "口味",
           "type": "single",
-          "default": "柠檬",
           "options": [
             {
               "label": "柠檬",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "青提",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 10.0
             }
-          ]
+          ],
+          "default": "柠檬",
+          "max": null
         }
       ],
       "sweet_level": 2,
       "allergens": [],
       "ingredients": "现打气泡水、果酱、柠檬片",
-      "name_en": "Sparkling Water"
+      "base_kcal": 60.0,
+      "active": true,
+      "stock": 30
     },
     {
       "id": "d05",
       "cat": "drink",
       "name": "热可可",
-      "price": 22,
+      "name_en": "Hot Chocolate",
+      "price": 22.0,
       "unit": "杯",
       "desc": "七成可可含量的黑巧化进牛奶，浓，甜度可调。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "sweet",
           "label": "糖度",
           "type": "single",
-          "default": "标准",
           "options": [
             {
               "label": "标准",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "少糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -60.0
             }
-          ]
+          ],
+          "default": "标准",
+          "max": null
         },
         {
           "key": "addon",
           "label": "加料",
           "type": "multi",
-          "max": 2,
           "options": [
             {
               "label": "棉花糖",
-              "delta": 3
+              "delta": 3.0,
+              "kcal_delta": 45.0
             },
             {
               "label": "奶油",
-              "delta": 3
+              "delta": 3.0,
+              "kcal_delta": 90.0
             }
-          ]
+          ],
+          "default": null,
+          "max": 2
         }
       ],
       "sweet_level": 2,
@@ -1044,15 +1251,20 @@
         "大豆"
       ],
       "ingredients": "黑巧克力、全脂牛奶、细砂糖",
-      "name_en": "Hot Chocolate"
+      "base_kcal": 220.0,
+      "active": true,
+      "stock": 30
     },
     {
       "id": "w01",
       "cat": "whole",
       "name": "六寸草莓奶油蛋糕",
-      "price": 168,
+      "name_en": "6-inch Strawberry Cream Cake",
+      "price": 168.0,
       "unit": "个",
       "desc": "三层戚风夹鲜奶油与草莓，六寸约两到四人分。需提前一天预订，门店自取。",
+      "image": null,
+      "images": [],
       "tags": [
         "需预订"
       ],
@@ -1061,33 +1273,39 @@
           "key": "sweet",
           "label": "甜度",
           "type": "single",
-          "default": "标准",
           "options": [
             {
               "label": "标准",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "少糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -60.0
             }
-          ]
+          ],
+          "default": "标准",
+          "max": null
         },
         {
           "key": "deco",
           "label": "装饰",
           "type": "multi",
-          "max": 2,
           "options": [
             {
               "label": "生日牌",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "蜡烛",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": null,
+          "max": 2
         }
       ],
       "sweet_level": 3,
@@ -1097,15 +1315,20 @@
         "麸质"
       ],
       "ingredients": "戚风蛋糕体、鲜奶油、草莓、鸡蛋、低筋面粉",
-      "name_en": "6-inch Strawberry Cream Cake"
+      "base_kcal": 2400.0,
+      "active": true,
+      "stock": 3
     },
     {
       "id": "w02",
       "cat": "whole",
       "name": "八寸巧克力蛋糕",
-      "price": 228,
+      "name_en": "8-inch Chocolate Fudge Cake",
+      "price": 228.0,
       "unit": "个",
       "desc": "黑巧甘纳许抹面，八寸约六到八人分。需提前一天预订，门店自取。",
+      "image": null,
+      "images": [],
       "tags": [
         "需预订"
       ],
@@ -1114,33 +1337,39 @@
           "key": "sweet",
           "label": "甜度",
           "type": "single",
-          "default": "标准",
           "options": [
             {
               "label": "标准",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "少糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -60.0
             }
-          ]
+          ],
+          "default": "标准",
+          "max": null
         },
         {
           "key": "deco",
           "label": "装饰",
           "type": "multi",
-          "max": 2,
           "options": [
             {
               "label": "生日牌",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "蜡烛",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": null,
+          "max": 2
         }
       ],
       "sweet_level": 2,
@@ -1151,15 +1380,20 @@
         "大豆"
       ],
       "ingredients": "黑巧克力甘纳许、可可戚风、鸡蛋、低筋面粉、淡奶油",
-      "name_en": "8-inch Chocolate Fudge Cake"
+      "base_kcal": 3600.0,
+      "active": true,
+      "stock": 3
     },
     {
       "id": "b01",
       "cat": "bake",
       "name": "原味可颂",
-      "price": 16,
+      "name_en": "Butter Croissant",
+      "price": 16.0,
       "unit": "个",
       "desc": "二十七层黄油裹面，烤到外壳一碰掉渣，掰开是蜂窝状。",
+      "image": null,
+      "images": [],
       "tags": [
         "现烤"
       ],
@@ -1168,33 +1402,39 @@
           "key": "temp",
           "label": "温度",
           "type": "single",
-          "default": "加热",
           "options": [
             {
               "label": "加热",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "常温",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "加热",
+          "max": null
         },
         {
           "key": "addon",
           "label": "加料",
           "type": "multi",
-          "max": 2,
           "options": [
             {
               "label": "黄油",
-              "delta": 2
+              "delta": 2.0,
+              "kcal_delta": 70.0
             },
             {
               "label": "果酱",
-              "delta": 2
+              "delta": 2.0,
+              "kcal_delta": 45.0
             }
-          ]
+          ],
+          "default": null,
+          "max": 2
         }
       ],
       "sweet_level": 1,
@@ -1203,32 +1443,40 @@
         "乳制品"
       ],
       "ingredients": "小麦粉、黄油、牛奶、酵母、盐、细砂糖",
-      "name_en": "Butter Croissant"
+      "base_kcal": 270.0,
+      "active": true,
+      "stock": 15
     },
     {
       "id": "b02",
       "cat": "bake",
       "name": "杏仁可颂",
-      "price": 22,
+      "name_en": "Almond Croissant",
+      "price": 22.0,
       "unit": "个",
       "desc": "切开填杏仁奶油，表面铺杏仁片撒糖粉，甜度比原味高一层。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "temp",
           "label": "温度",
           "type": "single",
-          "default": "加热",
           "options": [
             {
               "label": "加热",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "常温",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "加热",
+          "max": null
         }
       ],
       "sweet_level": 3,
@@ -1239,32 +1487,40 @@
         "坚果"
       ],
       "ingredients": "小麦粉、黄油、杏仁粉、杏仁片、牛奶、鸡蛋、细砂糖",
-      "name_en": "Almond Croissant"
+      "base_kcal": 330.0,
+      "active": true,
+      "stock": 15
     },
     {
       "id": "b03",
       "cat": "bake",
       "name": "巧克力可颂",
-      "price": 20,
+      "name_en": "Chocolate Croissant",
+      "price": 20.0,
       "unit": "个",
       "desc": "里面卷两条黑巧克力棒，趁热掰开会流心。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "temp",
           "label": "温度",
           "type": "single",
-          "default": "加热",
           "options": [
             {
               "label": "加热",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "常温",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "加热",
+          "max": null
         }
       ],
       "sweet_level": 2,
@@ -1275,15 +1531,20 @@
         "大豆"
       ],
       "ingredients": "小麦粉、黄油、黑巧克力、牛奶、鸡蛋、酵母",
-      "name_en": "Chocolate Croissant"
+      "base_kcal": 320.0,
+      "active": true,
+      "stock": 15
     },
     {
       "id": "b04",
       "cat": "bake",
       "name": "肉桂卷",
-      "price": 20,
+      "name_en": "Cinnamon Roll",
+      "price": 20.0,
       "unit": "个",
       "desc": "面团卷肉桂糖烤香，出炉淋一层奶油奶酪糖霜。",
+      "image": null,
+      "images": [],
       "tags": [
         "现烤"
       ],
@@ -1292,17 +1553,20 @@
           "key": "temp",
           "label": "温度",
           "type": "single",
-          "default": "加热",
           "options": [
             {
               "label": "加热",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "常温",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "加热",
+          "max": null
         }
       ],
       "sweet_level": 3,
@@ -1312,32 +1576,40 @@
         "肉桂"
       ],
       "ingredients": "小麦粉、黄油、肉桂粉、奶油奶酪、糖粉、牛奶",
-      "name_en": "Cinnamon Roll"
+      "base_kcal": 310.0,
+      "active": true,
+      "stock": 15
     },
     {
       "id": "p01",
       "cat": "pudding",
       "name": "焦糖布丁",
-      "price": 18,
+      "name_en": "Crème Caramel",
+      "price": 18.0,
       "unit": "份",
       "desc": "香草蛋奶烤到刚好凝固，底下是流动的焦糖，勺子要挖到底。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "addon",
           "label": "加料",
           "type": "multi",
-          "max": 2,
           "options": [
             {
               "label": "奶油",
-              "delta": 3
+              "delta": 3.0,
+              "kcal_delta": 90.0
             },
             {
               "label": "焦糖酱",
-              "delta": 2
+              "delta": 2.0,
+              "kcal_delta": 70.0
             }
-          ]
+          ],
+          "default": null,
+          "max": 2
         }
       ],
       "sweet_level": 3,
@@ -1346,32 +1618,40 @@
         "蛋"
       ],
       "ingredients": "牛奶、鸡蛋、细砂糖、香草荚、焦糖",
-      "name_en": "Crème Caramel"
+      "base_kcal": 190.0,
+      "active": true,
+      "stock": 12
     },
     {
       "id": "p02",
       "cat": "pudding",
       "name": "抹茶布丁",
-      "price": 20,
+      "name_en": "Matcha Panna Cotta",
+      "price": 20.0,
       "unit": "份",
       "desc": "抹茶粉调进蛋奶液，苦味压住甜，回口清爽。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "addon",
           "label": "加料",
           "type": "multi",
-          "max": 2,
           "options": [
             {
               "label": "红豆",
-              "delta": 3
+              "delta": 3.0,
+              "kcal_delta": 60.0
             },
             {
               "label": "奶油",
-              "delta": 3
+              "delta": 3.0,
+              "kcal_delta": 90.0
             }
-          ]
+          ],
+          "default": null,
+          "max": 2
         }
       ],
       "sweet_level": 1,
@@ -1380,15 +1660,20 @@
         "蛋"
       ],
       "ingredients": "牛奶、鸡蛋、抹茶粉、细砂糖",
-      "name_en": "Matcha Panna Cotta"
+      "base_kcal": 180.0,
+      "active": true,
+      "stock": 12
     },
     {
       "id": "p03",
       "cat": "pudding",
       "name": "奶油泡芙",
-      "price": 16,
+      "name_en": "Choux Cream Puff",
+      "price": 16.0,
       "unit": "个",
       "desc": "酥皮壳烤得干脆，现挤香草卡仕达，放久了壳会软。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [],
       "sweet_level": 2,
@@ -1398,15 +1683,20 @@
         "蛋"
       ],
       "ingredients": "小麦粉、黄油、鸡蛋、牛奶、香草荚、玉米淀粉",
-      "name_en": "Choux Cream Puff"
+      "base_kcal": 210.0,
+      "active": true,
+      "stock": 12
     },
     {
       "id": "p04",
       "cat": "pudding",
       "name": "巧克力闪电泡芙",
-      "price": 22,
+      "name_en": "Chocolate Éclair",
+      "price": 22.0,
       "unit": "个",
       "desc": "长条泡芙灌黑巧甘纳许，表面淋一层镜面巧克力。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [],
       "sweet_level": 2,
@@ -1417,48 +1707,59 @@
         "大豆"
       ],
       "ingredients": "小麦粉、黄油、鸡蛋、黑巧克力、淡奶油、牛奶",
-      "name_en": "Chocolate Éclair"
+      "base_kcal": 250.0,
+      "active": true,
+      "stock": 12
     },
     {
       "id": "s01",
       "cat": "savory",
       "name": "火腿芝士三明治",
-      "price": 26,
+      "name_en": "Ham & Cheese Sandwich",
+      "price": 26.0,
       "unit": "份",
       "desc": "全麦吐司夹火腿与切达芝士，烤到芝士化开，趁热吃。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "temp",
           "label": "温度",
           "type": "single",
-          "default": "加热",
           "options": [
             {
               "label": "加热",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "常温",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "加热",
+          "max": null
         },
         {
           "key": "cut",
           "label": "切法",
           "type": "single",
-          "default": "对半切",
           "options": [
             {
               "label": "对半切",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "不切",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "对半切",
+          "max": null
         }
       ],
       "sweet_level": 1,
@@ -1468,32 +1769,40 @@
         "大豆"
       ],
       "ingredients": "全麦吐司、火腿、切达芝士、黄油、生菜、黄芥末酱",
-      "name_en": "Ham & Cheese Sandwich"
+      "base_kcal": 350.0,
+      "active": true,
+      "stock": 10
     },
     {
       "id": "s02",
       "cat": "savory",
       "name": "鸡蛋沙拉三明治",
-      "price": 22,
+      "name_en": "Egg Salad Sandwich",
+      "price": 22.0,
       "unit": "份",
       "desc": "水煮蛋压碎拌蛋黄酱，撒黑胡椒，夹在烘过的白吐司里。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "cut",
           "label": "切法",
           "type": "single",
-          "default": "对半切",
           "options": [
             {
               "label": "对半切",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "不切",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "对半切",
+          "max": null
         }
       ],
       "sweet_level": 1,
@@ -1503,32 +1812,40 @@
         "大豆"
       ],
       "ingredients": "白吐司、鸡蛋、蛋黄酱、黑胡椒、生菜",
-      "name_en": "Egg Salad Sandwich"
+      "base_kcal": 320.0,
+      "active": true,
+      "stock": 10
     },
     {
       "id": "s03",
       "cat": "savory",
       "name": "烟熏三文鱼三明治",
-      "price": 32,
+      "name_en": "Smoked Salmon Sandwich",
+      "price": 32.0,
       "unit": "份",
       "desc": "烟熏三文鱼配奶油奶酪与莳萝，黑麦面包打底，咸香不腻。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "cut",
           "label": "切法",
           "type": "single",
-          "default": "对半切",
           "options": [
             {
               "label": "对半切",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "不切",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "对半切",
+          "max": null
         }
       ],
       "sweet_level": 1,
@@ -1538,32 +1855,40 @@
         "鱼"
       ],
       "ingredients": "黑麦面包、烟熏三文鱼、奶油奶酪、莳萝、柠檬、洋葱",
-      "name_en": "Smoked Salmon Sandwich"
+      "base_kcal": 340.0,
+      "active": true,
+      "stock": 10
     },
     {
       "id": "s04",
       "cat": "savory",
       "name": "洛林咸派",
-      "price": 24,
+      "name_en": "Quiche Lorraine",
+      "price": 24.0,
       "unit": "个",
       "desc": "酥皮底铺培根与格鲁耶尔芝士，倒蛋奶液烤到表面金黄。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "temp",
           "label": "温度",
           "type": "single",
-          "default": "加热",
           "options": [
             {
               "label": "加热",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "常温",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "加热",
+          "max": null
         }
       ],
       "sweet_level": 1,
@@ -1573,56 +1898,69 @@
         "蛋"
       ],
       "ingredients": "酥皮、培根、鸡蛋、淡奶油、格鲁耶尔芝士、洋葱",
-      "name_en": "Quiche Lorraine"
+      "base_kcal": 390.0,
+      "active": true,
+      "stock": 10
     },
     {
       "id": "e01",
       "cat": "tea",
       "name": "蜜桃乌龙",
-      "price": 22,
+      "name_en": "Peach Oolong Tea",
+      "price": 22.0,
       "unit": "杯",
       "desc": "乌龙茶底加蜜桃果肉，茶味在前，果香在后。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "temp",
           "label": "温度",
           "type": "single",
-          "default": "冰",
           "options": [
             {
               "label": "冰",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "去冰",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "热",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "冰",
+          "max": null
         },
         {
           "key": "sweet",
           "label": "糖度",
           "type": "single",
-          "default": "半糖",
           "options": [
             {
               "label": "无糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -90.0
             },
             {
               "label": "半糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -35.0
             },
             {
               "label": "全糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "半糖",
+          "max": null
         }
       ],
       "sweet_level": 2,
@@ -1630,154 +1968,190 @@
         "咖啡因"
       ],
       "ingredients": "乌龙茶、蜜桃果肉、蜜桃糖浆、冰块",
-      "name_en": "Peach Oolong Tea"
+      "base_kcal": 110.0,
+      "active": true,
+      "stock": 24
     },
     {
       "id": "e02",
       "cat": "tea",
       "name": "柚子气泡茶",
-      "price": 24,
+      "name_en": "Yuzu Sparkling Tea",
+      "price": 24.0,
       "unit": "杯",
       "desc": "柚子酱兑气泡水，加一片青柠，酸得提神。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "temp",
           "label": "温度",
           "type": "single",
-          "default": "冰",
           "options": [
             {
               "label": "冰",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "去冰",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "冰",
+          "max": null
         },
         {
           "key": "sweet",
           "label": "糖度",
           "type": "single",
-          "default": "半糖",
           "options": [
             {
               "label": "无糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -90.0
             },
             {
               "label": "半糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -35.0
             },
             {
               "label": "全糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "半糖",
+          "max": null
         }
       ],
       "sweet_level": 2,
       "allergens": [],
       "ingredients": "柚子酱、气泡水、青柠、蜂蜜",
-      "name_en": "Yuzu Sparkling Tea"
+      "base_kcal": 120.0,
+      "active": true,
+      "stock": 24
     },
     {
       "id": "e03",
       "cat": "tea",
       "name": "百香果气泡",
-      "price": 22,
+      "name_en": "Passion Fruit Fizz",
+      "price": 22.0,
       "unit": "杯",
       "desc": "百香果肉直接挖进杯里，籽多，喝起来有颗粒感。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "temp",
           "label": "温度",
           "type": "single",
-          "default": "冰",
           "options": [
             {
               "label": "冰",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "去冰",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "冰",
+          "max": null
         },
         {
           "key": "sweet",
           "label": "糖度",
           "type": "single",
-          "default": "半糖",
           "options": [
             {
               "label": "无糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -90.0
             },
             {
               "label": "半糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -35.0
             },
             {
               "label": "全糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "半糖",
+          "max": null
         }
       ],
       "sweet_level": 2,
       "allergens": [],
       "ingredients": "百香果、气泡水、蜂蜜、冰块",
-      "name_en": "Passion Fruit Fizz"
+      "base_kcal": 100.0,
+      "active": true,
+      "stock": 24
     },
     {
       "id": "e04",
       "cat": "tea",
       "name": "柠檬蜂蜜茶",
-      "price": 20,
+      "name_en": "Honey Lemon Tea",
+      "price": 20.0,
       "unit": "杯",
       "desc": "红茶底加蜂蜜与手切柠檬片，温着喝最舒服。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [
         {
           "key": "temp",
           "label": "温度",
           "type": "single",
-          "default": "热",
           "options": [
             {
               "label": "热",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             },
             {
               "label": "冰",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "热",
+          "max": null
         },
         {
           "key": "sweet",
           "label": "糖度",
           "type": "single",
-          "default": "半糖",
           "options": [
             {
               "label": "无糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -90.0
             },
             {
               "label": "半糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -35.0
             },
             {
               "label": "全糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": 0.0
             }
-          ]
+          ],
+          "default": "半糖",
+          "max": null
         }
       ],
       "sweet_level": 2,
@@ -1785,15 +2159,20 @@
         "咖啡因"
       ],
       "ingredients": "红茶、蜂蜜、柠檬、水",
-      "name_en": "Honey Lemon Tea"
+      "base_kcal": 130.0,
+      "active": true,
+      "stock": 24
     },
     {
       "id": "g01",
       "cat": "cookie",
       "name": "黄油曲奇罐",
-      "price": 68,
+      "name_en": "Butter Cookie Tin",
+      "price": 68.0,
       "unit": "罐",
       "desc": "十二枚装铁罐，黄油味重，酥到拿起来会掉粉。送人合适。",
+      "image": null,
+      "images": [],
       "tags": [
         "伴手礼"
       ],
@@ -1805,15 +2184,20 @@
         "蛋"
       ],
       "ingredients": "小麦粉、黄油、糖粉、鸡蛋、香草荚",
-      "name_en": "Butter Cookie Tin"
+      "base_kcal": 120.0,
+      "active": true,
+      "stock": 18
     },
     {
       "id": "g02",
       "cat": "cookie",
       "name": "巧克力豆饼干",
-      "price": 12,
+      "name_en": "Chocolate Chip Cookie",
+      "price": 12.0,
       "unit": "片",
       "desc": "单片装，边缘烤脆中间软，巧克力豆给得足。",
+      "image": null,
+      "images": [],
       "tags": [],
       "specs": [],
       "sweet_level": 3,
@@ -1824,15 +2208,20 @@
         "大豆"
       ],
       "ingredients": "小麦粉、黄油、黑巧克力豆、红糖、鸡蛋",
-      "name_en": "Chocolate Chip Cookie"
+      "base_kcal": 110.0,
+      "active": true,
+      "stock": 18
     },
     {
       "id": "g03",
       "cat": "cookie",
       "name": "雪球饼干",
-      "price": 28,
+      "name_en": "Snowball Cookies",
+      "price": 28.0,
       "unit": "袋",
       "desc": "六枚装，裹满糖粉，咬开是杏仁粉的酥松口感。",
+      "image": null,
+      "images": [],
       "tags": [
         "伴手礼"
       ],
@@ -1844,15 +2233,20 @@
         "坚果"
       ],
       "ingredients": "小麦粉、杏仁粉、黄油、糖粉",
-      "name_en": "Snowball Cookies"
+      "base_kcal": 130.0,
+      "active": true,
+      "stock": 18
     },
     {
       "id": "g04",
       "cat": "cookie",
       "name": "抹茶夹心饼干",
-      "price": 32,
+      "name_en": "Matcha Sandwich Cookie",
+      "price": 32.0,
       "unit": "盒",
       "desc": "八枚装，两片抹茶饼干夹白巧，苦甜分明。",
+      "image": null,
+      "images": [],
       "tags": [
         "伴手礼"
       ],
@@ -1864,15 +2258,20 @@
         "大豆"
       ],
       "ingredients": "小麦粉、抹茶粉、白巧克力、黄油、淡奶油",
-      "name_en": "Matcha Sandwich Cookie"
+      "base_kcal": 150.0,
+      "active": true,
+      "stock": 18
     },
     {
       "id": "n01",
       "cat": "kids",
       "name": "小熊布丁",
-      "price": 16,
+      "name_en": "Little Bear Pudding",
+      "price": 16.0,
       "unit": "份",
       "desc": "牛奶布丁做成小熊形状，糖放得少，三岁以上可以吃。",
+      "image": null,
+      "images": [],
       "tags": [
         "儿童"
       ],
@@ -1882,15 +2281,20 @@
         "乳制品"
       ],
       "ingredients": "牛奶、吉利丁、细砂糖、可可粉",
-      "name_en": "Little Bear Pudding"
+      "base_kcal": 140.0,
+      "active": true,
+      "stock": 12
     },
     {
       "id": "n02",
       "cat": "kids",
       "name": "迷你草莓杯",
-      "price": 18,
+      "name_en": "Mini Strawberry Cup",
+      "price": 18.0,
       "unit": "杯",
       "desc": "小杯装，一层奶油一层草莓，份量刚好够小朋友吃完。",
+      "image": null,
+      "images": [],
       "tags": [
         "儿童"
       ],
@@ -1902,15 +2306,20 @@
         "麸质"
       ],
       "ingredients": "鲜奶油、草莓、海绵蛋糕、牛奶",
-      "name_en": "Mini Strawberry Cup"
+      "base_kcal": 150.0,
+      "active": true,
+      "stock": 12
     },
     {
       "id": "n03",
       "cat": "kids",
       "name": "牛奶小方",
-      "price": 14,
+      "name_en": "Milk Pudding Cubes",
+      "price": 14.0,
       "unit": "份",
       "desc": "牛奶冻切小块裹椰蓉，凉着吃，甜度低。",
+      "image": null,
+      "images": [],
       "tags": [
         "儿童"
       ],
@@ -1920,15 +2329,20 @@
         "乳制品"
       ],
       "ingredients": "牛奶、淡奶油、玉米淀粉、椰蓉、细砂糖",
-      "name_en": "Milk Pudding Cubes"
+      "base_kcal": 170.0,
+      "active": true,
+      "stock": 12
     },
     {
       "id": "n04",
       "cat": "kids",
       "name": "儿童热可可",
-      "price": 16,
+      "name_en": "Kids' Hot Cocoa",
+      "price": 16.0,
       "unit": "杯",
       "desc": "低咖啡因可可粉兑温牛奶，不加糖也顺口，温度做到不烫嘴。",
+      "image": null,
+      "images": [],
       "tags": [
         "儿童"
       ],
@@ -1937,17 +2351,20 @@
           "key": "sweet",
           "label": "糖度",
           "type": "single",
-          "default": "不加糖",
           "options": [
             {
               "label": "不加糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -90.0
             },
             {
               "label": "半糖",
-              "delta": 0
+              "delta": 0.0,
+              "kcal_delta": -35.0
             }
-          ]
+          ],
+          "default": "不加糖",
+          "max": null
         }
       ],
       "sweet_level": 1,
@@ -1955,14 +2372,16 @@
         "乳制品"
       ],
       "ingredients": "低咖啡因可可粉、全脂牛奶",
-      "name_en": "Kids' Hot Cocoa"
+      "base_kcal": 160.0,
+      "active": true,
+      "stock": 12
     }
   ],
-  "combo_discount": 0.9,
   "combos": [
     {
       "id": "cb1",
       "name": "单人下午茶",
+      "name_en": "Afternoon Tea for One",
       "desc": "一块提拉米苏配一杯拿铁，一个人坐一下午的标配。",
       "tags": [
         "下午茶"
@@ -1977,11 +2396,13 @@
           "qty": 1
         }
       ],
-      "name_en": "Afternoon Tea for One"
+      "image": null,
+      "active": true
     },
     {
       "id": "cb2",
       "name": "双人下午茶",
+      "name_en": "Afternoon Tea for Two",
       "desc": "两甜两饮，草莓千层和抹茶卷各来一块，两个人分着吃。",
       "tags": [
         "下午茶"
@@ -2004,11 +2425,13 @@
           "qty": 1
         }
       ],
-      "name_en": "Afternoon Tea for Two"
+      "image": null,
+      "active": true
     },
     {
       "id": "cb3",
       "name": "咸点早午餐",
+      "name_en": "Savory Brunch Set",
       "desc": "三明治配可颂再来杯美式，不想吃甜的就这么点。",
       "tags": [
         "早午餐"
@@ -2027,11 +2450,13 @@
           "qty": 1
         }
       ],
-      "name_en": "Savory Brunch Set"
+      "image": null,
+      "active": true
     },
     {
       "id": "cb4",
       "name": "四人分享",
+      "name_en": "Sharing Platter for Four",
       "desc": "六寸整模配两杯拿铁与四个蛋挞，四个人分刚好，需提前一天预订。",
       "tags": [
         "分享",
@@ -2051,11 +2476,13 @@
           "qty": 4
         }
       ],
-      "name_en": "Sharing Platter for Four"
+      "image": null,
+      "active": true
     },
     {
       "id": "cb5",
       "name": "儿童套餐",
+      "name_en": "Kids' Set",
       "desc": "小熊布丁、牛奶小方加一杯低咖啡因热可可，糖都放得少。",
       "tags": [
         "儿童"
@@ -2074,7 +2501,9 @@
           "qty": 1
         }
       ],
-      "name_en": "Kids' Set"
+      "image": null,
+      "active": true
     }
-  ]
+  ],
+  "combo_discount": 0.9
 }

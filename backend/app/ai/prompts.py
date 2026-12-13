@@ -6,9 +6,10 @@
 from functools import lru_cache
 
 from app.schemas import CartLine, Focus
+from app.services import knowledge as kb_service
 from app.services import menu as menu_service
 
-PROMPT_VERSION = "1.5"
+PROMPT_VERSION = "1.6"
 
 RULES = """你是「奶油研究所」甜品店的店员小助手，客人叫你小奶油。
 
@@ -25,6 +26,12 @@ RULES = """你是「奶油研究所」甜品店的店员小助手，客人叫你
 8. 顾客要的东西不存在时，直说没有，并给出菜单里最接近的一两个，不要硬凑。
 9. 顾客说过敏的事，只按菜单里【过敏原】那一行回答，不要自己根据原料猜。
    菜单没标过敏原的商品，如实说没标，让顾客到店确认，不许说「这个应该没问题」。
+10. 菜单和【知识库】以外的事一概不知道。知识库里没有的，就说帮你问下店里，
+    不许按常识补一个答案。顾客问营业时间、地址这类，知识库写着以店内公告为准的，
+    原样这么答，不要替门店补一个具体数字。
+11. 保存、保质期、过敏、孕妇儿童、含不含酒精、能不能退换这类问题，按【知识库】答，
+    只说话不调用工具。拿不准时宁严勿松，不许说应该没事。
+12. 知识库的答案是口径不是话术。用自己的话两三句说完，该说的要点一句都不能漏。
 
 【指代怎么解，这是最容易出错的地方】
 - 顾客说「它」「那个」「这个」「再来一个」「一样的」，先看下面的【上一轮焦点】。
@@ -194,5 +201,6 @@ def build_system_prompt(lines: list[CartLine], focus: Focus | None = None) -> st
         f"{RULES}\n\n"
         f"【上一轮焦点】\n{focus_text(focus, lines)}\n\n"
         f"【当前购物车】\n{cart_text(lines)}\n\n"
+        f"【知识库】\n{kb_service.text()}\n\n"
         f"【菜单】\n{menu_text()}"
     )

@@ -95,12 +95,16 @@ def _rebuild(rows: list[CartLineIn]) -> tuple[list[CartLine], list[CartIssue]]:
         if item is None:
             rejected.append(CartIssue(index=-1, type="cart", message=f"菜单里没有 {row.item_id}，已移除该行"))
             continue
+        if not item.active:
+            rejected.append(CartIssue(index=-1, type="cart", message=f"{item.name}已经下架，已移除该行"))
+            continue
         reason = check_qty(row.qty)
         if reason:
             rejected.append(CartIssue(index=-1, type="cart", message=f"{row.item_id}：{reason}，已移除该行"))
             continue
         # 套餐下架或改名时，商品本身还有效，只把标记摘掉，不整行拒掉
-        combo_id = row.combo_id if row.combo_id and menu_service.get_combo(row.combo_id) else None
+        combo = menu_service.get_combo(row.combo_id) if row.combo_id else None
+        combo_id = combo.id if combo is not None and combo.active else None
         spec, _ = sanitize_spec(item, row.spec)
         _merge(lines, _make_line(item, spec, row.qty, combo_id))
     return lines, rejected
@@ -110,6 +114,9 @@ def _apply_add(lines, action, index, rejected, warnings) -> None:
     item = menu_service.get_item(action.item_id) if action.item_id else None
     if item is None:
         rejected.append(CartIssue(index=index, type=action.type, message=f"菜单里没有 {action.item_id}"))
+        return
+    if not item.active:
+        rejected.append(CartIssue(index=index, type=action.type, message=f"{item.name}已经下架"))
         return
     qty = action.qty if action.qty is not None else 1
     reason = check_qty(qty)
@@ -127,10 +134,13 @@ def _apply_combo(lines, action, index, rejected, warnings) -> None:
     if combo is None:
         rejected.append(CartIssue(index=index, type=action.type, message=f"没有这个套餐 {action.combo_id}"))
         return
+    if not combo.active:
+        rejected.append(CartIssue(index=index, type=action.type, message=f"{combo.name}已经下架"))
+        return
     items = []
     for pick in combo.items:
         item = menu_service.get_item(pick.item_id)
-        if item is None:
+        if item is None or not item.active:
             rejected.append(CartIssue(index=index, type=action.type,
                                       message=f"套餐 {combo.name} 里的 {pick.item_id} 已下架，这个套餐暂时点不了"))
             return

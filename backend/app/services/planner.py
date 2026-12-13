@@ -91,19 +91,22 @@ _CACHE_LIMIT = 64
 
 
 def plan(request: PlanRequest, menu: Menu) -> PlanResult:
+    # 下架商品不参与配餐。缓存键带在架 id，否则只改上下架、条目数不变时会命中旧结果。
+    live = tuple(item.id for item in menu.items if item.active)
     key = (
         request.people,
         request.budget,
         request.sweetness,
         tuple(request.avoid_tags or ()),
         menu.version,
-        len(menu.items),
+        live,
     )
     hit = _CACHE.get(key)
     if hit is not None:
         return hit
 
-    result = _compute(request, menu)
+    available = menu.model_copy(update={"items": [item for item in menu.items if item.active]})
+    result = _compute(request, available)
     if len(_CACHE) >= _CACHE_LIMIT:
         _CACHE.clear()
     _CACHE[key] = result

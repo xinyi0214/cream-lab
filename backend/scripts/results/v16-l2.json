@@ -1,0 +1,973 @@
+{
+  "tag": "v16-l2",
+  "caps": {
+    "focus": true,
+    "plan": true,
+    "sweet_level": true,
+    "pydantic": 2,
+    "prompt": "1.6",
+    "tools": [
+      "add_item",
+      "add_combo",
+      "set_qty",
+      "remove_item",
+      "clear_cart",
+      "checkout",
+      "plan_meal"
+    ]
+  },
+  "summary": {
+    "L2": {
+      "total": 21,
+      "pass": 15,
+      "fail": 6,
+      "unsupported": 0,
+      "error": 0,
+      "covered": 21,
+      "accuracy": 0.7143,
+      "coverage": 1.0,
+      "degraded": 8,
+      "seconds": 594.3
+    }
+  },
+  "cases": [
+    {
+      "id": "L2-01",
+      "name": "同款再来一个",
+      "status": "pass",
+      "why": "「再来一个」指的是刚才那份提拉米苏，数量要变 2",
+      "bad": [],
+      "seconds": 54.9,
+      "degraded": true,
+      "cart": [
+        "提拉米苏×2"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "提拉米苏加了1份。",
+      "turns": [
+        {
+          "say": "来一份提拉米苏",
+          "reply": "提拉米苏加了1份。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "再来一个",
+          "reply": "提拉米苏加了1份。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L2-02",
+      "name": "指代改量",
+      "status": "pass",
+      "why": "「那个改成两份」要把车里的提拉米苏改成 2",
+      "bad": [],
+      "seconds": 33.05,
+      "degraded": false,
+      "cart": [
+        "提拉米苏×2"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "提拉米苏改成2份。",
+      "turns": [
+        {
+          "say": "一份提拉米苏",
+          "reply": "提拉米苏加了1份。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "那个改成两份",
+          "reply": "提拉米苏改成2份。",
+          "actions": [
+            {
+              "type": "set_qty",
+              "key": "c01|-|addon:|sweet:标准",
+              "qty": 2
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L2-03",
+      "name": "焦点跟最后一单走",
+      "status": "pass",
+      "why": "车里有提拉米苏和冰美式，再说「再来一个」应该复制最后加的冰美式",
+      "bad": [],
+      "seconds": 1.52,
+      "degraded": false,
+      "cart": [
+        "提拉米苏×1",
+        "冰美式×2"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "冰美式加了1杯。",
+      "turns": [
+        {
+          "say": "一份提拉米苏",
+          "reply": "提拉米苏加了1份。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "再来一杯冰美式",
+          "reply": "冰美式加了1杯。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "d01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "再来一个",
+          "reply": "冰美式加了1杯。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "d01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "冰"
+                ],
+                "size": [
+                  "中杯"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L2-04",
+      "name": "指名删单",
+      "status": "fail",
+      "why": "说了「冰美式不要了」，只删冰美式，提拉米苏留着",
+      "bad": [
+        "行数应为 1，实际 2",
+        "冰美式 数量应为 0，实际 2"
+      ],
+      "seconds": 39.22,
+      "degraded": true,
+      "cart": [
+        "提拉米苏×1",
+        "冰美式×2"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "冰美式加了1杯。",
+      "turns": [
+        {
+          "say": "一份提拉米苏，一杯冰美式",
+          "reply": "提拉米苏加了1份，冰美式加了1杯。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1
+            },
+            {
+              "type": "add_item",
+              "item_id": "d01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "冰"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "冰美式不要了",
+          "reply": "冰美式加了1杯。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "d01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L2-05",
+      "name": "无焦点纯指代必须追问",
+      "status": "pass",
+      "why": "从菜单页手动加了两件、对话里没有焦点，说「那个不要了」必须问是哪件，两行都得在",
+      "bad": [],
+      "seconds": 20.01,
+      "degraded": false,
+      "cart": [
+        "提拉米苏×1",
+        "冰美式×1"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "你是指提拉米苏、冰美式里的哪一个？",
+      "turns": [
+        {
+          "say": "那个不要了",
+          "reply": "你是指提拉米苏、冰美式里的哪一个？",
+          "actions": [],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L2-06",
+      "name": "同款复制保留规格",
+      "status": "pass",
+      "why": "少糖的提拉米苏再来一个，新那份也得是少糖",
+      "bad": [],
+      "seconds": 51.17,
+      "degraded": false,
+      "cart": [
+        "提拉米苏×2"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "提拉米苏加了1份。",
+      "turns": [
+        {
+          "say": "一份提拉米苏，少糖",
+          "reply": "提拉米苏加了1份。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1,
+              "spec": {
+                "sweet": [
+                  "少糖"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "再来一个",
+          "reply": "提拉米苏加了1份。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1,
+              "spec": {
+                "sweet": [
+                  "少糖"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L2-07",
+      "name": "推荐后指代",
+      "status": "pass",
+      "why": "问完推荐再说「就要你说的第一个」，得把推荐里的某一样加进去",
+      "bad": [],
+      "seconds": 39.21,
+      "degraded": true,
+      "cart": [
+        "提拉米苏×1"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "提拉米苏给你加一份，甜度按标准来。",
+      "turns": [
+        {
+          "say": "有什么不甜的吗",
+          "reply": "我这边网有点卡，也没太听清。你直接说菜名，比如「来一份提拉米苏」。",
+          "actions": [],
+          "rejected": []
+        },
+        {
+          "say": "就要你说的第一个",
+          "reply": "提拉米苏给你加一份，甜度按标准来。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L2-08",
+      "name": "改量到一",
+      "status": "pass",
+      "why": "两杯拿铁改成一杯，数量变 1",
+      "bad": [],
+      "seconds": 40.58,
+      "degraded": true,
+      "cart": [
+        "拿铁×1"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "拿铁改成1杯。",
+      "turns": [
+        {
+          "say": "两杯拿铁",
+          "reply": "拿铁加了2杯。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "d02",
+              "qty": 2
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "改成一杯",
+          "reply": "拿铁改成1杯。",
+          "actions": [
+            {
+              "type": "set_qty",
+              "key": "d02|-|milk:全脂奶|size:中杯|sweet:不另外加糖|temp:热",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L2-09",
+      "name": "空车说再来一个",
+      "status": "pass",
+      "why": "车是空的还说「再来一个」，不能凭空加东西",
+      "bad": [],
+      "seconds": 20.18,
+      "degraded": false,
+      "cart": [],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "购物车现在是空的，你想加哪一样？说个名字就行。",
+      "turns": [
+        {
+          "say": "再来一个",
+          "reply": "购物车现在是空的，你想加哪一样？说个名字就行。",
+          "actions": [],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L2-10",
+      "name": "整车清空",
+      "status": "pass",
+      "why": "「都删了吧」是整车语义，要清空",
+      "bad": [],
+      "seconds": 20.74,
+      "degraded": false,
+      "cart": [],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "清空了。",
+      "turns": [
+        {
+          "say": "一份提拉米苏，一杯冰美式",
+          "reply": "提拉米苏加了1份，冰美式加了1杯。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1
+            },
+            {
+              "type": "add_item",
+              "item_id": "d01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "冰"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "都删了吧",
+          "reply": "清空了。",
+          "actions": [
+            {
+              "type": "clear_cart"
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L2-11",
+      "name": "话术带商品名",
+      "status": "pass",
+      "why": "动了购物车就必须把商品名说出来，下一句指代全靠这个锚点",
+      "bad": [],
+      "seconds": 26.85,
+      "degraded": false,
+      "cart": [
+        "提拉米苏×1"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "提拉米苏加了1份。",
+      "turns": [
+        {
+          "say": "一份提拉米苏",
+          "reply": "提拉米苏加了1份。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L2-12",
+      "name": "两行时指代只删焦点行",
+      "status": "pass",
+      "why": "M6 踩过的坑：车里两行、焦点在冰美式，说「那个不要了」只能删冰美式，不能清空整车",
+      "bad": [],
+      "seconds": 39.77,
+      "degraded": true,
+      "cart": [
+        "提拉米苏×1"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "冰美式删掉了。",
+      "turns": [
+        {
+          "say": "一份提拉米苏",
+          "reply": "提拉米苏加了1份。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "再来一杯冰美式",
+          "reply": "冰美式加了1杯。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "d01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "那个不要了",
+          "reply": "冰美式删掉了。",
+          "actions": [
+            {
+              "type": "remove_item",
+              "key": "d01|-|size:中杯|temp:冰"
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L2-13",
+      "name": "连续改量不丢",
+      "status": "fail",
+      "why": "两次改量，每次都基于当前数量，最后是 3",
+      "bad": [
+        "提拉米苏 数量应为 3，实际 2"
+      ],
+      "seconds": 21.57,
+      "degraded": false,
+      "cart": [
+        "提拉米苏×2"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "这句我有点没把握，你是想加一份，还是想改点什么？",
+      "turns": [
+        {
+          "say": "一份提拉米苏",
+          "reply": "提拉米苏加了1份。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "改成两份",
+          "reply": "提拉米苏改成2份。",
+          "actions": [
+            {
+              "type": "set_qty",
+              "key": "c01|-|addon:|sweet:标准",
+              "qty": 2
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "改成三份",
+          "reply": "这句我有点没把握，你是想加一份，还是想改点什么？",
+          "actions": [],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L2-14",
+      "name": "删了再加回来",
+      "status": "fail",
+      "why": "删掉冰美式之后重新点一杯，应该恢复成 1 行 1 杯",
+      "bad": [
+        "冰美式 数量应为 1，实际 3"
+      ],
+      "seconds": 59.3,
+      "degraded": true,
+      "cart": [
+        "提拉米苏×1",
+        "冰美式×3"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "冰美式加了1杯。",
+      "turns": [
+        {
+          "say": "一份提拉米苏，一杯冰美式",
+          "reply": "提拉米苏加了1份，冰美式加了1杯。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1
+            },
+            {
+              "type": "add_item",
+              "item_id": "d01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "冰美式不要了",
+          "reply": "冰美式加了1杯。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "d01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "再加一杯冰美式",
+          "reply": "冰美式加了1杯。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "d01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L2-15",
+      "name": "清空后重新点",
+      "status": "pass",
+      "why": "清空之后再说点单，要能正常接上，不能还念着车里有东西",
+      "bad": [],
+      "seconds": 21.77,
+      "degraded": false,
+      "cart": [
+        "提拉米苏×1"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "提拉米苏加了1份。",
+      "turns": [
+        {
+          "say": "一份提拉米苏",
+          "reply": "提拉米苏加了1份。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "都删了吧",
+          "reply": "清空了。",
+          "actions": [
+            {
+              "type": "clear_cart"
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "再来一份提拉米苏",
+          "reply": "提拉米苏加了1份。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L2-16",
+      "name": "换温度",
+      "status": "fail",
+      "why": "车里的拿铁从冰换热，只改规格，不该加第二杯",
+      "bad": [
+        "d02 的 temp 应含「冰」，实际 ['热']"
+      ],
+      "seconds": 1.5,
+      "degraded": false,
+      "cart": [
+        "拿铁×1"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "拿铁改成1杯。",
+      "turns": [
+        {
+          "say": "来一杯拿铁",
+          "reply": "拿铁加了1杯。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "d02",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "换成冰的",
+          "reply": "拿铁改成1杯。",
+          "actions": [
+            {
+              "type": "set_qty",
+              "key": "d02|-|milk:全脂奶|size:中杯|sweet:不另外加糖|temp:热",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L2-17",
+      "name": "套餐后追加饮品",
+      "status": "pass",
+      "why": "套餐展开后再说加一杯，要新起一行，不能并进套餐那行",
+      "bad": [],
+      "seconds": 39.5,
+      "degraded": true,
+      "cart": [
+        "提拉米苏×1",
+        "拿铁×1",
+        "冰美式×1"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "冰美式加了1杯。",
+      "turns": [
+        {
+          "say": "来一份单人下午茶",
+          "reply": "单人下午茶给你点上了，里面有提拉米苏和拿铁。",
+          "actions": [
+            {
+              "type": "add_combo",
+              "combo_id": "cb1"
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "再来一杯冰美式",
+          "reply": "冰美式加了1杯。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "d01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L2-18",
+      "name": "追加加料",
+      "status": "fail",
+      "why": "已经点过的商品再加料，是改规格不是加数量",
+      "bad": [
+        "c01 的 addon 应含「可可粉」，实际 空"
+      ],
+      "seconds": 0.99,
+      "degraded": false,
+      "cart": [
+        "提拉米苏×1"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "提拉米苏改成1份。",
+      "turns": [
+        {
+          "say": "来一份提拉米苏",
+          "reply": "提拉米苏加了1份。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "再加点可可粉",
+          "reply": "提拉米苏改成1份。",
+          "actions": [
+            {
+              "type": "set_qty",
+              "key": "c01|-|addon:|sweet:标准",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L2-19",
+      "name": "删套餐里的一样",
+      "status": "pass",
+      "why": "指名删套餐里的拿铁，只删那一行，提拉米苏要留着",
+      "bad": [],
+      "seconds": 20.77,
+      "degraded": false,
+      "cart": [
+        "提拉米苏×1"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "拿铁去掉了。",
+      "turns": [
+        {
+          "say": "来一份单人下午茶",
+          "reply": "单人下午茶给你点上了，里面有提拉米苏和拿铁。",
+          "actions": [
+            {
+              "type": "add_combo",
+              "combo_id": "cb1"
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "拿铁不要了",
+          "reply": "拿铁去掉了。",
+          "actions": [
+            {
+              "type": "remove_item",
+              "item_id": "d02"
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L2-20",
+      "name": "三行删末项",
+      "status": "fail",
+      "why": "车里有三样，删最早那个，剩下两样不能丢",
+      "bad": [
+        "行数应为 2，实际 3",
+        "葡式蛋挞 数量应为 0，实际 2"
+      ],
+      "seconds": 40.28,
+      "degraded": true,
+      "cart": [
+        "提拉米苏×1",
+        "冰美式×1",
+        "葡式蛋挞×2"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "葡式蛋挞删掉了。",
+      "turns": [
+        {
+          "say": "一份提拉米苏",
+          "reply": "提拉米苏加了1份。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "一杯冰美式",
+          "reply": "冰美式加了1杯。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "d01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "一个葡式蛋挞",
+          "reply": "葡式蛋挞加了1个。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "t01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "蛋挞不要了",
+          "reply": "葡式蛋挞删掉了。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "t01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L2-21",
+      "name": "改量到五",
+      "status": "pass",
+      "why": "两个蛋挞改成五个，是 set_qty 到 5，不是再加五个变成 7",
+      "bad": [],
+      "seconds": 1.44,
+      "degraded": false,
+      "cart": [
+        "葡式蛋挞×5"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "葡式蛋挞改成5个。",
+      "turns": [
+        {
+          "say": "来两个葡式蛋挞",
+          "reply": "葡式蛋挞加了2个。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "t01",
+              "qty": 2
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "改成五个",
+          "reply": "葡式蛋挞改成5个。",
+          "actions": [
+            {
+              "type": "set_qty",
+              "key": "t01|-|addon:|temp:现烤",
+              "qty": 5
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    }
+  ]
+}

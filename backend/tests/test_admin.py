@@ -113,19 +113,80 @@ def test_unknown_item_is_rejected(sandbox) -> None:
     assert body["code"] == CODE_ITEM_NOT_FOUND
 
 
-def test_combo_id_is_rejected(sandbox) -> None:
-    """套餐没有自己的图，换套餐里的单品就行。"""
+def test_combo_can_have_own_image(sandbox) -> None:
+    """套餐有自己的主图，换它不会连带换掉成员商品图。"""
     body = _post(item_id="cb1").json()
-    assert body["code"] == CODE_PARAM
+    assert body["code"] == CODE_OK
+    assert body["data"]["image"].startswith("/uploads/")
+
+    combo = menu_service.get_combo("cb1")
+    assert combo is not None
+    assert combo.image == body["data"]["image"]
+    assert menu_service.get_item("c01").image is None
 
 
-def test_old_file_is_removed_on_replace(sandbox) -> None:
+def test_combo_image_can_be_reset(sandbox) -> None:
+    """套餐传错图也能退回占位图。"""
+    _post(item_id="cb1")
+    assert menu_service.get_combo("cb1").image is not None
+
+    body = client.delete("/api/admin/image/cb1", headers={"X-Admin-Token": TOKEN}).json()
+    assert body["code"] == CODE_OK
+    assert menu_service.get_combo("cb1").image is None
+
+
+def test_upload_appends_instead_of_replacing(sandbox) -> None:
+    """多图之后上传是追加，第二张不会顶掉第一张。"""
     first = _post().json()["data"]["image"].rsplit("/", 1)[-1]
     second = _post().json()["data"]["image"].rsplit("/", 1)[-1]
 
     assert first != second
-    assert not (sandbox / "uploads" / first).exists()
+    assert (sandbox / "uploads" / first).exists()
     assert (sandbox / "uploads" / second).exists()
+    assert len(gallery.images_of("c01")) == 2
+
+
+def test_image_limit_is_five(sandbox) -> None:
+    """第六张被拦下，而且不留下孤儿文件。"""
+    for _ in range(5):
+        assert _post().json()["code"] == CODE_OK
+
+    body = _post().json()
+    assert body["code"] == CODE_UPLOAD_INVALID
+    assert len(gallery.images_of("c01")) == 5
+    # 上传目录里只该有这五张，超限那张已经清掉
+    assert len(list((sandbox / "uploads").glob("c01-*.webp"))) == 5
+
+
+def test_remove_single_image_keeps_the_rest(sandbox) -> None:
+    """删单张只删那一张，其余留着，主图跟着退到剩下的第一张。"""
+    first = _post().json()["data"]["image"]
+    second = _post().json()["data"]["image"]
+
+    body = client.request(
+        "DELETE",
+        "/api/admin/image/c01/one",
+        headers={"X-Admin-Token": TOKEN},
+        json={"url": first},
+    ).json()
+    assert body["code"] == CODE_OK
+    assert body["data"]["images"] == [second]
+    assert menu_service.get_item("c01").image == second
+
+
+def test_set_primary_moves_image_first(sandbox) -> None:
+    """设主图把那张挪到第一位，列表卡片跟着换。"""
+    first = _post().json()["data"]["image"]
+    second = _post().json()["data"]["image"]
+
+    body = client.put(
+        "/api/admin/image/c01/primary",
+        headers={"X-Admin-Token": TOKEN},
+        json={"url": second},
+    ).json()
+    assert body["code"] == CODE_OK
+    assert body["data"]["images"] == [second, first]
+    assert menu_service.get_item("c01").image == second
 
 
 def test_reset_returns_to_line_art(sandbox) -> None:

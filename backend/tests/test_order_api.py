@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.services import orders
+from app.services import orders, stock
 
 client = TestClient(app)
 
@@ -78,5 +78,7 @@ def test_order_is_persisted() -> None:
 
 
 def test_eta_grows_with_count() -> None:
+    # 这条只测出餐时长，库存种子 12 不够 20 份，先单独调高，不让库存挡住本用例
+    stock.set_qty("t01", "", 50)
     many = place({"cart": [{"item_id": "t01", "qty": 20, "spec": {}}], "dining": "自取"}).json()
     assert many["data"]["eta_minutes"] == 40

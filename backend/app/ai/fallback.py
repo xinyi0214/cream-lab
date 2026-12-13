@@ -8,12 +8,20 @@
 import re
 
 from app.schemas import CartLine, Focus
+from app.services import knowledge
 from app.services import menu as menu_service
 
 CN_NUM = {
     "零": 0, "一": 1, "两": 2, "二": 2, "三": 3, "四": 4,
     "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10,
 }
+
+# 问知识的样子：带疑问词就是来问事的，不是来点单的
+QUESTION_HINTS = ("吗", "？", "?", "怎么", "多少", "几点", "几时", "能不能", "可不可以",
+                  "是不是", "有没有", "多久", "放多久")
+# 但句子里有这些就是要点单了，哪怕带着问号
+ORDER_HINTS = ("来一份", "来一个", "来一杯", "来两", "来三", "给我", "帮我加",
+               "加一份", "加一杯", "点一份", "点一杯", "要一份", "要一杯", "打包一份")
 
 # 口语别名，长的排前面，避免「抹茶」抢在「抹茶拿铁」前面命中
 ALIASES: dict[str, str] = {
@@ -61,6 +69,12 @@ CHECKOUT_WORDS = ("结账", "买单", "结算", "下单", "付钱")
 CLEAR_STRICT = ("都删", "全删", "都去掉", "都不要", "全都不要", "全部取消", "清空", "重新来", "其他都")
 CLEAR_BARE = ("不要了", "都删了", "全都不要了", "算了", "重来")
 REMOVE_WORDS = ("删掉", "去掉", "删除", "退掉", "别要")
+
+# 「X不要了」是最常见的删单说法，但它不在 REMOVE_WORDS 里：
+# 「不要」后面跟规格词时是改规格，不是删单，得看后半句才能定。
+REMOVE_TAIL = ("不要", "别要", "不用", "撤掉")
+SPEC_AFTER_NEG = ("糖", "冰", "热", "奶", "奶油", "甜", "可可粉", "坚果", "焦糖",
+                  "肉桂", "红豆", "草莓", "棉花糖", "巧克力", "果酱", "黄油", "蛋白霜")
 NUM = r"(?:\d+|[一二两三四五六七八九十])"
 UNIT = r"(?:个|份|杯|球|块|只|盒|支|杯装)?"
 
@@ -126,6 +140,37 @@ def _match_items(text: str) -> list[tuple[str, int, int, int]]:
         found.append((item.id, qty, pos, pos + len(alias)))
         rest = rest[:pos] + "□" * len(alias) + rest[pos + len(alias) :]
     return found
+
+
+def _tokens_of(item) -> list[str]:
+    """这个商品在口语里可能被怎么叫：全名加所有指向它的别名。"""
+    return [item.name] + [alias for alias, item_id in ALIASES.items() if item_id == item.id]
+
+
+def _hit_token(text: str, item) -> str | None:
+    """句子里最长的那次叫法。顾客说「蛋挞」，全名「葡式蛋挞」是匹配不上的。
+
+    早先这里只用全名匹配，结果「蛋挞不要了」认不出来，被后面的加购分支
+    当成新点了一份，话术说删掉了、购物车里反倒多一个。
+    """
+    hits = [token for token in _tokens_of(item) if token in text]
+    return max(hits, key=len) if hits else None
+
+
+def _is_remove(text: str, token: str) -> bool:
+    """这句是在删这一样吗。看商品名后面紧跟的那几个字。
+
+    「蛋挞不要了」算删；「拿铁不要糖」不算，那是改规格，
+    认错了就把顾客想喝的饮品整行删掉，比不加更糟。
+    """
+    if any(word in text for word in REMOVE_WORDS):
+        return True
+    after = text[text.find(token) + len(token) :].lstrip()
+    for head in REMOVE_TAIL:
+        if after.startswith(head):
+            rest = after[len(head) :]
+            return not any(rest.startswith(word) for word in SPEC_AFTER_NEG)
+    return False
 
 
 def _spec_for(item, text: str) -> dict[str, list[str]]:
@@ -214,6 +259,15 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
 
     actions: list[dict] = []
 
+    # 先认「来问事」的句子，再认点单。顺序反了会出事：
+    # 「提拉米苏放到明天还能吃吗」里有商品名，按点单走就会真给顾客加一份。
+    # 带了「来一份」「给我」这类下单词的不算问句，照常走后面的流程。
+    if not any(word in text for word in ORDER_HINTS):
+        if any(word in text for word in QUESTION_HINTS):
+            asked = knowledge.match(text)
+            if asked is not None:
+                return [], asked["a"]
+
     # 指代要排在清空判定前面：「那个不要了」整句含「不要了」，先让指代认领掉
     matched = _match_items(text)
     if not matched:
@@ -235,13 +289,15 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
         cleaned = cleaned[:start] + "□" * (end - start) + cleaned[end:]
 
     # 删单与改量，指到购物车里已有的行
-    by_name = {menu_service.get_item(line.item_id).name: line for line in lines if menu_service.get_item(line.item_id)}
     for line in lines:
         item = menu_service.get_item(line.item_id)
-        if item is None or item.name not in text:
+        if item is None:
             continue
-        tail = text[text.find(item.name) + len(item.name) :][:8]
-        if any(word in text for word in REMOVE_WORDS):
+        token = _hit_token(text, item)
+        if token is None:
+            continue
+        tail = text[text.find(token) + len(token) :][:8]
+        if _is_remove(text, token):
             actions.append({"type": "remove_item", "key": line.key})
             matched = [row for row in matched if row[0] != item.id]
             continue
@@ -270,6 +326,11 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
         actions.append({"type": "checkout"})
 
     if not actions:
+        # 知识库里有固定口径的，直接答，别让顾客在断网时连营业时间都问不到。
+        # 只有在没匹配到任何商品、也没产生动作时才走这里，不会抢点单的话。
+        hit = knowledge.match(text)
+        if hit is not None:
+            return [], hit["a"]
         # 过敏的问题不给答案只给指引。规则引擎靠正则挑不出安全的菜，
         # 编一个错的比不答严重得多，这类问题宁可直接说办不了。
         if "过敏" in text or "不耐" in text:

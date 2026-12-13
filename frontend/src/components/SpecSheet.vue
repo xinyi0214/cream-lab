@@ -4,6 +4,7 @@ import FoodArt from './FoodArt.vue'
 import { cloneSpec, defaultSpec } from '../utils/spec'
 import { formatMoney } from '../utils/money'
 import { executeCart } from '../api/client'
+import { isSoldOut, kcalFor, stockFor } from '../utils/nutrition'
 
 const props = defineProps({
   item: { type: Object, default: null },
@@ -61,6 +62,15 @@ const unitText = computed(() => (preview.value ? formatMoney(preview.value.unit)
 const totalText = computed(() => (preview.value ? formatMoney(preview.value.total) : '—'))
 const groups = computed(() => props.item?.specs || [])
 
+/** 随当前选中规格实时算的热量和库存。 */
+const kcalText = computed(() => {
+  if (!props.item) return ''
+  const value = kcalFor(props.item, spec.value)
+  return value ? `约 ${value} kcal` : ''
+})
+const remaining = computed(() => (props.item ? stockFor(props.item, spec.value) : 0))
+const soldOut = computed(() => isSoldOut(props.item, spec.value))
+
 function isPicked(group, option) {
   return (spec.value[group.key] || []).includes(option.label)
 }
@@ -86,7 +96,7 @@ function multiHint(group) {
 }
 
 function submit() {
-  if (!props.item || qty.value < 1) return
+  if (!props.item || qty.value < 1 || soldOut.value) return
   emit('confirm', { item: props.item, spec: cloneSpec(spec.value), qty: qty.value })
 }
 </script>
@@ -117,6 +127,13 @@ function submit() {
         </div>
       </section>
 
+      <div class="nutrition">
+        <span v-if="kcalText" class="kcal">{{ kcalText }}</span>
+        <span class="stock" :class="{ none: soldOut }">
+          {{ soldOut ? '当前规格已售罄' : `剩 ${remaining} 份` }}
+        </span>
+      </div>
+
       <div v-for="group in groups" :key="group.key" class="group">
         <div class="group-head">
           <span class="label">{{ group.label }}</span>
@@ -142,9 +159,10 @@ function submit() {
           <span>{{ qty }}</span>
           <button type="button" aria-label="增加" @click="qty += 1">+</button>
         </div>
-        <button class="submit" type="button" @click="submit">
-          加入购物车 · {{ totalText }}
-          <em>单价 {{ unitText }}，由后端计算</em>
+        <button class="submit" type="button" :disabled="soldOut" @click="submit">
+          {{ soldOut ? '已售罄' : `加入购物车 · ${totalText}` }}
+          <em v-if="!soldOut">单价 {{ unitText }}，由后端计算</em>
+          <em v-else>换个规格试试</em>
         </button>
       </footer>
     </section>
@@ -253,6 +271,26 @@ function submit() {
   margin-top: 16px;
 }
 
+.nutrition {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 11.5px;
+}
+
+.nutrition .kcal {
+  color: var(--ink-2);
+}
+
+.nutrition .stock {
+  color: var(--ink-3);
+}
+
+.nutrition .stock.none {
+  color: var(--red);
+}
+
 .group-head {
   display: flex;
   align-items: baseline;
@@ -355,5 +393,10 @@ function submit() {
 
 .submit:hover {
   background: var(--red-ink);
+}
+
+.submit:disabled {
+  background: var(--line);
+  cursor: not-allowed;
 }
 </style>

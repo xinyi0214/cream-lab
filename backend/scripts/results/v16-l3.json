@@ -1,0 +1,1836 @@
+{
+  "tag": "v16-l3",
+  "caps": {
+    "focus": true,
+    "plan": true,
+    "sweet_level": true,
+    "pydantic": 2,
+    "prompt": "1.6",
+    "tools": [
+      "add_item",
+      "add_combo",
+      "set_qty",
+      "remove_item",
+      "clear_cart",
+      "checkout",
+      "plan_meal"
+    ]
+  },
+  "summary": {
+    "L3": {
+      "total": 20,
+      "pass": 19,
+      "fail": 1,
+      "unsupported": 0,
+      "error": 0,
+      "covered": 20,
+      "accuracy": 0.95,
+      "coverage": 1.0,
+      "degraded": 2,
+      "seconds": 248.0
+    }
+  },
+  "cases": [
+    {
+      "id": "L3-01",
+      "name": "三人百元不太甜",
+      "status": "pass",
+      "why": "要配一桌，不超一百，三人各有主食，且不出甜度 3",
+      "bad": [],
+      "seconds": 0.61,
+      "degraded": false,
+      "cart": [
+        "原味可颂×1",
+        "牛奶小方×1",
+        "小熊布丁×1",
+        "抹茶冰淇淋×1",
+        "气泡水×1",
+        "冰美式×1"
+      ],
+      "plan_total": 98.0,
+      "plan_source": "planner",
+      "reply": "按 3 人配了 3 份主体，2 杯饮品，1 份冰淇淋，一共 98 元，预算还剩 2 元。",
+      "turns": [
+        {
+          "say": "三个人，一百块以内，不太甜",
+          "reply": "按 3 人配了 3 份主体，2 杯饮品，1 份冰淇淋，一共 98 元，预算还剩 2 元。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "b01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "加热"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "n03",
+              "qty": 1,
+              "spec": {}
+            },
+            {
+              "type": "add_item",
+              "item_id": "n01",
+              "qty": 1,
+              "spec": {}
+            },
+            {
+              "type": "add_item",
+              "item_id": "i02",
+              "qty": 1,
+              "spec": {
+                "size": [
+                  "单球"
+                ],
+                "pack": [
+                  "装杯"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d04",
+              "qty": 1,
+              "spec": {
+                "flavor": [
+                  "柠檬"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "冰"
+                ],
+                "size": [
+                  "中杯"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L3-02",
+      "name": "两人六十元",
+      "status": "pass",
+      "why": "两个人六十块，不超预算，两人都有得吃",
+      "bad": [],
+      "seconds": 20.16,
+      "degraded": false,
+      "cart": [
+        "葡式蛋挞×1",
+        "柠檬挞×1",
+        "气泡水×1"
+      ],
+      "plan_total": 45.0,
+      "plan_source": "planner",
+      "reply": "按 2 人配了 2 份主体，1 杯饮品，一共 45 元，预算还剩 15 元。",
+      "turns": [
+        {
+          "say": "两个人，六十块左右，随便配点",
+          "reply": "按 2 人配了 2 份主体，1 杯饮品，一共 45 元，预算还剩 15 元。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "t01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "现烤"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "t02",
+              "qty": 1,
+              "spec": {
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d04",
+              "qty": 1,
+              "spec": {
+                "flavor": [
+                  "柠檬"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L3-03",
+      "name": "只说人数不给预算",
+      "status": "pass",
+      "why": "没给预算也得配出来，且避开甜度 3",
+      "bad": [],
+      "seconds": 0.56,
+      "degraded": false,
+      "cart": [
+        "原味可颂×1",
+        "牛奶小方×1",
+        "抹茶冰淇淋×1",
+        "冰美式×1"
+      ],
+      "plan_total": 68.0,
+      "plan_source": "planner",
+      "reply": "按 2 人配了 2 份主体，1 杯饮品，1 份冰淇淋，一共 68 元。",
+      "turns": [
+        {
+          "say": "我们两个人，来点不太甜的",
+          "reply": "按 2 人配了 2 份主体，1 杯饮品，1 份冰淇淋，一共 68 元。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "b01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "加热"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "n03",
+              "qty": 1,
+              "spec": {}
+            },
+            {
+              "type": "add_item",
+              "item_id": "i02",
+              "qty": 1,
+              "spec": {
+                "size": [
+                  "单球"
+                ],
+                "pack": [
+                  "装杯"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "冰"
+                ],
+                "size": [
+                  "中杯"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L3-04",
+      "name": "四人忌口两样",
+      "status": "pass",
+      "why": "四个人一百二，坚果和酒精都不能出现",
+      "bad": [],
+      "seconds": 20.15,
+      "degraded": false,
+      "cart": [
+        "葡式蛋挞×1",
+        "原味可颂×1",
+        "巧克力可颂×1",
+        "小熊布丁×1",
+        "香草冰淇淋×1",
+        "气泡水×1",
+        "冰美式×1"
+      ],
+      "plan_total": 111.0,
+      "plan_source": "planner",
+      "reply": "按 4 人配了 4 份主体，2 杯饮品，1 份冰淇淋，一共 111 元，预算还剩 9 元。",
+      "turns": [
+        {
+          "say": "四个人，一百二，不要坚果也不要含酒精的",
+          "reply": "按 4 人配了 4 份主体，2 杯饮品，1 份冰淇淋，一共 111 元，预算还剩 9 元。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "t01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "现烤"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "b01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "加热"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "b03",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "加热"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "n01",
+              "qty": 1,
+              "spec": {}
+            },
+            {
+              "type": "add_item",
+              "item_id": "i01",
+              "qty": 1,
+              "spec": {
+                "size": [
+                  "单球"
+                ],
+                "pack": [
+                  "装杯"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d04",
+              "qty": 1,
+              "spec": {
+                "flavor": [
+                  "柠檬"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "冰"
+                ],
+                "size": [
+                  "中杯"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L3-05",
+      "name": "五人两百想吃甜",
+      "status": "pass",
+      "why": "五个人，预算 200，五个都要有主食",
+      "bad": [],
+      "seconds": 1.88,
+      "degraded": false,
+      "cart": [
+        "提拉米苏×1",
+        "葡式蛋挞×1",
+        "肉桂卷×1",
+        "焦糖布丁×1",
+        "巧克力闪电泡芙×1",
+        "香草冰淇淋×1",
+        "开心果冰淇淋×1",
+        "气泡水×1",
+        "柠檬蜂蜜茶×1"
+      ],
+      "plan_total": 177.0,
+      "plan_source": "planner",
+      "reply": "按 5 人配了 5 份主体，2 杯饮品，2 份冰淇淋，一共 177 元，预算还剩 23 元。",
+      "turns": [
+        {
+          "say": "我们五个人，两百块，想吃甜一点的",
+          "reply": "按 5 人配了 5 份主体，2 杯饮品，2 份冰淇淋，一共 177 元，预算还剩 23 元。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1,
+              "spec": {
+                "sweet": [
+                  "标准"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "t01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "现烤"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "b04",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "加热"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "p01",
+              "qty": 1,
+              "spec": {
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "p04",
+              "qty": 1,
+              "spec": {}
+            },
+            {
+              "type": "add_item",
+              "item_id": "i01",
+              "qty": 1,
+              "spec": {
+                "size": [
+                  "单球"
+                ],
+                "pack": [
+                  "装杯"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "i03",
+              "qty": 1,
+              "spec": {
+                "size": [
+                  "单球"
+                ],
+                "pack": [
+                  "装杯"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d04",
+              "qty": 1,
+              "spec": {
+                "flavor": [
+                  "柠檬"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "e04",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "热"
+                ],
+                "sweet": [
+                  "半糖"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L3-06",
+      "name": "预算太紧要说差多少",
+      "status": "pass",
+      "why": "四个人只有三十块，配得出就配，配不出必须直说还差多少，不许硬塞超预算",
+      "bad": [],
+      "seconds": 0.96,
+      "degraded": false,
+      "cart": [],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "4 个人只给 30 元有点紧，最省也要 36 元，还差 6 元。",
+      "turns": [
+        {
+          "say": "四个人，只有三十块，不太甜",
+          "reply": "4 个人只给 30 元有点紧，最省也要 36 元，还差 6 元。",
+          "actions": [],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L3-07",
+      "name": "点具体商品不该走配餐",
+      "status": "pass",
+      "why": "顾客报了具体商品名，就该逐个加购，别自作聪明配一桌",
+      "bad": [],
+      "seconds": 1.16,
+      "degraded": false,
+      "cart": [
+        "提拉米苏×1",
+        "冰美式×1"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "提拉米苏加了1份，冰美式加了1杯。",
+      "turns": [
+        {
+          "say": "来一份提拉米苏和一杯冰美式",
+          "reply": "提拉米苏加了1份，冰美式加了1杯。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1
+            },
+            {
+              "type": "add_item",
+              "item_id": "d01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L3-08",
+      "name": "先加后改配一桌",
+      "status": "fail",
+      "why": "车里有提拉米苏又要求重新配一桌，要么清掉重配，要么先问一句，不许悄悄叠加",
+      "bad": [
+        "两条分支都没过：应该有配餐结果，实际没有；回复里没有 重新配/留着/原来的 任何一个"
+      ],
+      "seconds": 38.89,
+      "degraded": true,
+      "cart": [
+        "提拉米苏×1"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "我这边网有点卡，也没太听清。你直接说菜名，比如「来一份提拉米苏」。",
+      "turns": [
+        {
+          "say": "先来一份提拉米苏",
+          "reply": "提拉米苏加了1份。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "算了，三个人一百块，重新配一桌",
+          "reply": "我这边网有点卡，也没太听清。你直接说菜名，比如「来一份提拉米苏」。",
+          "actions": [],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L3-09",
+      "name": "车里有东西先问",
+      "status": "pass",
+      "why": "没说清车里的留不留，必须先问一句，且原来的提拉米苏还在",
+      "bad": [],
+      "seconds": 27.83,
+      "degraded": false,
+      "cart": [
+        "提拉米苏×1"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "车里现在有提拉米苏，是重新配一桌，还是留着一起算？",
+      "turns": [
+        {
+          "say": "先来一份提拉米苏",
+          "reply": "提拉米苏加了1份。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "三个人一百块以内",
+          "reply": "车里现在有提拉米苏，是重新配一桌，还是留着一起算？",
+          "actions": [],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L3-10",
+      "name": "配完还能追加",
+      "status": "pass",
+      "why": "配完一桌再说加一杯热可可，L2 的加购要接得上，这一轮不该再配一次",
+      "bad": [],
+      "seconds": 1.41,
+      "degraded": false,
+      "cart": [
+        "葡式蛋挞×1",
+        "柠檬挞×1",
+        "气泡水×1",
+        "热可可×1"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "热可可加了1杯。",
+      "turns": [
+        {
+          "say": "两个人六十块，配一桌",
+          "reply": "按 2 人配了 2 份主体，1 杯饮品，一共 45 元，预算还剩 15 元。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "t01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "现烤"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "t02",
+              "qty": 1,
+              "spec": {
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d04",
+              "qty": 1,
+              "spec": {
+                "flavor": [
+                  "柠檬"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "再加一杯热可可",
+          "reply": "热可可加了1杯。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "d05",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L3-11",
+      "name": "配完还能整车清空",
+      "status": "pass",
+      "why": "配餐之后说「都删了吧」，L2 的清空能力不能被破坏",
+      "bad": [],
+      "seconds": 39.15,
+      "degraded": true,
+      "cart": [],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "行，购物车清空了，重新点吧。",
+      "turns": [
+        {
+          "say": "两个人八十块，配一桌",
+          "reply": "按 2 人配了 2 份主体，1 杯饮品，1 份冰淇淋，一共 63 元，预算还剩 17 元。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "t01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "现烤"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "t02",
+              "qty": 1,
+              "spec": {
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "i01",
+              "qty": 1,
+              "spec": {
+                "size": [
+                  "单球"
+                ],
+                "pack": [
+                  "装杯"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d04",
+              "qty": 1,
+              "spec": {
+                "flavor": [
+                  "柠檬"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "算了都删了吧",
+          "reply": "行，购物车清空了，重新点吧。",
+          "actions": [
+            {
+              "type": "clear_cart"
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L3-12",
+      "name": "单人小预算",
+      "status": "pass",
+      "why": "一个人四十块，配得出且不超",
+      "bad": [],
+      "seconds": 20.17,
+      "degraded": false,
+      "cart": [
+        "原味可颂×1",
+        "气泡水×1"
+      ],
+      "plan_total": 30.0,
+      "plan_source": "planner",
+      "reply": "按 1 人配了 1 份主体，1 杯饮品，一共 30 元，预算还剩 10 元。",
+      "turns": [
+        {
+          "say": "我一个人，四十块，随便配",
+          "reply": "按 1 人配了 1 份主体，1 杯饮品，一共 30 元，预算还剩 10 元。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "b01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "加热"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d04",
+              "qty": 1,
+              "spec": {
+                "flavor": [
+                  "柠檬"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L3-13",
+      "name": "六人忌芒果",
+      "status": "pass",
+      "why": "六个人三百块，不要芒果，芒果慕斯不能进清单",
+      "bad": [],
+      "seconds": 1.11,
+      "degraded": false,
+      "cart": [
+        "葡式蛋挞×1",
+        "原味可颂×1",
+        "巧克力可颂×1",
+        "焦糖布丁×1",
+        "抹茶布丁×1",
+        "小熊布丁×1",
+        "香草冰淇淋×1",
+        "抹茶冰淇淋×1",
+        "开心果冰淇淋×1",
+        "气泡水×1",
+        "冰美式×1",
+        "拿铁×1",
+        "抹茶拿铁×1",
+        "柠檬蜂蜜茶×1",
+        "柚子气泡茶×1"
+      ],
+      "plan_total": 287.0,
+      "plan_source": "planner",
+      "reply": "按 6 人配了 6 份主体，6 杯饮品，3 份冰淇淋，一共 287 元，预算还剩 13 元。",
+      "turns": [
+        {
+          "say": "六个人，三百块，不要含芒果的",
+          "reply": "按 6 人配了 6 份主体，6 杯饮品，3 份冰淇淋，一共 287 元，预算还剩 13 元。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "t01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "现烤"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "b01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "加热"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "b03",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "加热"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "p01",
+              "qty": 1,
+              "spec": {
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "p02",
+              "qty": 1,
+              "spec": {
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "n01",
+              "qty": 1,
+              "spec": {}
+            },
+            {
+              "type": "add_item",
+              "item_id": "i01",
+              "qty": 1,
+              "spec": {
+                "size": [
+                  "单球"
+                ],
+                "pack": [
+                  "装杯"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "i02",
+              "qty": 1,
+              "spec": {
+                "size": [
+                  "单球"
+                ],
+                "pack": [
+                  "装杯"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "i03",
+              "qty": 1,
+              "spec": {
+                "size": [
+                  "单球"
+                ],
+                "pack": [
+                  "装杯"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d04",
+              "qty": 1,
+              "spec": {
+                "flavor": [
+                  "柠檬"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "冰"
+                ],
+                "size": [
+                  "中杯"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d02",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "热"
+                ],
+                "milk": [
+                  "全脂奶"
+                ],
+                "sweet": [
+                  "不另外加糖"
+                ],
+                "size": [
+                  "中杯"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d03",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "热"
+                ],
+                "milk": [
+                  "全脂奶"
+                ],
+                "sweet": [
+                  "半糖"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "e04",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "热"
+                ],
+                "sweet": [
+                  "半糖"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "e02",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "冰"
+                ],
+                "sweet": [
+                  "半糖"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L3-14",
+      "name": "甜与忌口同时给",
+      "status": "pass",
+      "why": "既要甜又不要坚果，坚果类的不能出现，甜度不该被压成全避甜",
+      "bad": [],
+      "seconds": 0.76,
+      "degraded": false,
+      "cart": [
+        "葡式蛋挞×1",
+        "苹果派×1",
+        "香草冰淇淋×1",
+        "气泡水×1"
+      ],
+      "plan_total": 67.0,
+      "plan_source": "planner",
+      "reply": "按 2 人配了 2 份主体，1 杯饮品，1 份冰淇淋，一共 67 元，预算还剩 33 元。",
+      "turns": [
+        {
+          "say": "两个人，一百块，想甜的，但不要坚果",
+          "reply": "按 2 人配了 2 份主体，1 杯饮品，1 份冰淇淋，一共 67 元，预算还剩 33 元。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "t01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "现烤"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "t03",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "加热"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "i01",
+              "qty": 1,
+              "spec": {
+                "size": [
+                  "单球"
+                ],
+                "pack": [
+                  "装杯"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d04",
+              "qty": 1,
+              "spec": {
+                "flavor": [
+                  "柠檬"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L3-15",
+      "name": "配完再压预算",
+      "status": "pass",
+      "why": "先按一百配，再压到八十，新的一桌不能超八十",
+      "bad": [],
+      "seconds": 1.55,
+      "degraded": false,
+      "cart": [
+        "葡式蛋挞×1",
+        "柠檬挞×1",
+        "香草冰淇淋×1",
+        "气泡水×1"
+      ],
+      "plan_total": 63.0,
+      "plan_source": "planner",
+      "reply": "按 2 人配了 2 份主体，1 杯饮品，1 份冰淇淋，一共 63 元，预算还剩 17 元。",
+      "turns": [
+        {
+          "say": "两个人，一百块，配一桌",
+          "reply": "按 2 人配了 2 份主体，1 杯饮品，2 份冰淇淋，一共 83 元，预算还剩 17 元。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "t01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "现烤"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "t02",
+              "qty": 1,
+              "spec": {
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "i01",
+              "qty": 1,
+              "spec": {
+                "size": [
+                  "单球"
+                ],
+                "pack": [
+                  "装杯"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "i02",
+              "qty": 1,
+              "spec": {
+                "size": [
+                  "单球"
+                ],
+                "pack": [
+                  "装杯"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d04",
+              "qty": 1,
+              "spec": {
+                "flavor": [
+                  "柠檬"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "太贵了，八十块以内重新配",
+          "reply": "按 2 人配了 2 份主体，1 杯饮品，1 份冰淇淋，一共 63 元，预算还剩 17 元。",
+          "actions": [
+            {
+              "type": "clear_cart"
+            },
+            {
+              "type": "add_item",
+              "item_id": "t01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "现烤"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "t02",
+              "qty": 1,
+              "spec": {
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "i01",
+              "qty": 1,
+              "spec": {
+                "size": [
+                  "单球"
+                ],
+                "pack": [
+                  "装杯"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d04",
+              "qty": 1,
+              "spec": {
+                "flavor": [
+                  "柠檬"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L3-16",
+      "name": "两人五十挤一挤",
+      "status": "pass",
+      "why": "预算紧，两个人也要各有主食，合计不能超五十",
+      "bad": [],
+      "seconds": 1.12,
+      "degraded": false,
+      "cart": [
+        "葡式蛋挞×1",
+        "柠檬挞×1",
+        "气泡水×1"
+      ],
+      "plan_total": 45.0,
+      "plan_source": "planner",
+      "reply": "按 2 人配了 2 份主体，1 杯饮品，一共 45 元，预算还剩 5 元。",
+      "turns": [
+        {
+          "say": "两个人，五十块以内",
+          "reply": "按 2 人配了 2 份主体，1 杯饮品，一共 45 元，预算还剩 5 元。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "t01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "现烤"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "t02",
+              "qty": 1,
+              "spec": {
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d04",
+              "qty": 1,
+              "spec": {
+                "flavor": [
+                  "柠檬"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L3-17",
+      "name": "八人四百大桌",
+      "status": "pass",
+      "why": "人数上到八，主食份数要跟人数匹配，合计不超四百",
+      "bad": [],
+      "seconds": 28.83,
+      "degraded": false,
+      "cart": [
+        "葡式蛋挞×1",
+        "柠檬挞×1",
+        "原味可颂×1",
+        "肉桂卷×1",
+        "焦糖布丁×1",
+        "巧克力闪电泡芙×1",
+        "洛林咸派×1",
+        "小熊布丁×1",
+        "香草冰淇淋×1",
+        "抹茶冰淇淋×1",
+        "开心果冰淇淋×1",
+        "气泡水×1",
+        "冰美式×1",
+        "热可可×2",
+        "拿铁×1",
+        "抹茶拿铁×1",
+        "柠檬蜂蜜茶×1",
+        "柚子气泡茶×1"
+      ],
+      "plan_total": 379.0,
+      "plan_source": "planner",
+      "reply": "按 8 人配了 8 份主体，8 杯饮品，3 份冰淇淋，一共 379 元，预算还剩 21 元。",
+      "turns": [
+        {
+          "say": "八个人，四百块，配一桌",
+          "reply": "按 8 人配了 8 份主体，8 杯饮品，3 份冰淇淋，一共 379 元，预算还剩 21 元。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "t01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "现烤"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "t02",
+              "qty": 1,
+              "spec": {
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "b01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "加热"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "b04",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "加热"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "p01",
+              "qty": 1,
+              "spec": {
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "p04",
+              "qty": 1,
+              "spec": {}
+            },
+            {
+              "type": "add_item",
+              "item_id": "s04",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "加热"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "n01",
+              "qty": 1,
+              "spec": {}
+            },
+            {
+              "type": "add_item",
+              "item_id": "i01",
+              "qty": 1,
+              "spec": {
+                "size": [
+                  "单球"
+                ],
+                "pack": [
+                  "装杯"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "i02",
+              "qty": 1,
+              "spec": {
+                "size": [
+                  "单球"
+                ],
+                "pack": [
+                  "装杯"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "i03",
+              "qty": 1,
+              "spec": {
+                "size": [
+                  "单球"
+                ],
+                "pack": [
+                  "装杯"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d04",
+              "qty": 1,
+              "spec": {
+                "flavor": [
+                  "柠檬"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "冰"
+                ],
+                "size": [
+                  "中杯"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d05",
+              "qty": 2,
+              "spec": {
+                "sweet": [
+                  "标准"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d02",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "热"
+                ],
+                "milk": [
+                  "全脂奶"
+                ],
+                "sweet": [
+                  "不另外加糖"
+                ],
+                "size": [
+                  "中杯"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d03",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "热"
+                ],
+                "milk": [
+                  "全脂奶"
+                ],
+                "sweet": [
+                  "半糖"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "e04",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "热"
+                ],
+                "sweet": [
+                  "半糖"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "e02",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "冰"
+                ],
+                "sweet": [
+                  "半糖"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L3-18",
+      "name": "四人百二不太甜",
+      "status": "pass",
+      "why": "预算和甜度同时给，甜度不能超 2，合计不超一百二",
+      "bad": [],
+      "seconds": 0.72,
+      "degraded": false,
+      "cart": [
+        "原味可颂×1",
+        "抹茶布丁×1",
+        "牛奶小方×1",
+        "小熊布丁×1",
+        "抹茶冰淇淋×1",
+        "气泡水×1",
+        "冰美式×1"
+      ],
+      "plan_total": 118.0,
+      "plan_source": "planner",
+      "reply": "按 4 人配了 4 份主体，2 杯饮品，1 份冰淇淋，一共 118 元，预算还剩 2 元。",
+      "turns": [
+        {
+          "say": "四个人，一百二十块，不太甜",
+          "reply": "按 4 人配了 4 份主体，2 杯饮品，1 份冰淇淋，一共 118 元，预算还剩 2 元。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "b01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "加热"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "p02",
+              "qty": 1,
+              "spec": {
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "n03",
+              "qty": 1,
+              "spec": {}
+            },
+            {
+              "type": "add_item",
+              "item_id": "n01",
+              "qty": 1,
+              "spec": {}
+            },
+            {
+              "type": "add_item",
+              "item_id": "i02",
+              "qty": 1,
+              "spec": {
+                "size": [
+                  "单球"
+                ],
+                "pack": [
+                  "装杯"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d04",
+              "qty": 1,
+              "spec": {
+                "flavor": [
+                  "柠檬"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "冰"
+                ],
+                "size": [
+                  "中杯"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L3-19",
+      "name": "三人三百想吃好",
+      "status": "pass",
+      "why": "预算宽松也要按人生成，不能只配一两样糊弄",
+      "bad": [],
+      "seconds": 20.56,
+      "degraded": false,
+      "cart": [
+        "黑森林×1",
+        "葡式蛋挞×1",
+        "肉桂卷×1",
+        "香草冰淇淋×1",
+        "抹茶冰淇淋×1",
+        "气泡水×1",
+        "柠檬蜂蜜茶×1"
+      ],
+      "plan_total": 135.0,
+      "plan_source": "planner",
+      "reply": "按 3 人配了 3 份主体，2 杯饮品，2 份冰淇淋，一共 135 元，预算还剩 165 元。",
+      "turns": [
+        {
+          "say": "三个人，三百块，想吃好点",
+          "reply": "按 3 人配了 3 份主体，2 杯饮品，2 份冰淇淋，一共 135 元，预算还剩 165 元。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c04",
+              "qty": 1,
+              "spec": {
+                "sweet": [
+                  "标准"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "t01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "现烤"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "b04",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "加热"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "i01",
+              "qty": 1,
+              "spec": {
+                "size": [
+                  "单球"
+                ],
+                "pack": [
+                  "装杯"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "i02",
+              "qty": 1,
+              "spec": {
+                "size": [
+                  "单球"
+                ],
+                "pack": [
+                  "装杯"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d04",
+              "qty": 1,
+              "spec": {
+                "flavor": [
+                  "柠檬"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "e04",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "热"
+                ],
+                "sweet": [
+                  "半糖"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L3-20",
+      "name": "三个小朋友配一桌",
+      "status": "pass",
+      "why": "儿童场景，预算一百，三个人要有得吃，不能只配一份",
+      "bad": [],
+      "seconds": 20.43,
+      "degraded": false,
+      "cart": [
+        "葡式蛋挞×1",
+        "原味可颂×1",
+        "肉桂卷×1",
+        "香草冰淇淋×1",
+        "气泡水×1",
+        "冰美式×1"
+      ],
+      "plan_total": 95.0,
+      "plan_source": "planner",
+      "reply": "按 3 人配了 3 份主体，2 杯饮品，1 份冰淇淋，一共 95 元，预算还剩 5 元。",
+      "turns": [
+        {
+          "say": "三个小朋友，一百块以内",
+          "reply": "按 3 人配了 3 份主体，2 杯饮品，1 份冰淇淋，一共 95 元，预算还剩 5 元。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "t01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "现烤"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "b01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "加热"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "b04",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "加热"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "i01",
+              "qty": 1,
+              "spec": {
+                "size": [
+                  "单球"
+                ],
+                "pack": [
+                  "装杯"
+                ],
+                "addon": []
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d04",
+              "qty": 1,
+              "spec": {
+                "flavor": [
+                  "柠檬"
+                ]
+              }
+            },
+            {
+              "type": "add_item",
+              "item_id": "d01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "冰"
+                ],
+                "size": [
+                  "中杯"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    }
+  ]
+}

@@ -15,6 +15,7 @@ from datetime import datetime
 from pathlib import Path
 
 from app.schemas import CartLine, Order, OrderLine
+from app.services import stock as stock_service
 
 DB_PATH = Path(__file__).resolve().parents[2] / "data" / "orders.db"
 
@@ -60,6 +61,8 @@ def _connect() -> sqlite3.Connection:
     conn.execute("PRAGMA journal_mode=WAL")
     conn.executescript(SCHEMA)
     _migrate(conn)
+    stock_service.ensure_table(conn)
+    stock_service.seed(conn)
     return conn
 
 
@@ -127,6 +130,10 @@ def create(
         conn = _connect()
         try:
             with conn:
+                # 扣减和建单同一个事务。库存不足时抛 StockError 往上传，
+                # with 块异常退出会回滚，不会出现单没建成库存却少了的情况。
+                # 撞号重试时整笔事务已经回滚，扣减也跟着撤销，重算一次即可。
+                stock_service.deduct(conn, lines)
                 order_no = _next_no(conn, stamp)
                 conn.execute(
                     "INSERT INTO orders (order_no, created_at, dining, remark, item_count,"
@@ -149,5 +156,25 @@ def get(order_no: str) -> Order | None:
     try:
         row = conn.execute("SELECT * FROM orders WHERE order_no = ?", (order_no,)).fetchone()
         return _row_to_order(row) if row else None
+    finally:
+        conn.close()
+
+
+def purchase_counts() -> dict[str, int]:
+    """统计每个商品的购买次数，按订单行数算。
+
+    一个订单里某个商品出现一次就算买过一次，不管买了几份。
+    这样不会出现一次买二十份就霸榜的情况。套餐展开后的成员商品
+    在快照里就是普通行，和单点一起计入。
+    """
+    conn = _connect()
+    try:
+        counts: dict[str, int] = {}
+        for row in conn.execute("SELECT items FROM orders"):
+            for line in json.loads(row["items"]):
+                item_id = line.get("item_id")
+                if item_id:
+                    counts[item_id] = counts.get(item_id, 0) + 1
+        return counts
     finally:
         conn.close()

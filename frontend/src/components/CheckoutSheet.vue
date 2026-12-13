@@ -9,6 +9,7 @@ import { useCartStore } from '../stores/cart'
 import { useOrderStore } from '../stores/order'
 import { formatMoney } from '../utils/money'
 import { formatSpec } from '../utils/spec'
+import ReviewSheet from './ReviewSheet.vue'
 
 const emit = defineEmits(['close'])
 
@@ -17,6 +18,8 @@ const order = useOrderStore()
 
 const dining = ref('自取')
 const remark = ref('')
+const reviewing = ref(false)
+const reviewed = ref(false)
 
 const totalText = computed(() => formatMoney(cart.total))
 const subtotalText = computed(() => formatMoney(cart.subtotal))
@@ -105,9 +108,17 @@ function finish() {
           </p>
           <p class="hint">凭单号取餐，忘掉了可以再问我</p>
         </div>
+        <p v-if="reviewed" class="reviewed">谢啦，评价收到了</p>
+        <button v-else type="button" class="review" @click="reviewing = true">给它打个分</button>
         <button type="button" class="primary wide" @click="finish">好</button>
       </template>
     </section>
+
+    <ReviewSheet
+      :order="reviewing ? order.order : null"
+      @close="reviewing = false"
+      @done="reviewing = false; reviewed = true"
+    />
   </div>
 </template>
 
@@ -346,5 +357,26 @@ function finish() {
 .hint {
   font-size: 11px;
   color: var(--ink-3);
+}
+
+.review {
+  width: 100%;
+  padding: 9px 0;
+  font-size: 12.5px;
+  color: var(--red);
+  border: 1px solid var(--red);
+  border-radius: 14px;
+  background: transparent;
+  letter-spacing: 0.06em;
+}
+
+.review:hover {
+  background: rgba(163, 43, 43, 0.05);
+}
+
+.reviewed {
+  font-size: 12px;
+  color: var(--ink-3);
+  padding: 4px 0;
 }
 </style>

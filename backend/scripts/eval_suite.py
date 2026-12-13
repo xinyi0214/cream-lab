@@ -100,7 +100,15 @@ def _cart_rows(cart):
 # ---------- 断言 ----------------------------------------------------
 
 
-MAIN_CATS = ("cake", "tart", "mousse")
+def _main_cats() -> tuple:
+    """主体口径必须和配餐器一致，否则配出来的可颂、布丁会被判成「没配主食」。
+
+    早先这里写死 cake/tart/mousse 三类，配餐器后来把可颂、布丁、三明治、
+    儿童款也算主体，两边就漂了，评测数字低于真实能力。
+    """
+    from app.services.planner import MAIN_CATS as PLANNER_MAIN_CATS
+
+    return tuple(PLANNER_MAIN_CATS)
 
 
 def _menu_of(item_id):
@@ -200,7 +208,7 @@ def check(expect, result) -> tuple:
         lines = list(getattr(plan, "lines", None) or [])
         if "plan_mains_min" in expect:
             mains = sum(
-                line.qty for line in lines if (getattr(line, "cat", "") or "") in MAIN_CATS
+                line.qty for line in lines if (getattr(line, "cat", "") or "") in _main_cats()
             )
             if mains < expect["plan_mains_min"]:
                 bad.append(f"主食份数应至少 {expect['plan_mains_min']}，实际 {mains}")
@@ -371,9 +379,10 @@ def main() -> int:
         if row["status"] == "error" and not args.quiet:
             print(f"        × {row['why']}")
 
-    # 汇总
+    # 汇总。层号从用例 id 里现取，加一层 L4 不用再改这里
+    layers = sorted({r["id"].split("-")[0] for r in results})
     summary = {}
-    for layer in ("L1", "L2", "L3"):
+    for layer in layers:
         rows = [r for r in results if r["id"].startswith(layer)]
         if not rows:
             continue

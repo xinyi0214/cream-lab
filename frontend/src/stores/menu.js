@@ -3,6 +3,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { fetchMenu } from '../api/client'
+import { arrange } from '../utils/menuFilter'
 
 export const useMenuStore = defineStore('menu', () => {
   const categories = ref([])
@@ -12,10 +13,14 @@ export const useMenuStore = defineStore('menu', () => {
   const loading = ref(false)
   const error = ref('')
   const activeCat = ref('')
+  const query = ref('')
 
-  const currentItems = computed(() =>
+  const categoryItems = computed(() =>
     activeCat.value ? items.value.filter((item) => item.cat === activeCat.value) : items.value
   )
+
+  /** 当前分类下，先按搜索词过滤，再售罄排后。 */
+  const currentItems = computed(() => arrange(categoryItems.value, query.value))
 
   const activeCategory = computed(() =>
     categories.value.find((cat) => cat.id === activeCat.value) || null
@@ -45,6 +50,11 @@ export const useMenuStore = defineStore('menu', () => {
 
   function pickCategory(id) {
     activeCat.value = id
+    query.value = ''
+  }
+
+  function setQuery(value) {
+    query.value = value
   }
 
   function findItem(id) {
@@ -79,10 +89,12 @@ export const useMenuStore = defineStore('menu', () => {
     loading,
     error,
     activeCat,
+    query,
     currentItems,
     activeCategory,
     load,
     pickCategory,
+    setQuery,
     findItem,
     findCombo,
     comboLines,

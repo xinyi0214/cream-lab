@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useMenuStore } from '../stores/menu'
 import { useCartStore } from '../stores/cart'
-import { useAdminStore } from '../stores/admin'
+import { fetchPurchaseRanking, fetchRatingRanking } from '../api/client'
 import ProductCard from '../components/ProductCard.vue'
 import ComboCard from '../components/ComboCard.vue'
 import SpecSheet from '../components/SpecSheet.vue'
@@ -10,24 +10,20 @@ import DetailSheet from '../components/DetailSheet.vue'
 
 const menu = useMenuStore()
 const cart = useCartStore()
-const admin = useAdminStore()
 
 const picking = ref(null)
 const viewing = ref(null)
-const asking = ref(false)
-const tokenInput = ref('')
-const fileInput = ref(null)
-const swapTarget = ref(null)
+const ranking = ref([])
+const rankingExpanded = ref(false)
+const ratingRanking = ref([])
+const ratingMinCount = ref(3)
 let noticeTimer = null
 
 watch(
-  () => [cart.notice, admin.notice, admin.error],
+  () => cart.notice,
   () => {
     clearTimeout(noticeTimer)
-    noticeTimer = setTimeout(() => {
-      cart.clearNotice()
-      admin.clearNotice()
-    }, 2800)
+    noticeTimer = setTimeout(() => cart.clearNotice(), 2800)
   }
 )
 
@@ -35,14 +31,42 @@ onBeforeUnmount(() => clearTimeout(noticeTimer))
 
 const sheetIcon = computed(() => (picking.value ? menu.categoryIcon(picking.value.cat) : 'cake'))
 const showEmpty = computed(() => !menu.loading && !menu.error && menu.currentItems.length === 0)
-const banner = computed(() => admin.error || admin.notice || cart.notice)
+const banner = computed(() => cart.notice)
+const rankingTop = computed(() => ranking.value.slice(0, 5))
 
 onMounted(() => {
   if (!menu.items.length) {
     menu.load()
   }
-  admin.resume()
+  loadRanking()
+  loadRatingRanking()
 })
+
+async function loadRanking() {
+  try {
+    const data = await fetchPurchaseRanking()
+    ranking.value = data.rows || []
+  } catch {
+    ranking.value = []
+  }
+}
+
+/** 好评榜。门槛条数由后端给，空榜时用来说明为什么不显示。 */
+async function loadRatingRanking() {
+  try {
+    const data = await fetchRatingRanking()
+    ratingRanking.value = data.rows || []
+    ratingMinCount.value = data.min_count || 3
+  } catch {
+    ratingRanking.value = []
+  }
+}
+
+/** 榜单点击跳对应商品，找到就开详情。 */
+function openRanking(row) {
+  const item = menu.findItem(row.item_id)
+  if (item) openDetail(item)
+}
 
 function openSheet(item) {
   viewing.value = null
@@ -74,61 +98,63 @@ async function confirmAdd({ item, spec, qty }) {
 async function addCombo(combo) {
   await cart.addCombo(combo.id)
 }
-
-async function submitToken() {
-  if (await admin.enter(tokenInput.value)) {
-    asking.value = false
-    tokenInput.value = ''
-  }
-}
-
-function cancelAsk() {
-  asking.value = false
-  tokenInput.value = ''
-  admin.clearNotice()
-}
-
-function askSwap(item) {
-  swapTarget.value = item
-  fileInput.value?.click()
-}
-
-async function onFile(event) {
-  const file = event.target.files?.[0]
-  // 清掉值，不然同一张图连选两次不会触发 change
-  event.target.value = ''
-  if (!file || !swapTarget.value) return
-  await admin.swap(swapTarget.value.id, file)
-  swapTarget.value = null
-}
 </script>
 
 <template>
   <section class="menu">
-    <div class="admin">
-      <template v-if="!admin.active">
-        <button v-if="!asking" type="button" class="admin-btn" @click="asking = true">管理</button>
-        <form v-else class="admin-form" @submit.prevent="submitToken">
-          <input
-            v-model="tokenInput"
-            type="password"
-            class="admin-input"
-            placeholder="管理员口令"
-            autocomplete="off"
-          />
-          <button type="submit" class="admin-btn solid" :disabled="admin.busy">
-            {{ admin.busy ? '验证中' : '确定' }}
-          </button>
-          <button type="button" class="admin-btn" @click="cancelAsk">取消</button>
-        </form>
-      </template>
-      <template v-else>
-        <span class="admin-on">管理模式 · 点商品图上的按钮换图</span>
-        <button type="button" class="admin-btn" @click="admin.exit()">退出</button>
-      </template>
+    <div class="search">
+      <input
+        v-model="menu.query"
+        type="search"
+        class="search-input"
+        placeholder="搜名字或标签，比如 低糖、招牌"
+        autocomplete="off"
+      />
     </div>
 
-    <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" hidden @change="onFile" />
+    <section v-if="rankingTop.length" class="ranking">
+      <div class="rank-head">
+        <h2>大家都在买</h2>
+        <button v-if="ranking.length > 5" type="button" class="rank-toggle" @click="rankingExpanded = !rankingExpanded">
+          {{ rankingExpanded ? '收起' : '看全部' }}
+        </button>
+      </div>
+      <div class="rank-list">
+        <button
+          v-for="(row, index) in (rankingExpanded ? ranking : rankingTop)"
+          :key="row.item_id"
+          type="button"
+          class="rank-item"
+          @click="openRanking(row)"
+        >
+          <span class="rank-no" :class="{ top: index < 3 }">{{ index + 1 }}</span>
+          <img v-if="row.image" :src="row.image" :alt="row.name" class="rank-img" />
+          <span class="rank-name">{{ row.name }}</span>
+          <span class="rank-count">买了 {{ row.count }} 次</span>
+        </button>
+      </div>
+    </section>
+
+    <section v-if="ratingRanking.length" class="ranking">
+      <div class="rank-head">
+        <h2>好评榜</h2>
+        <span class="rank-note">满 {{ ratingMinCount }} 条评价才上榜</span>
+      </div>
+      <div class="rank-list">
+        <button
+          v-for="(row, index) in ratingRanking"
+          :key="row.item_id"
+          type="button"
+          class="rank-item"
+          @click="openRanking(row)"
+        >
+          <span class="rank-no" :class="{ top: index < 3 }">{{ index + 1 }}</span>
+          <img v-if="row.image" :src="row.image" :alt="row.name" class="rank-img" />
+          <span class="rank-name">{{ row.name }}</span>
+          <span class="rank-count">{{ row.avg }} 分 · {{ row.count }} 条</span>
+        </button>
+      </div>
+    </section>
 
     <nav class="tabs">
       <button
@@ -156,8 +182,8 @@ async function onFile(event) {
     </div>
 
     <div v-else-if="showEmpty" class="notice">
-      <p class="notice-title">这个分类今天没上架</p>
-      <p class="notice-body">换一个分类看看，或者问助手有没有别的。</p>
+      <p class="notice-title">{{ menu.query ? '没搜到' : '这个分类今天没上架' }}</p>
+      <p class="notice-body">{{ menu.query ? '换个词试试，或者清空搜索看全部。' : '换一个分类看看，或者问助手有没有别的。' }}</p>
     </div>
 
     <div v-else class="grid">
@@ -166,10 +192,8 @@ async function onFile(event) {
         :key="item.id"
         :item="item"
         :icon="menu.categoryIcon(item.cat)"
-        :manage="admin.active"
         @add="openSheet"
         @detail="openDetail"
-        @swap="askSwap"
       />
     </div>
 
@@ -215,68 +239,127 @@ async function onFile(event) {
   padding-bottom: 120px;
 }
 
-.admin {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  min-height: 30px;
-  padding-bottom: 6px;
+.search {
+  margin-bottom: 16px;
 }
 
-.admin-form {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.admin-input {
-  width: 150px;
-  font-size: 12px;
+.search-input {
+  width: 100%;
+  font-size: 13px;
   color: var(--ink);
   background: var(--card);
   border: var(--stroke-thin) solid var(--line-soft);
-  border-radius: 10px;
-  padding: 5px 10px;
-  letter-spacing: 0.06em;
-}
-
-.admin-input:focus {
-  outline: none;
-  border-color: rgba(163, 43, 43, 0.45);
-}
-
-.admin-btn {
-  font-size: 11.5px;
-  color: var(--ink-3);
-  border: var(--stroke-thin) solid var(--line-soft);
-  border-radius: 10px;
-  padding: 4px 11px;
+  border-radius: 999px;
+  padding: 9px 18px;
   letter-spacing: 0.04em;
-  transition: all 0.16s ease;
 }
 
-.admin-btn:hover {
-  color: var(--red);
-  border-color: rgba(163, 43, 43, 0.4);
+.search-input::placeholder {
+  color: var(--ink-3);
 }
 
-.admin-btn.solid {
-  color: var(--card);
-  background: var(--red);
+.search-input:focus {
+  outline: none;
   border-color: var(--red);
 }
 
-.admin-btn.solid:disabled {
-  background: var(--line);
-  border-color: var(--line);
-  cursor: not-allowed;
+.ranking {
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  background: var(--card);
+  border: var(--stroke-thin) solid var(--line-soft);
+  border-radius: 18px 14px 18px 14px;
 }
 
-.admin-on {
+.rank-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.rank-head h2 {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  color: var(--ink);
+  letter-spacing: 0.06em;
+}
+
+.rank-toggle {
   font-size: 11px;
   color: var(--red);
-  letter-spacing: 0.04em;
+  border-bottom: 1px dashed var(--red);
+  padding-bottom: 1px;
+}
+
+.rank-note {
+  font-size: 10.5px;
+  color: var(--ink-3);
+  letter-spacing: 0.02em;
+}
+
+.rank-list {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-wrap: wrap;
+}
+
+.rank-list::-webkit-scrollbar {
+  display: none;
+}
+
+.rank-item {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  border: var(--stroke-thin) solid transparent;
+  border-radius: 999px;
+  transition: border-color 0.16s ease;
+}
+
+.rank-item:hover {
+  border-color: var(--red);
+}
+
+.rank-no {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-3);
+  background: var(--paper);
+}
+
+.rank-no.top {
+  color: var(--card);
+  background: var(--red);
+}
+
+.rank-img {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: var(--stroke-thin) solid var(--line);
+}
+
+.rank-name {
+  font-size: 12px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.rank-count {
+  font-size: 10.5px;
+  color: var(--ink-3);
+  white-space: nowrap;
 }
 
 .tabs {

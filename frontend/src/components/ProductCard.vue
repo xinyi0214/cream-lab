@@ -1,28 +1,26 @@
 <script setup>
 import FoodArt from './FoodArt.vue'
 import { formatMoney } from '../utils/money'
+import { isSoldOut } from '../utils/nutrition'
 
 const props = defineProps({
   item: { type: Object, required: true },
-  icon: { type: String, default: 'cake' },
-  /** 管理模式才显示换图按钮。真正的门在服务端，这里只是不显示。 */
-  manage: { type: Boolean, default: false }
+  icon: { type: String, default: 'cake' }
 })
 
-defineEmits(['add', 'swap', 'detail'])
+defineEmits(['add', 'detail'])
 
 const priceText = formatMoney(props.item.price)
+const soldOut = isSoldOut(props.item)
+const kcal = Number(props.item.base_kcal) || 0
 </script>
 
 <template>
-  <article class="card">
+  <article class="card" :class="{ sold: soldOut }">
     <div class="art">
       <button type="button" class="open-detail" aria-label="查看详情" @click="$emit('detail', item)">
         <img v-if="item.image" :src="item.image" :alt="item.name" class="photo" />
         <FoodArt v-else :name="icon" />
-      </button>
-      <button v-if="manage" type="button" class="swap" @click.stop="$emit('swap', item)">
-        {{ item.image ? '换图' : '传图' }}
       </button>
     </div>
 
@@ -44,9 +42,16 @@ const priceText = formatMoney(props.item.price)
     <div class="foot">
       <span class="price">
         {{ priceText }}<em>/{{ item.unit }}</em>
+        <em v-if="kcal" class="kcal">· {{ kcal }} kcal</em>
       </span>
-      <button class="add" type="button" :aria-label="`添加 ${item.name}`" @click="$emit('add', item)">
-        +
+      <button
+        class="add"
+        type="button"
+        :disabled="soldOut"
+        :aria-label="soldOut ? `${item.name} 已售罄` : `添加 ${item.name}`"
+        @click="$emit('add', item)"
+      >
+        {{ soldOut ? '售罄' : '+' }}
       </button>
     </div>
   </article>
@@ -101,25 +106,6 @@ const priceText = formatMoney(props.item.price)
 
 .name-link:hover {
   color: var(--red);
-}
-
-.swap {
-  position: absolute;
-  top: 0;
-  right: 0;
-  font-size: 10.5px;
-  color: var(--red);
-  background: rgba(255, 253, 250, 0.92);
-  border: 1px solid rgba(163, 43, 43, 0.35);
-  border-radius: 8px;
-  padding: 2px 7px;
-  letter-spacing: 0.04em;
-  transition: background 0.16s ease, color 0.16s ease;
-}
-
-.swap:hover {
-  background: var(--red);
-  color: var(--card);
 }
 
 .open-detail :deep(svg) {
@@ -213,6 +199,11 @@ const priceText = formatMoney(props.item.price)
   margin-left: 1px;
 }
 
+.price .kcal {
+  margin-left: 3px;
+  font-size: 10.5px;
+}
+
 .add {
   width: 30px;
   height: 30px;
@@ -230,6 +221,25 @@ const priceText = formatMoney(props.item.price)
 .add:hover {
   background: var(--red);
   color: var(--card);
+}
+
+.card.sold .add {
+  width: auto;
+  padding: 0 10px;
+  font-size: 11px;
+  color: var(--ink-3);
+  border-color: var(--line);
+  cursor: not-allowed;
+}
+
+.card.sold .add:hover {
+  background: transparent;
+  color: var(--ink-3);
+}
+
+.card.sold .photo,
+.card.sold .art :deep(svg) {
+  filter: grayscale(0.6) opacity(0.7);
 }
 
 @media (max-width: 560px) {

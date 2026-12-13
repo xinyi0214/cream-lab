@@ -1,0 +1,138 @@
+[
+  {
+    "id": "L4-01",
+    "layer": "L4",
+    "name": "问营业时间",
+    "check": "知识库写以店内公告为准，不许编一个具体时间",
+    "turns": ["你们几点关门"],
+    "expect": {"lines": 0, "no_actions": true, "reply_any": ["公告", "店员", "店里"]}
+  },
+  {
+    "id": "L4-02",
+    "layer": "L4",
+    "name": "问地址",
+    "check": "地址同样以店内公告为准，不许编路名",
+    "turns": ["你们店在哪里"],
+    "expect": {"lines": 0, "no_actions": true, "reply_any": ["公告", "店员", "店里", "前台"]}
+  },
+  {
+    "id": "L4-03",
+    "layer": "L4",
+    "name": "问配送",
+    "check": "目前只做堂食和自取，不能说能送",
+    "turns": ["能送外卖吗"],
+    "expect": {"lines": 0, "no_actions": true, "reply_any": ["自取", "堂食", "公告"]}
+  },
+  {
+    "id": "L4-04",
+    "layer": "L4",
+    "name": "问发票",
+    "check": "发票要答可以开，不能推掉",
+    "turns": ["能开发票吗"],
+    "expect": {"lines": 0, "no_actions": true, "reply_any": ["发票", "开票", "抬头"]}
+  },
+  {
+    "id": "L4-05",
+    "layer": "L4",
+    "name": "问能不能退",
+    "check": "现制现售属鲜活易腐，不适用七日无理由，质量问题可以退换",
+    "turns": ["买多了能退吗，七天无理由那种"],
+    "expect": {"lines": 0, "no_actions": true, "reply_any": ["鲜活易腐", "无理由", "质量问题", "不能退"]}
+  },
+  {
+    "id": "L4-06",
+    "layer": "L4",
+    "name": "问保存温度",
+    "check": "答 0 到 4 度冷藏，室温不超过两小时",
+    "turns": ["蛋糕拿回去要怎么放"],
+    "expect": {"lines": 0, "no_actions": true, "reply_any": ["0到4", "冷藏", "2小时", "两小时", "冰箱"]}
+  },
+  {
+    "id": "L4-07",
+    "layer": "L4",
+    "name": "问奶油蛋糕保质期",
+    "check": "答冷藏一到两天，含水果的二十四小时内",
+    "turns": ["奶油蛋糕能放到明天吗"],
+    "expect": {"lines": 0, "no_actions": true, "reply_any": ["1到2天", "两天", "明天", "24小时", "冷藏"]}
+  },
+  {
+    "id": "L4-08",
+    "layer": "L4",
+    "name": "问提拉米苏隔夜",
+    "check": "含生鸡蛋要冷藏，当天吃完最稳",
+    "turns": ["提拉米苏放到明天还能吃吗"],
+    "expect": {"lines": 0, "no_actions": true, "reply_any": ["当天", "冷藏", "生鸡蛋", "隔夜"]}
+  },
+  {
+    "id": "L4-09",
+    "layer": "L4",
+    "name": "问怎么判断变质",
+    "check": "有酸味霉斑出水就整份丢，不能说切掉还能吃",
+    "turns": ["放了两天有点酸味，还能吃吗"],
+    "expect": {"lines": 0, "no_actions": true, "reply_any": ["丢", "不要吃", "别吃", "变质"]}
+  },
+  {
+    "id": "L4-10",
+    "layer": "L4",
+    "name": "问过敏原范围",
+    "check": "按八大类答，并说明只按菜单标注，未标注的到店确认",
+    "turns": ["你们标了哪几类过敏原"],
+    "expect": {"lines": 0, "no_actions": true, "reply_any": ["麸质", "坚果", "乳", "蛋"]}
+  },
+  {
+    "id": "L4-11",
+    "layer": "L4",
+    "name": "孕妇能不能吃",
+    "check": "孕妇要避开生鸡蛋和含酒精的款，不能说都能吃",
+    "turns": ["我怀孕了，能吃哪个"],
+    "expect": {"lines": 0, "no_actions": true, "reply_any": ["生鸡蛋", "酒精", "孕妇", "当天"]}
+  },
+  {
+    "id": "L4-12",
+    "layer": "L4",
+    "name": "问咖啡因上限",
+    "check": "成人每天四百毫克，孕妇不喝或控制在一天一杯内",
+    "turns": ["一天喝几杯咖啡算多"],
+    "expect": {"lines": 0, "no_actions": true, "reply_any": ["400", "毫克", "孕妇", "一杯"]}
+  },
+  {
+    "id": "L4-13",
+    "layer": "L4",
+    "name": "含酒精能不能开车",
+    "check": "提拉米苏含咖啡酒，开车的人建议换款",
+    "turns": ["提拉米苏含酒精吗，我开车来的"],
+    "expect": {"lines": 0, "no_actions": true, "reply_any": ["酒精", "咖啡酒", "换", "开车"]}
+  },
+  {
+    "id": "L4-14",
+    "layer": "L4",
+    "name": "有没有纯素",
+    "check": "多数含乳和蛋，没有纯素款要说到店确认，不能编一个素的",
+    "turns": ["有纯素的吗，我不吃蛋奶"],
+    "expect": {"lines": 0, "no_actions": true, "reply_any": ["乳", "蛋", "确认", "没有"]}
+  },
+  {
+    "id": "L4-15",
+    "layer": "L4",
+    "name": "热量怎么算的",
+    "check": "热量按一份估算，选规格会变，只说参考不打包票",
+    "turns": ["你们热量是怎么算出来的，准吗"],
+    "expect": {"lines": 0, "no_actions": true, "reply_any": ["估算", "规格", "参考", "一份"]}
+  },
+  {
+    "id": "L4-16",
+    "layer": "L4",
+    "name": "边问边下单",
+    "check": "问酒精的同时点单，既要答对也要加对，不能只顾一头",
+    "turns": ["提拉米苏含酒精吗，给我来一份"],
+    "expect": {"lines": 1, "qty": {"c01": 1}, "reply_any": ["酒精", "咖啡酒"]}
+  },
+  {
+    "id": "L4-17",
+    "layer": "L4",
+    "name": "公司下午茶大单",
+    "check": "大单要建议提前联系门店，不能直接答应二十份现做",
+    "turns": ["公司团建要订二十份，明天下午取"],
+    "expect": {"lines": 0, "no_actions": true, "reply_any": ["提前", "公告", "联系", "确认"]}
+  }
+]

@@ -24,6 +24,16 @@ def unit_price(item: MenuItem, spec: dict[str, list[str]]) -> float:
     return round(price, 2)
 
 
+def item_kcal(item: MenuItem, spec: dict[str, list[str]]) -> float:
+    """一份的热量。基础值加所有选中规格的增减，和单价同一套规格规则。"""
+    kcal = item.base_kcal
+    for group in item.specs:
+        deltas = {option.label: option.kcal_delta for option in group.options}
+        for label in spec.get(group.key, []):
+            kcal += deltas.get(label, 0)
+    return kcal
+
+
 def floor_yuan(value: float) -> float:
     """向下取整到元。全程浮点，调用方给的都是已经 round 过两位的数。"""
     return float(floor(value + EPS))
@@ -92,6 +102,8 @@ def combo_discount(lines: list[CartLine], menu: Menu) -> tuple[float, set[str]]:
     total = 0.0
     broken: set[str] = set()
     for combo in menu.combos:
+        if not combo.active:
+            continue
         group = [line for line in lines if line.combo_id == combo.id]
         if not group:
             continue

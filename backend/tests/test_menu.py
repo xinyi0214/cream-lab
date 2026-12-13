@@ -43,6 +43,26 @@ def test_menu_item_fields_complete() -> None:
         assert item["name"]
 
 
+def test_menu_item_carries_stock() -> None:
+    """顾客菜单里每件商品都带库存：默认行 + 具体规格行，前端据此置灰。"""
+    data = client.get("/api/menu").json()["data"]
+    for item in data["items"]:
+        stock = item["stock"]
+        assert set(stock.keys()) == {"default", "specs"}, f"{item['id']} 库存字段形状不对"
+        assert isinstance(stock["default"], int)
+        assert isinstance(stock["specs"], dict)
+
+
+def test_menu_item_carries_nutrition() -> None:
+    """基础热量在 base_kcal，规格增减在 specs 的 kcal_delta，前端据此算一份热量。"""
+    data = client.get("/api/menu").json()["data"]
+    for item in data["items"]:
+        assert isinstance(item.get("base_kcal"), (int, float)), f"{item['id']} 缺基础热量"
+        for group in item.get("specs", []):
+            for option in group.get("options", []):
+                assert "kcal_delta" in option, f"{item['id']} 的 {group['key']} 选项缺热量增减"
+
+
 # ---------- 数据自洽 ----------
 
 

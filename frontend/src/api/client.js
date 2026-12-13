@@ -67,35 +67,41 @@ export function fetchPlan(people = 2, avoidTags = []) {
   })
 }
 
-/** 结算下单。只传商品、数量、规格，金额由服务端重算，客户端一个价格字段都不传。 */
-export function placeOrder(cart, dining, remark) {
-  return request('/api/order', {
+/** 购买次数榜。返回按订单行数统计的前列商品，含商品名和图片。 */
+export function fetchPurchaseRanking() {
+  return request('/api/ranking/purchases')
+}
+
+/** 好评榜。满门槛条数才上榜，返回平均分与评价条数。 */
+export function fetchRatingRanking() {
+  return request('/api/ranking/ratings')
+}
+
+/** 某个商品的评价，带条数与平均分。详情页下滑时取。 */
+export function fetchReviews(itemId) {
+  return request(`/api/reviews?item_id=${encodeURIComponent(itemId)}`)
+}
+
+/** 写一条评价。订单号就是买过的凭证，不需要登录。 */
+export function writeReview({ order_no, item_id, rating, content }) {
+  return request('/api/reviews', {
     method: 'POST',
-    body: JSON.stringify({ cart, dining, remark })
+    body: JSON.stringify({ order_no, item_id, rating, content })
   })
 }
 
-/** 管理员口令校验。返回 enabled 与已换图数量。 */
-export function adminStatus(token) {
-  return request('/api/admin/status', { headers: { 'X-Admin-Token': token } })
-}
-
-/**
- * 传一张商品图。body 是 FormData，浏览器自己带 boundary，
- * 这里不能沿用 request 里那句 application/json，否则服务端解析不出来。
- */
-export async function uploadImage(itemId, file, token) {
+/** 给评价补一张图。先建评价再传图，图才有归属。 */
+export async function uploadReviewImage(reviewId, file) {
+  const form = new FormData()
+  form.append('file', file)
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 20000)
 
   try {
-    const form = new FormData()
-    form.append('file', file)
-    const resp = await fetch(`/api/admin/image/${itemId}`, {
+    const resp = await fetch(`/api/reviews/${reviewId}/image`, {
       method: 'POST',
       body: form,
-      signal: controller.signal,
-      headers: { 'X-Admin-Token': token }
+      signal: controller.signal
     })
     const body = await resp.json()
     if (body.code !== 0) {
@@ -104,7 +110,7 @@ export async function uploadImage(itemId, file, token) {
     return body.data
   } catch (err) {
     if (err.name === 'AbortError') {
-      throw new Error('上传等太久了，网络可能不太好')
+      throw new Error('传图等太久了，网络可能不太好')
     }
     throw err
   } finally {
@@ -112,10 +118,10 @@ export async function uploadImage(itemId, file, token) {
   }
 }
 
-/** 撤掉这个商品的图，退回线稿。 */
-export function resetImage(itemId, token) {
-  return request(`/api/admin/image/${itemId}`, {
-    method: 'DELETE',
-    headers: { 'X-Admin-Token': token }
+/** 结算下单。只传商品、数量、规格，金额由服务端重算，客户端一个价格字段都不传。 */
+export function placeOrder(cart, dining, remark) {
+  return request('/api/order', {
+    method: 'POST',
+    body: JSON.stringify({ cart, dining, remark })
   })
 }

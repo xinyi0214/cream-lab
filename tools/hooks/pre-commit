@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# 提交前密钥扫描。工具缺失时直接拦下提交，不静默跳过。
+# 换机器后按 README 的密钥扫描一节装一次 truffleHog，并设 core.hooksPath。
+
+set -uo pipefail
+
+find_tool() {
+  if command -v trufflehog >/dev/null 2>&1; then
+    command -v trufflehog
+    return 0
+  fi
+  local local_bin="$HOME/.local/bin/trufflehog"
+  if [ -x "$local_bin" ]; then
+    echo "$local_bin"
+    return 0
+  fi
+  local local_exe="$HOME/.local/bin/trufflehog.exe"
+  if [ -x "$local_exe" ]; then
+    echo "$local_exe"
+    return 0
+  fi
+  return 1
+}
+
+TOOL="$(find_tool || true)"
+if [ -z "$TOOL" ]; then
+  echo "提交被拦下：本机没有 truffleHog，密钥扫描不能跳过。"
+  echo "按 README 的密钥扫描一节装好后重试，或用 git commit --no-verify 明确承担风险。"
+  exit 1
+fi
+
+if [ -z "$(git diff --cached --name-only --diff-filter=ACM)" ]; then
+  exit 0
+fi
+
+# 只扫这次真正会入库的内容：把暂存区导出到临时目录再扫。
+# 早先直接扫工作区根目录，会把 node_modules、.venv、uploads 一并读，
+# 一次提交要跑几分钟；而且未暂存的改动也会被算进来，扫的不是要提交的东西。
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+git checkout-index -a --prefix="$TMP/"
+
+# --no-verification 连候选串一起报，本地宁可多报；CI 那边用 --only-verified 只报真密钥。
+HITS="$("$TOOL" filesystem "$TMP" --no-verification --results=verified,unknown \
+  --json 2>/dev/null | grep -c '"SourceMetadata"' || true)"
+
+if [ "${HITS:-0}" -gt 0 ]; then
+  echo "提交被拦下：要提交的内容里有 $HITS 处疑似密钥。"
+  echo "跑一次下面的命令看具体位置："
+  echo "  trufflehog filesystem . --no-verification --results=verified,unknown"
+  echo "确认是误报后再提交，或用 git commit --no-verify 明确承担风险。"
+  exit 1
+fi
+
+echo "密钥扫描通过"
+exit 0
