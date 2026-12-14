@@ -1842,3 +1842,35 @@ admin 路由三个端点，口令走环境变量，留空即关闭；
 
 1. 没引 Prettier。模板属性顺序、换行风格仍靠手写保持一致，要统一得单独来一次
 2. 组件渲染仍没有测试，ESLint 只能盖语法与命名
+
+## 2026-12-14 组件渲染测试 · jsdom 与行为断言
+
+**这一批做了什么**
+
+1. 装 `jsdom@31`、`@vue/test-utils@2.6`，vitest 配置加 vue 插件，才能编译 SFC
+2. 环境不全局切 jsdom，组件 spec 文件头写 `// @vitest-environment jsdom`，逻辑测试仍跑 node
+3. 新增 6 个组件测试文件 43 条：ProductCard 6、ComboCard 5、SpecSheet 8、
+   DetailSheet 9、ReviewSheet 7、CheckoutSheet 8
+4. 一律 `vi.mock` 掉接口，不打后端；pinia 用真 store 直接塞 state，不引 @pinia/testing
+5. 文档：docs/10 第 32 节记全过程，并在第 11.1 节末尾标注被取代；README 更新条数与跑法
+
+**验证**
+
+| 项目 | 结果 |
+|---|---|
+| 组件测试 | 43 条全过 |
+| 前端全量 | 18 文件 134 passed，3.78 秒 |
+| eslint | 无输出 |
+| 构建 | 通过，主包 128.82 kB，与改前一致 |
+| 后端 | 未动，347 passed |
+
+**踩的坑**
+
+1. 星星按钮只有 5 颗，测试里写 `[5]` 越界，报 undefined；改成 `[4]` 才对
+2. DetailSheet 的推荐要过滤掉当前这道，测试里得塞两条商品才能看出过滤生效
+3. 一开始想全局切 jsdom，12 个逻辑测试会跟着变慢，改成文件级声明
+
+**遗留**
+
+1. 还有 9 个组件没测：纯展示块与后台面板，行为少，按需再补
+2. 没做快照，样式回归仍靠截图核对

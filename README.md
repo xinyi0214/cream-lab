@@ -6,7 +6,7 @@
 
 四个能力层都已落地，M7 效果评估完成，M8 收尾进行中，前端单测已补。
 一句话点单、多轮改单、按人数预算配一桌、知识问答，四层各有真模型评测用例，
-四层共 82 条，v23 起连续两轮 82/82，分层见 `docs\20-评测报告.md`。前端 91 条单测，后端 347 条，
+四层共 82 条，v23 起连续两轮 82/82，分层见 `docs\20-评测报告.md`。前端 134 条测试，后端 347 条，
 两侧都进了 CI。
 
 菜单 12 类 45 道，带 5 个套餐、13 个过敏原标签与原料说明。
@@ -175,15 +175,19 @@ python -m pytest -q
 
 `requirements.txt` 只管运行期，ruff 钉在 `requirements-dev.txt`，部署不用装。
 
-前端静态检查与单测，只盖逻辑层，不引 jsdom：
+前端静态检查与测试。逻辑测试跑在 node 里，组件渲染测试按文件切换 jsdom：
 
 ```bash
 cd frontend
 npm ci               # 首次，按锁文件装
 npm run lint         # eslint，配置在 frontend/eslint.config.js
-npm test             # 跑一次
+npm test             # 跑一次，18 个文件 134 条
 npm run test:watch   # 改代码时盯着
 ```
+
+组件测试放在组件旁边，文件头写 `// @vitest-environment jsdom` 单独切环境，
+不把全局环境改成 jsdom，免得纯逻辑测试平白变慢。断的是行为：点了按钮抛什么事件、
+该显示的字出来没有。快照不做，改一句文案就红一片的测试最后只会被无脑更新。
 
 eslint 只引 js 推荐集加 vue 的 essential，不管属性顺序与缩进那类格式规则，
 理由写进 `frontend/eslint.config.js` 顶部：格式统一该交给 Prettier，这里只管会不会出错。
