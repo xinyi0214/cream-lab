@@ -1830,6 +1830,7 @@ admin 路由三个端点，口令走环境变量，留空即关闭；
 | 收口 | npm run lint 无输出，exit 0 |
 | 前端单测 | 91 passed，12 个文件 |
 | 构建 | 通过，主包 128.82 kB |
+| CI | run 49219115593 两 job success，eslint 无输出、91 passed、构建 351 毫秒 |
 
 **踩的坑**
 
