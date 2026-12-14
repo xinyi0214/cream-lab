@@ -1,0 +1,68 @@
+name: 测试
+
+# 单测门。与密钥扫描拆成两条工作流，互不牵连：
+# 密钥扫描要拉全历史，这条只拉当前提交，快且不碰密钥。
+# 真模型评测不进来，它要 DeepSeek Key、要花钱，也天然会抖，留本地手动跑。
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# 同一分支连推多次时，掐掉旧的，只留最新一次，省 runner 也省得看花眼
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: 后端 pytest
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v7
+
+      - name: 装 Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: 装依赖
+        run: pip install -r requirements.txt
+
+      # 用例全部打桩，不读 .env、不连 DeepSeek，空配置也能跑
+      - name: 跑单测
+        run: python -m pytest -q
+
+  frontend:
+    name: 前端 vitest
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v7
+
+      - name: 装 Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # 用 ci 不用 install，锁文件对不上直接失败，不偷偷改依赖
+      - name: 装依赖
+        run: npm ci
+
+      - name: 跑单测
+        run: npx vitest run
+
+      # 单测盖不到模板编译，构建挂了等于交付物挂了，顺手一起验
+      - name: 构建
+        run: npm run build

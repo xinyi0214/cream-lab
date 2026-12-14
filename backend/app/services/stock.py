@@ -31,6 +31,9 @@ def _connect() -> sqlite3.Connection:
     # 从 orders 模块读路径，测试改 orders.DB_PATH 时这里跟着变
     from app.services import orders
 
+    # 目录可能还不存在：新克隆的仓库里 data/ 是空的，只有订单写过才会建。
+    # 菜单接口会先读库存，缺这一行整张菜单就 500，orders 与 reviews 都有这句
+    orders.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(orders.DB_PATH), timeout=10)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")

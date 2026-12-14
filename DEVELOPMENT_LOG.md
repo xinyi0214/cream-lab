@@ -1733,3 +1733,38 @@ admin 路由三个端点，口令走环境变量，留空即关闭；
 **下一步**：四轮改动已一起提交（`fe07538`），推送后密钥扫描跑通，11 秒 success；
 之后按之前说的做 M8 的演示录屏脚本。CI 只有一条密钥扫描工作流，
 单元测试仍在本地跑，要进 CI 得另加一条 pytest 与 vitest 的工作流。
+
+## 2026-12-14 单测进 CI · 抓到本地假绿
+
+**这一批做了什么**
+
+1. 新增 `.github/workflows/tests.yml`：两个 job 并行，`后端 pytest` 与 `前端 vitest`，
+   前端顺带 `npm run build`。push 与 PR 到 main 都触发，同分支连推掐掉旧的
+2. Python 定 3.13，走 `pip` 缓存；Node 定 22，走 `npm ci` 与 npm 缓存，锁文件不同步直接红
+3. 密钥扫描那条的 `checkout@v4` 升到 v7，Node 20 弃用注解消失
+4. 真模型评测不进 CI，理由写在 README 的 CI 一节与 docs/10 第 29 节
+5. README 加 CI 一节，写清两条工作流各跑什么、为什么评测不进来
+6. 修掉 CI 首跑抓出的缺陷：`stock._connect` 缺建目录，干净检出上 11 条红
+7. 新增 `test_stock_connect_creates_missing_data_dir`，把路径指到不存在的父目录复现
+
+**验证**
+
+| 项目 | 结果 |
+|---|---|
+| 干净检出，修复前 | 335 passed，11 failed，全是 `unable to open database file` |
+| 干净检出，修复后 | 347 passed |
+| 干净检出前端 | `npm ci` 加 vitest 91 passed，build 通过，主包 128.79 kB |
+| 本机全量 | 347 passed，前端 91 passed |
+| CI 首跑 | `测试` 两个 job 均 success，密钥扫描同轮 success |
+
+**踩的坑**
+
+1. 本机一直绿，是因为 `backend/data/orders.db` 早就在。`git archive HEAD` 导出干净树才复现
+2. 空目录不进 git，`.gitignore` 只挡 `*.db` 不等于目录会进库
+3. 5 个测试文件把路径指到 `tmp_path`，`tmp_path` 存在，补测反而替缺口打了掩护
+4. 菜单接口先读库存，所以没有订单也会 500；缺口在 `stock`，暴露在菜单
+
+**遗留**
+
+1. 评测结果 json 仍靠人工入库，没有生成后自动清理或按版本归档的脚本
+2. CI 没跑 ruff 之类静态检查，项目本来也没引
