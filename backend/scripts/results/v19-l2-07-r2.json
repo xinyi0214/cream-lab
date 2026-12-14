@@ -1,0 +1,71 @@
+{
+  "tag": "v19-l2-07-r2",
+  "caps": {
+    "focus": true,
+    "plan": true,
+    "sweet_level": true,
+    "pydantic": 2,
+    "prompt": "1.7",
+    "tools": [
+      "add_item",
+      "add_combo",
+      "set_qty",
+      "set_spec",
+      "remove_item",
+      "clear_cart",
+      "checkout",
+      "plan_meal"
+    ]
+  },
+  "summary": {
+    "L2": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "unsupported": 0,
+      "error": 0,
+      "covered": 1,
+      "accuracy": 1.0,
+      "coverage": 1.0,
+      "degraded": 0,
+      "seconds": 1.9
+    }
+  },
+  "cases": [
+    {
+      "id": "L2-07",
+      "name": "推荐后指代",
+      "status": "pass",
+      "why": "问完推荐再说「就要你说的第一个」，得把推荐里的某一样加进去",
+      "bad": [],
+      "seconds": 1.95,
+      "degraded": false,
+      "cart": [
+        "抹茶卷×1"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "抹茶卷加了1份。",
+      "turns": [
+        {
+          "say": "有什么不甜的吗",
+          "reply": "甜度低的这几样可以看看：抹茶卷（甜度1）、黑森林（甜度1）、柠檬挞（甜度1）、抹茶冰淇淋（甜度1）、柚子慕斯（甜度1）、抹茶布丁（甜度1），还有饮品里的冰美式、拿铁、抹茶拿铁都是甜度1。\n\n想更清爽的话，抹茶卷配杯冰美式挺解腻的。",
+          "actions": [],
+          "rejected": []
+        },
+        {
+          "say": "就要你说的第一个",
+          "reply": "抹茶卷加了1份。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c03",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    }
+  ]
+}

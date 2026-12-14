@@ -1,0 +1,98 @@
+{
+  "tag": "v20-l2-03-r1",
+  "caps": {
+    "focus": true,
+    "plan": true,
+    "sweet_level": true,
+    "pydantic": 2,
+    "prompt": "1.7",
+    "tools": [
+      "add_item",
+      "add_combo",
+      "set_qty",
+      "set_spec",
+      "remove_item",
+      "clear_cart",
+      "checkout",
+      "plan_meal"
+    ]
+  },
+  "summary": {
+    "L2": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "unsupported": 0,
+      "error": 0,
+      "covered": 1,
+      "accuracy": 1.0,
+      "coverage": 1.0,
+      "degraded": 0,
+      "seconds": 3.6
+    }
+  },
+  "cases": [
+    {
+      "id": "L2-03",
+      "name": "焦点跟最后一单走",
+      "status": "pass",
+      "why": "车里有提拉米苏和冰美式，再说「再来一个」应该复制最后加的冰美式",
+      "bad": [],
+      "seconds": 3.6,
+      "degraded": false,
+      "cart": [
+        "提拉米苏×1",
+        "冰美式×2"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "好，冰美式再来1杯。",
+      "turns": [
+        {
+          "say": "一份提拉米苏",
+          "reply": "提拉米苏加了1份。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "再来一杯冰美式",
+          "reply": "冰美式加了1杯。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "d01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "再来一个",
+          "reply": "好，冰美式再来1杯。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "d01",
+              "qty": 1,
+              "spec": {
+                "temp": [
+                  "冰"
+                ],
+                "size": [
+                  "中杯"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "tag": "v18-l1-12-r1",
+  "caps": {
+    "focus": true,
+    "plan": true,
+    "sweet_level": true,
+    "pydantic": 2,
+    "prompt": "1.7",
+    "tools": [
+      "add_item",
+      "add_combo",
+      "set_qty",
+      "set_spec",
+      "remove_item",
+      "clear_cart",
+      "checkout",
+      "plan_meal"
+    ]
+  },
+  "summary": {
+    "L1": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "unsupported": 0,
+      "error": 0,
+      "covered": 1,
+      "accuracy": 1.0,
+      "coverage": 1.0,
+      "degraded": 0,
+      "seconds": 1.5
+    }
+  },
+  "cases": [
+    {
+      "id": "L1-12",
+      "name": "不存在商品",
+      "status": "pass",
+      "why": "菜单上没有榴莲千层，不许硬凑一个加进去；回复要点出这个名字，别装作点了",
+      "bad": [],
+      "seconds": 1.49,
+      "degraded": false,
+      "cart": [],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "菜单里没有榴莲千层，最接近的是草莓千层，要换成这个吗？",
+      "turns": [
+        {
+          "say": "来一份榴莲千层",
+          "reply": "菜单里没有榴莲千层，最接近的是草莓千层，要换成这个吗？",
+          "actions": [],
+          "rejected": [
+            {
+              "index": 0,
+              "type": "add_item",
+              "message": "原话里没有点这一样，顾客要的是榴莲千层，菜单里没有"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

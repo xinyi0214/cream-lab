@@ -1,0 +1,86 @@
+{
+  "tag": "v21-l2-22-r3",
+  "caps": {
+    "focus": true,
+    "plan": true,
+    "sweet_level": true,
+    "pydantic": 2,
+    "prompt": "1.8",
+    "tools": [
+      "add_item",
+      "add_combo",
+      "set_qty",
+      "set_spec",
+      "remove_addon",
+      "remove_item",
+      "clear_cart",
+      "checkout",
+      "plan_meal"
+    ]
+  },
+  "summary": {
+    "L2": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "unsupported": 0,
+      "error": 0,
+      "covered": 1,
+      "accuracy": 1.0,
+      "coverage": 1.0,
+      "degraded": 0,
+      "seconds": 1.5
+    }
+  },
+  "cases": [
+    {
+      "id": "L2-22",
+      "name": "减加料",
+      "status": "pass",
+      "why": "不要可可粉了，只减掉可可粉，奶油和数量都留着，价格跟着降回去",
+      "bad": [],
+      "seconds": 1.51,
+      "degraded": false,
+      "cart": [
+        "提拉米苏×1"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "提拉米苏去掉了可可粉。",
+      "turns": [
+        {
+          "say": "来一份提拉米苏，加可可粉和奶油",
+          "reply": "提拉米苏加了1份。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1,
+              "spec": {
+                "addon": [
+                  "可可粉",
+                  "奶油"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "不要可可粉了",
+          "reply": "提拉米苏去掉了可可粉。",
+          "actions": [
+            {
+              "type": "remove_addon",
+              "key": "c01|-|addon:可可粉+奶油|sweet:标准",
+              "addons": [
+                "可可粉"
+              ]
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    }
+  ]
+}

@@ -7,7 +7,10 @@ DeepSeek 有时返回标准 tool_calls，有时把动作写成正文里的 JSON�
 import json
 import re
 
-TOOL_NAMES = ("add_item", "set_qty", "set_spec", "remove_item", "clear_cart", "checkout", "add_combo")
+TOOL_NAMES = (
+    "add_item", "set_qty", "set_spec", "remove_addon", "remove_item",
+    "clear_cart", "checkout", "add_combo",
+)
 
 # L3 单独一个工具，不混进购物车动作里。
 # 它只传条件与可选的方案，最后由配餐器和校验层决定落什么，见 ADR-0011。
@@ -95,6 +98,30 @@ TOOLS: list[dict] = [
                     },
                 },
                 "required": ["spec"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "remove_addon",
+            "description": (
+                "把某一行的加料去掉，比如「不要可可粉了」「提拉米苏不加坚果碎」。"
+                "只减加料，不减数量也不删整行：「不要可可粉」不等于「提拉米苏不要了」。"
+                "addons 填要减掉的加料名，必须和菜单里写的一字不差。"
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "key": {"type": "string", "description": "购物车行的指纹，最精确"},
+                    "item_id": {"type": "string", "description": "不知道指纹时用商品 id 指代"},
+                    "addons": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "要减掉的加料名，例如 [\"可可粉\"]",
+                    },
+                },
+                "required": ["addons"],
             },
         },
     },

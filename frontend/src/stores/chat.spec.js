@@ -210,3 +210,37 @@ describe('失败处理', () => {
     expect(chat.pending).toBe(false)
   })
 })
+
+describe('被拦下的动作怎么提示', () => {
+  it('只有问句记录时不弹提示条', async () => {
+    sendChat.mockResolvedValue(
+      reply('双人下午茶里有：草莓千层、抹茶卷、拿铁、冰美式。', {
+        rejected: [{ index: 0, type: 'ask', message: '这句是在问，不是点单，没动购物车' }]
+      })
+    )
+    const chat = useChatStore()
+    const cart = useCartStore()
+
+    await chat.send('双人下午茶里有什么')
+
+    expect(chat.messages[1].text).toContain('草莓千层')
+    expect(cart.notice).toBe('')
+  })
+
+  it('有真的动作被拒时，提示条照旧显示那条', async () => {
+    sendChat.mockResolvedValue(
+      reply('菜单里没有榴莲千层。', {
+        rejected: [
+          { index: 0, type: 'ask', message: '这句是在问，不是点单，没动购物车' },
+          { index: 1, type: 'add_item', message: '原话里没有点这一样' }
+        ]
+      })
+    )
+    const chat = useChatStore()
+    const cart = useCartStore()
+
+    await chat.send('来一份榴莲千层')
+
+    expect(cart.notice).toBe('原话里没有点这一样')
+  })
+})

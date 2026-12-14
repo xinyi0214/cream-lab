@@ -323,3 +323,12 @@ def test_remove_with_live_focus_is_not_blocked(monkeypatch) -> None:
 
     assert len(data["cart"]) == 1, "焦点明确时按焦点办，不该再问"
     assert data["cart"][0]["item_id"] == "d01"
+
+
+def test_claims_done_skips_hedged_recommendation() -> None:
+    """「要哪个我再给你加」是推荐，不是完成态。按完成态改口会把整段推荐废掉。"""
+    from app.ai.agent import _claims_done
+
+    assert _claims_done("不甜的有抹茶卷、黑森林、柠檬挞，要哪个我再给你加") is False
+    assert _claims_done("好，给你加了1份提拉米苏") is True
+    assert _claims_done("提拉米苏再加1份") is True

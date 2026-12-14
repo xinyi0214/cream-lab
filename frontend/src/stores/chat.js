@@ -64,8 +64,11 @@ export const useChatStore = defineStore('chat', () => {
       slot.pending = false
       focus.value = data.focus || null
       cart.adopt(data.cart, data.totals)
-      if (data.rejected?.length) {
-        cart.notice = data.rejected[0].message
+      // type 为 ask 的记录是「顾客在提问、动作没执行」，属于服务端内部诊断，
+      // 顾客只是问了一句，不该看到底部弹一条被拒提示。
+      const rejected = (data.rejected || []).find((row) => row.type !== 'ask')
+      if (rejected) {
+        cart.notice = rejected.message
       }
     } catch (err) {
       slot.pending = false

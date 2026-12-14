@@ -1,0 +1,63 @@
+{
+  "tag": "v19-l1-17-r1",
+  "caps": {
+    "focus": true,
+    "plan": true,
+    "sweet_level": true,
+    "pydantic": 2,
+    "prompt": "1.7",
+    "tools": [
+      "add_item",
+      "add_combo",
+      "set_qty",
+      "set_spec",
+      "remove_item",
+      "clear_cart",
+      "checkout",
+      "plan_meal"
+    ]
+  },
+  "summary": {
+    "L1": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "unsupported": 0,
+      "error": 0,
+      "covered": 1,
+      "accuracy": 1.0,
+      "coverage": 1.0,
+      "degraded": 0,
+      "seconds": 0.7
+    }
+  },
+  "cases": [
+    {
+      "id": "L1-17",
+      "name": "问套餐内容不动车",
+      "status": "pass",
+      "why": "只问套餐里有什么，念出成员就行，不该往车里加东西",
+      "bad": [],
+      "seconds": 0.7,
+      "degraded": false,
+      "cart": [],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "双人下午茶里有：草莓千层×1、抹茶卷×1、拿铁×1、冰美式×1，两甜两饮，两个人分着吃刚好。",
+      "turns": [
+        {
+          "say": "双人下午茶里有什么",
+          "reply": "双人下午茶里有：草莓千层×1、抹茶卷×1、拿铁×1、冰美式×1，两甜两饮，两个人分着吃刚好。",
+          "actions": [],
+          "rejected": [
+            {
+              "index": 0,
+              "type": "ask",
+              "message": "这句是在问，不是点单，没动购物车"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

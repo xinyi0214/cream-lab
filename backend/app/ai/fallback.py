@@ -83,6 +83,10 @@ SPEC_INTENT = ("换成", "改成", "换个", "换", "改", "加", "再多点", "
 # 别名后面跟这些字，说明说的是加料不是那个商品。「可可」是热可可的别名，
 # 但「可可粉」是提拉米苏的加料，两者得分开。
 ADDON_TAIL = ("粉", "碎", "酱", "粒", "片", "干")
+
+# 减加料的否定说法。前否定「不要可可粉」、后否定「可可粉不要了」都收。
+# 和删单的区别只在被否定的那个词上：被否定的是加料选项就减料，是商品名就删行。
+ADDON_NEG = ("不要加", "不要", "不加", "别加", "别放", "不放", "不用", "去掉", "减去", "减掉")
 NUM = r"(?:\d+|[一二两三四五六七八九十])"
 UNIT = r"(?:个|份|杯|球|块|只|盒|支|杯装)?"
 
@@ -98,7 +102,7 @@ ANAPHORA_REMOVE = (
 )
 
 
-def _wants_clear(text: str) -> bool:
+def wants_clear(text: str) -> bool:
     """整车清空判定。宁严勿宽：误清空比没清空严重得多。"""
     if any(word in text for word in CLEAR_STRICT):
         return True
@@ -186,6 +190,63 @@ def _is_remove(text: str, token: str) -> bool:
     return False
 
 
+def _addon_options(item) -> list[str]:
+    """这个商品能去掉的可选东西：菜单里所有多选组的选项。
+
+    甜品只有加料，蛋糕只有装饰，一款商品通常一组；这里取全部多选组，
+    将来一款商品同时有加料和装饰也不会漏认。
+    """
+    labels: list[str] = []
+    for group in item.specs:
+        if group.type == "multi":
+            labels.extend(option.label for option in group.options)
+    return labels
+
+
+def _addon_labels() -> list[str]:
+    """菜单里出现过的全部加料名，长的排前面。"""
+    labels: set[str] = set()
+    for item in menu_service.get_items():
+        labels.update(_addon_options(item))
+    return sorted(labels, key=len, reverse=True)
+
+
+def _inside_item_name(text: str, label: str, at: int) -> bool:
+    """这个加料名是不是某个商品名的开头。
+
+    「不要草莓千层」说的是删那款，不是把草莓这个加料减掉；
+    「不要草莓了」后面没有「千层」，才是减加料。
+    """
+    tail = text[at + len(label) :]
+    for item in menu_service.get_items():
+        if item.name.startswith(label) and tail.startswith(item.name[len(label) :]):
+            return True
+    return False
+
+
+def _drop_addons(text: str, item=None) -> list[str]:
+    """这句要减哪些加料。给了 item 就只在这一行的加料里认。
+
+    前否定「不要可可粉」和后否定「可可粉不要了」都收。只有加料名前面或后面
+    紧贴否定词才算，隔开的「提拉米苏我有点不想要了」不会误判成减料。
+    """
+    labels = _addon_options(item) if item is not None else _addon_labels()
+    found: list[str] = []
+    for label in labels:
+        at = text.find(label)
+        while at >= 0:
+            if not _inside_item_name(text, label, at):
+                before = text[max(0, at - len("不要加")) : at]
+                after = text[at + len(label) : at + len(label) + len("不要加")]
+                if any(before.endswith(neg) for neg in ADDON_NEG) or any(
+                    after.startswith(neg) for neg in ADDON_NEG
+                ):
+                    found.append(label)
+                    break
+            at = text.find(label, at + 1)
+    return found
+
+
 def _spec_for(item, text: str) -> dict[str, list[str]]:
     """在剩余文本里找规格词。说「不要X」「不加X」的不选。"""
     spec: dict[str, list[str]] = {}
@@ -226,6 +287,36 @@ def _spec_change(item, text: str) -> dict[str, list[str]] | None:
     if not any(word in text for word in SPEC_INTENT):
         return None
     return _spec_for(item, text) or None
+
+
+def _drop_single(item, line, text: str) -> tuple[dict[str, list[str]] | None, str]:
+    """单选组的「不要X」。单选不能空着，所以只能落成同组的另一个值。
+
+    能落成默认值就直接改：「不要大杯了」是换成中杯。
+    要去掉的正好是默认值就没有默认可回，这时候只能问一句换哪个，
+    不能把「这份默认就是冰的」当成已经办了。
+    """
+    spec: dict[str, list[str]] = {}
+    conflicts: list[str] = []
+    for group in item.specs:
+        if group.type != "single":
+            continue
+        current = list(line.spec.get(group.key) or [])
+        for option in group.options:
+            label = option.label
+            if label not in current or label not in text:
+                continue
+            if not re.search(
+                f"(不要|不加|别加|去掉|不用){label}|{label}(不要|不用|去掉|不加|别加)", text
+            ):
+                continue
+            default = group.default
+            others = [other.label for other in group.options if other.label != label]
+            if default and default != label:
+                spec[group.key] = [default]
+            elif others:
+                conflicts.append(f"这份默认就是{label}，要换成{'还是'.join(others[:2])}？")
+    return (spec or None), "；".join(conflicts)
 
 
 def _resolve_target(lines: list[CartLine], focus: Focus | None) -> CartLine | None:
@@ -291,6 +382,7 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
         return [], "你是想加点什么？"
 
     actions: list[dict] = []
+    ask = ""
 
     # 先认「来问事」的句子，再认点单。顺序反了会出事：
     # 「提拉米苏放到明天还能吃吗」里有商品名，按点单走就会真给顾客加一份。
@@ -308,7 +400,7 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
         if handled is not None:
             return handled
 
-    if _wants_clear(text):
+    if wants_clear(text):
         actions.append({"type": "clear_cart"})
         return actions, "行，购物车清空了，重新点吧。"
 
@@ -329,6 +421,13 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
         token = _hit_token(text, item)
         if token is None:
             continue
+        # 减加料排在删单前面：「提拉米苏不要红豆」里红豆是加料，不是要删整行。
+        # 定行交给 addon.resolve，这里只给「减什么」，不猜是哪一行。
+        drops = _drop_addons(text, item)
+        if drops:
+            actions.append({"type": "remove_addon", "addons": drops})
+            matched = [row for row in matched if row[0] != item.id]
+            continue
         tail = text[text.find(token) + len(token) :][:8]
         if _is_remove(text, token):
             actions.append({"type": "remove_item", "key": line.key})
@@ -338,10 +437,16 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
         # 所以先确认这句里没有「一份」「两杯」这类数量。
         if not _looks_like_qty(text):
             change = _spec_change(item, text)
-            if change:
-                actions.append({"type": "set_spec", "key": line.key, "spec": change})
+            # 单选组的「不要大杯了」不带换法词，_spec_change 认不出来，单独走一条；
+            # 两句都是改这一行时合起来发，别让「不要大杯，要热的」只改了一半
+            drop_spec, drop_ask = _drop_single(item, line, text)
+            if change or drop_spec:
+                actions.append(
+                    {"type": "set_spec", "key": line.key, "spec": {**(change or {}), **(drop_spec or {})}}
+                )
                 matched = [row for row in matched if row[0] != item.id]
                 continue
+            ask = ask or drop_ask
         hit = re.search(f"(改成|换成|要){NUM}", text)
         if hit or re.search(f"{NUM}{UNIT}$", tail):
             qty = _to_int(re.sub(UNIT, "", (hit.group() if hit else "").replace("改成", "").replace("换成", "").replace("要", "")) or "1")
@@ -350,6 +455,13 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
                 qty = _to_int(re.sub(UNIT, "", tail_hit.group())) if tail_hit else qty
             actions.append({"type": "set_qty", "key": line.key, "qty": qty})
             matched = [row for row in matched if row[0] != item.id]
+
+    # 没点商品名的减料：「不要可可粉了」。给不给 key 都行，定行统一交给 addon.resolve，
+    # 车里为空也照说，好过回一句「没听清」。
+    if not actions and not matched:
+        drops = _drop_addons(text)
+        if drops:
+            actions.append({"type": "remove_addon", "addons": drops})
 
     # 没有商品名时，靠焦点或单车定位那一行，再看这句是改规格还是改量。
     # 早先这里只认带商品名的句子，顾客说「换成冰的」「改成三份」都答不上来，
@@ -360,8 +472,14 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
             item = menu_service.get_item(target.item_id)
             if item is not None and not _looks_like_qty(text):
                 change = _spec_change(item, text)
-                if change:
-                    actions.append({"type": "set_spec", "key": target.key, "spec": change})
+                # 没点名商品、只说要去的那个选项：比如焦点那杯大杯美式说「不要大杯了」
+                drop_spec, drop_ask = _drop_single(item, target, text)
+                if change or drop_spec:
+                    actions.append(
+                        {"type": "set_spec", "key": target.key,
+                         "spec": {**(change or {}), **(drop_spec or {})}}
+                    )
+                ask = ask or drop_ask
         if not actions:
             qty_hit = re.search(f"(?:改成|换成|调成)({NUM})", text)
             if qty_hit:
@@ -387,6 +505,10 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
         actions.append({"type": "checkout"})
 
     if not actions:
+        # 单选组要去掉的就是默认值，没有默认可回，只能问一句换哪个。
+        # 这句要排在知识库前面：它不是知识问答，是这一单没定下来。
+        if ask:
+            return [], ask
         # 知识库里有固定口径的，直接答，别让顾客在断网时连营业时间都问不到。
         # 只有在没匹配到任何商品、也没产生动作时才走这里，不会抢点单的话。
         hit = knowledge.match(text)

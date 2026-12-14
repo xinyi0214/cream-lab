@@ -195,6 +195,19 @@ def check(expect, result) -> tuple:
                 if label not in got:
                     bad.append(f"{item_id} 的 {key} 应含「{label}」，实际 {got or '空'}")
 
+    # 减料要验「没有了」，只验还留着什么会漏掉「减了但没减掉」
+    for item_id, groups in (expect.get("spec_not") or {}).items():
+        row = next((line for line in cart if line.item_id == item_id), None)
+        if row is None:
+            bad.append(f"{item_id} 不在车里，规格无从校验")
+            continue
+        spec = dict(getattr(row, "spec", None) or {})
+        for key, labels in groups.items():
+            got = list(spec.get(key) or [])
+            for label in labels:
+                if label in got:
+                    bad.append(f"{item_id} 的 {key} 不该还有「{label}」，实际 {got}")
+
     if expect.get("plan") == "some" and plan is None:
         bad.append("应该有配餐结果，实际没有")
     if expect.get("plan") == "none" and plan is not None:

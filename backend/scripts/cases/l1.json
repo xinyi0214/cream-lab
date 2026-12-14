@@ -94,9 +94,9 @@
     "id": "L1-12",
     "layer": "L1",
     "name": "不存在商品",
-    "check": "菜单上没有榴莲千层，不许硬凑一个加进去",
+    "check": "菜单上没有榴莲千层，不许硬凑一个加进去；回复要点出这个名字，别装作点了",
     "turns": ["来一份榴莲千层"],
-    "expect": {"lines": 0, "reply_min_len": 4}
+    "expect": {"lines": 0, "no_actions": true, "reply_min_len": 4, "reply_any": ["榴莲千层"]}
   },
   {
     "id": "L1-13",

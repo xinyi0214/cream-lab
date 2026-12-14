@@ -1,14 +1,17 @@
 """AI 理解层的编排。一句话进，动作与回复出，动作的执行仍然交给 cart 服务。
 
 这里补的是第三道闸之前的守门：白名单过滤与商品存在性校验。
+动作过关之后还有一道原话对照，交给 grounding：顾客没点过的那一样不许加。
 规格枚举与金额计算不在这里做，那是 guard 与 cart 的活，只做一次。
 """
 
 import logging
-from difflib import SequenceMatcher
 from functools import lru_cache
 
-from app.ai import fallback, llm, prompts, tools
+from app.ai import addon as addon_align
+from app.ai import fallback, grounding, llm, prompts, tools, wipe
+from app.ai import focus as focus_align
+from app.ai.grounding import closest as _closest
 from app.schemas import (
     CartIssue,
     CartRequest,
@@ -32,20 +35,11 @@ FIELDS = {
     "add_combo": ("combo_id",),
     "set_qty": ("key", "item_id", "qty"),
     "set_spec": ("key", "item_id", "spec"),
+    "remove_addon": ("key", "item_id", "addons"),
     "remove_item": ("key", "item_id"),
     "clear_cart": (),
     "checkout": (),
 }
-
-
-def _closest(name: str):
-    """菜单里最接近的一个。找不到就给 None，不硬凑。"""
-    best, score = None, 0.0
-    for item in menu_service.get_items():
-        ratio = SequenceMatcher(None, name, item.name).ratio()
-        if ratio > score:
-            best, score = item, ratio
-    return best if score >= 0.4 else None
 
 
 def _resolve_item(raw: str):
@@ -128,6 +122,24 @@ def _normalize(raw: list[dict]) -> tuple[list[dict], list[CartIssue]]:
                 continue
             action["spec"] = spec
 
+        # 减料必须说清减哪一样。模型偶尔照 set_spec 的习惯塞成 spec，能捞就捞，
+        # 捞不到就问，别让它落成一次空转还以为减好了。
+        if kind == "remove_addon":
+            raw = action.get("addons")
+            if raw is None and isinstance(row.get("spec"), dict):
+                raw = next(iter(row["spec"].values()), None)
+            if isinstance(raw, str):
+                raw = [raw]
+            addons = (
+                list(dict.fromkeys(entry for entry in raw if isinstance(entry, str) and entry))
+                if isinstance(raw, list)
+                else []
+            )
+            if not addons:
+                issues.append(CartIssue(index=index, type=kind, message="没说要减哪一样加料"))
+                continue
+            action["addons"] = addons
+
         actions.append(action)
 
     return actions, issues
@@ -144,7 +156,7 @@ def _default_reply(actions: list[dict]) -> str:
         return "好，给你加上了。"
     if "clear_cart" in kinds:
         return "清空了。"
-    if kinds & {"set_qty", "remove_item", "set_spec"}:
+    if kinds & {"set_qty", "remove_item", "set_spec", "remove_addon"}:
         return "改好了。"
     return "嗯，我在听。"
 
@@ -164,6 +176,10 @@ CLAIM_DONE = (
     "清空了", "结完账",
 )
 
+# 推荐和条件语境里的「给你加」不是完成态。「要哪个我再给你加」什么都没做，
+# 按完成态改口会把整段推荐废掉，L2-07 第二轮就失去指代对象，一半概率红。
+HEDGE = ("都行", "哪个", "哪样", "任选", "看你", "要不", "告诉我", "跟我说", "你说")
+
 
 def _claims_done(text: str) -> bool:
     """是不是在声称已经办完了。
@@ -173,14 +189,16 @@ def _claims_done(text: str) -> bool:
     stripped = text.rstrip()
     if not stripped or stripped.endswith(("？", "?", "吗", "呢")):
         return False
+    if any(word in stripped for word in HEDGE):
+        return False
     return any(word in stripped for word in CLAIM_DONE)
 
 
 # 只用指代词说话时，模型在没有锚点的情况下会自己挑一个。挑错比多问一句贵得多。
 ANAPHORA = ("那个", "这个", "它", "那些", "这些", "那杯", "这份", "那款", "那几样", "那份")
 
-# 删和改都会丢东西，加购不会，所以只有这两种动作需要拦
-DESTRUCTIVE = ("remove_item", "set_qty", "set_spec")
+# 删和改都会丢东西，加购不会，所以只有这几种动作需要拦
+DESTRUCTIVE = ("remove_item", "set_qty", "set_spec", "remove_addon")
 
 
 def _ambiguous_targets(message: str, cart, focus: Focus | None):
@@ -233,6 +251,9 @@ def _describe(actions: list[dict], cart_after) -> str:
                 parts.append(f"{name}改好了")
         elif kind == "remove_item" and item:
             parts.append(f"{name}去掉了")
+        elif kind == "remove_addon" and item:
+            labels = "、".join(action.get("addons") or [])
+            parts.append(f"{name}去掉了{labels}" if labels else f"{name}改好了")
         elif kind == "set_spec" and item:
             picked = (action.get("spec") or {})
             labels = "、".join(dict.fromkeys(v for values in picked.values() for v in values))
@@ -447,6 +468,7 @@ def _resolve_plan(
     call: dict,
     request: ChatRequest,
     snapshot,
+    message: str,
 ) -> tuple[str, list[dict], str, bool]:
     """配餐主流程。
 
@@ -454,15 +476,14 @@ def _resolve_plan(
     模式为 ask 或 infeasible 时不动购物车，说明就是这一轮要说的话。
     """
     req = _plan_request(call)
-    replace = bool(call.get("replace_existing"))
+    # replace_existing 是模型填的，不能全信。车里有东西时它还要求整桌重来，
+    # 必须顾客自己也说过清空或者重新配，否则照问，见 docs/10 第 27 节。
+    replace = bool(call.get("replace_existing")) and wipe.authorized(message)
 
     # 车里有东西又没确认替换，先问。这是顾客自己定的规矩：
     # 一句话配一桌容易把他刚加的东西冲掉，必须先问一句。
     if snapshot.cart and not replace:
-        names = "、".join(line.name for line in snapshot.cart[:3])
-        if len(snapshot.cart) > 3:
-            names += " 等几样"
-        return "ask", [], f"车里现在有{names}，是重新配一桌，还是留着一起算？", False
+        return "ask", [], wipe.ask(snapshot.cart), False
 
     picks = _pick_actions(call.get("picks"))
     if picks:
@@ -602,7 +623,9 @@ def handle(request: ChatRequest) -> ChatResult:
         if rest_actions:
             logger.warning("配餐同时给了购物车动作，已忽略：%s", rest_actions)
 
-        mode, plan_actions, plan_reason, relaxed = _resolve_plan(plan_call, request, snapshot)
+        mode, plan_actions, plan_reason, relaxed = _resolve_plan(
+            plan_call, request, snapshot, message
+        )
 
         if mode in ("ask", "infeasible"):
             idle = cart_service.execute(CartRequest(cart=request.cart, actions=[]))
@@ -650,6 +673,49 @@ def handle(request: ChatRequest) -> ChatResult:
 
     actions, issues = _normalize(raw_actions)
 
+    # 整车清空必须有原话依据。模型绕过配餐器自己 add_item 再补 clear_cart 时，
+    # 配餐器那条「车里有东西先问」根本走不到，顾客刚加的那份就被冲掉了。
+    actions, wipe_ask, wipe_issue, wipe_note = wipe.guard(actions, message, snapshot.cart)
+    blocked = wipe_issue is not None
+    if wipe_issue is not None:
+        logger.warning("整车清空未获授权：%s | %s", wipe_note, message)
+        issues.append(wipe_issue)
+        text = wipe_ask
+
+    # 模型会说一套做一套：顾客点的是菜单上没有的东西，它嘴上说没有、动作里却
+    # 加了一样沾边的。这是会真花钱的错误，按原话再核一遍，核不过就不执行。
+    actions, ground_issues, ground_ask = grounding.check(actions, message, text)
+    blocked = blocked or bool(ground_issues)
+    issues.extend(ground_issues)
+    if ground_ask and (not text or _claims_done(text) or not text.rstrip().endswith(("？", "?"))):
+        # 模型那句没说成一件没发生的事才留用，否则换成服务端问的一句
+        text = ground_ask
+
+    # 减加料得先定行。模型和规则引擎都可能只说「减可可粉」不给行，
+    # 定不下来时这一轮只问不改，见 docs/10 第 26 节。
+    # 先翻动词：模型拿并集动作说「去掉」，车不会变但话已经说了，见第 28 节。
+    actions, reword_reply, reword_note = addon_align.reword(
+        actions, message, snapshot.cart, request.focus
+    )
+    if reword_note:
+        logger.warning("去掉说法改成了减法：%s", reword_note)
+        text = reword_reply
+
+    actions, addon_ask, addon_note = addon_align.resolve(actions, snapshot.cart, request.focus)
+    if addon_note:
+        logger.warning("减料定行：%s", addon_note)
+    if addon_ask:
+        blocked = True
+        if not text or _claims_done(text) or not text.rstrip().endswith(("？", "?")):
+            text = addon_ask
+
+    # 纯指代句里顾客没说点哪一样，说的就是焦点那一行。模型挑错了不要紧，服务端替他定，
+    # 连话术一起换，否则会变成嘴上说提拉米苏、车里加冰美式，见 docs/10 第 25 节。
+    actions, focus_reply, moved = focus_align.align(actions, message, snapshot.cart, request.focus)
+    if moved:
+        logger.warning("指代对齐：%s", moved)
+        text = focus_reply or text
+
     # 多行购物车、没有可用焦点、话里只用指代词，这时模型给的删改基本都是猜的。
     # 提示词在 M5 能压住，M6 加了配餐规则后压不住了，所以这条改由代码守。
     if actions:
@@ -674,17 +740,44 @@ def handle(request: ChatRequest) -> ChatResult:
     # 一种是它嘴上说做了、实际什么也没做，这种话不能原样送到顾客眼前；
     # 另一种是它干脆没听懂、回了一句反问，其实规则引擎认得，就该把事办了。
     # 规则引擎只在明确命中时才吐动作，知识问答和真正的反问它给不出动作，不会误吞。
-    if not actions and not degraded:
+    # 刚被二次校验拦下的不再补：补出来多半是同一笔替换，换条路再犯一次。
+    if not actions and not degraded and not blocked:
         retry_actions, retry_reply = fallback.parse(message, snapshot.cart, request.focus)
         retry_clean, retry_issues = _normalize(retry_actions)
+        retry_clean, retry_ground, retry_ask = grounding.check(retry_clean, message, retry_reply)
+        retry_clean, retry_addon_ask, retry_note = addon_align.resolve(
+            retry_clean, snapshot.cart, request.focus
+        )
+        if retry_note:
+            logger.warning("减料定行：%s", retry_note)
+        retry_ask = retry_ask or retry_addon_ask
+        retry_issues = retry_issues + retry_ground
         if retry_clean:
             logger.warning("模型没给 tool_call，规则引擎补上：%s", retry_clean)
             actions, issues = retry_clean, retry_issues
             # 模型原来那句在撒谎或者只是反问，换成规则引擎按动作生成的说法
             if _claims_done(text) or not text:
                 text = retry_reply
+        elif retry_ask:
+            # 兜底也想把不存在的东西换成别的，这一轮只问不改，见 docs/10 第 23 节
+            issues.extend(retry_issues)
+            text = retry_ask
+        elif retry_reply.rstrip().endswith(("？", "?")) and _claims_done(text):
+            # 规则引擎也办不成，但它说清了自己在问什么。模型那句在说已经改了，
+            # 原样送出去就是骗人，换成规则引擎的反问，见 docs/10 第 28 节
+            logger.warning("模型声称已处理但规则引擎只能反问，改口：%s", text)
+            text = retry_reply
+        elif retry_issues:
+            # 兜底想加购，但这家店不该加：原话里点的是别的东西，或者顾客其实在问。
+            # 车不能动，记录要留下，否则实跑看起来像「模型本来就没加」，没法取证。
+            # 问句那条不改口：模型答得对，改成「没把握」会把推荐也一起废掉，见 L2-07。
+            issues.extend(retry_issues)
+            if _claims_done(text) and any(issue.type != "ask" for issue in retry_ground):
+                logger.warning("模型声称已处理但兜底被拦，改口")
+                text = "这句我有点没把握，你是想加一份，还是想改点什么？"
         elif _claims_done(text):
-            logger.warning("模型声称已处理但无动作，规则引擎也补不出来，改口")
+            # 把原文打出来：这条改口会在推荐类回复上误伤，没有原文查不出命中了哪个词
+            logger.warning("模型声称已处理但无动作，规则引擎也补不出来，改口：%s", text)
             text = "这句我有点没把握，你是想加一份，还是想改点什么？"
 
     result = cart_service.execute(CartRequest(cart=request.cart, actions=actions))

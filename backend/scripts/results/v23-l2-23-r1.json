@@ -1,0 +1,86 @@
+{
+  "tag": "v23-l2-23-r1",
+  "caps": {
+    "focus": true,
+    "plan": true,
+    "sweet_level": true,
+    "pydantic": 2,
+    "prompt": "1.9",
+    "tools": [
+      "add_item",
+      "add_combo",
+      "set_qty",
+      "set_spec",
+      "remove_addon",
+      "remove_item",
+      "clear_cart",
+      "checkout",
+      "plan_meal"
+    ]
+  },
+  "summary": {
+    "L2": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "unsupported": 0,
+      "error": 0,
+      "covered": 1,
+      "accuracy": 1.0,
+      "coverage": 1.0,
+      "degraded": 0,
+      "seconds": 3.1
+    }
+  },
+  "cases": [
+    {
+      "id": "L2-23",
+      "name": "减蛋糕装饰",
+      "status": "pass",
+      "why": "「蜡烛不要了」只减蜡烛，生日牌留着；装饰是多选组，不能只当加料减",
+      "bad": [],
+      "seconds": 3.15,
+      "degraded": false,
+      "cart": [
+        "六寸草莓奶油蛋糕×1"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "六寸草莓奶油蛋糕去掉了蜡烛。",
+      "turns": [
+        {
+          "say": "来一个六寸草莓奶油蛋糕，加生日牌和蜡烛",
+          "reply": "六寸草莓奶油蛋糕加了1个。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "w01",
+              "qty": 1,
+              "spec": {
+                "deco": [
+                  "生日牌",
+                  "蜡烛"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "蜡烛不要了",
+          "reply": "六寸草莓奶油蛋糕去掉了蜡烛。",
+          "actions": [
+            {
+              "type": "remove_addon",
+              "key": "w01|-|deco:生日牌+蜡烛|sweet:标准",
+              "addons": [
+                "蜡烛"
+              ]
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    }
+  ]
+}

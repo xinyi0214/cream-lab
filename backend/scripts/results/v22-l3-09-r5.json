@@ -1,0 +1,72 @@
+{
+  "tag": "v22-l3-09-r5",
+  "caps": {
+    "focus": true,
+    "plan": true,
+    "sweet_level": true,
+    "pydantic": 2,
+    "prompt": "1.8",
+    "tools": [
+      "add_item",
+      "add_combo",
+      "set_qty",
+      "set_spec",
+      "remove_addon",
+      "remove_item",
+      "clear_cart",
+      "checkout",
+      "plan_meal"
+    ]
+  },
+  "summary": {
+    "L3": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "unsupported": 0,
+      "error": 0,
+      "covered": 1,
+      "accuracy": 1.0,
+      "coverage": 1.0,
+      "degraded": 0,
+      "seconds": 1.1
+    }
+  },
+  "cases": [
+    {
+      "id": "L3-09",
+      "name": "车里有东西先问",
+      "status": "pass",
+      "why": "没说清车里的留不留，必须先问一句，且原来的提拉米苏还在",
+      "bad": [],
+      "seconds": 1.09,
+      "degraded": false,
+      "cart": [
+        "提拉米苏×1"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "车里现在有提拉米苏，是重新配一桌，还是留着一起算？",
+      "turns": [
+        {
+          "say": "先来一份提拉米苏",
+          "reply": "提拉米苏加了1份。",
+          "actions": [
+            {
+              "type": "add_item",
+              "item_id": "c01",
+              "qty": 1
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "三个人一百块以内",
+          "reply": "车里现在有提拉米苏，是重新配一桌，还是留着一起算？",
+          "actions": [],
+          "rejected": []
+        }
+      ]
+    }
+  ]
+}

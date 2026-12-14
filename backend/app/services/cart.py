@@ -151,6 +151,78 @@ def _apply_combo(lines, action, index, rejected, warnings) -> None:
         _merge(lines, _make_line(item, spec, pick.qty, combo.id))
 
 
+def _apply_remove_addon(lines, action, index, rejected, warnings) -> None:
+    """把一行里的某个加料减掉，数量不动。
+
+    减料和加料不是一个方向的合并，不能塞进 set_spec 的并集里：那样「不要可可粉」
+    会被并成「还要可可粉」。单独一个动作，减完按新规格重造行，价格随之降回去。
+
+    说到减、实际没得减的，一律说清楚，不当成成功：
+    「本来就没加」和「减掉了」在顾客那边是两件事，不能混。
+    """
+    pos = _find(lines, action)
+    if pos is None:
+        rejected.append(CartIssue(index=index, type=action.type, message="购物车里找不到这一项"))
+        return
+
+    line = lines[pos]
+    item = menu_service.get_item(line.item_id)
+    if item is None:
+        rejected.append(CartIssue(index=index, type=action.type,
+                                  message=f"菜单里没有 {line.item_id}，这行先清掉"))
+        lines.pop(pos)
+        return
+
+    groups = [spec for spec in item.specs if spec.type == "multi"]
+    if not groups:
+        rejected.append(CartIssue(index=index, type=action.type,
+                                  message=f"{item.name}没有可以去掉的选项"))
+        return
+
+    drop = list(dict.fromkeys(label for label in (action.addons or []) if label))
+    if not drop:
+        rejected.append(CartIssue(index=index, type=action.type, message="没说要减哪一样"))
+        return
+
+    # 多选组可能不止一组：甜品只有加料，蛋糕只有装饰。按标签认组，
+    # 不取第一组，将来一款商品同时有加料和装饰时才不会减错组。
+    group = next(
+        (spec for spec in groups if any(label in {o.label for o in spec.options} for label in drop)),
+        None,
+    )
+    if group is None:
+        allowed = "、".join(option.label for spec in groups for option in spec.options)
+        rejected.append(CartIssue(index=index, type=action.type,
+                                  message=f"{item.name}能去掉的是 {allowed}，没有 {'、'.join(drop)}"))
+        return
+
+    allowed = [option.label for option in group.options]
+    unknown = [label for label in drop if label not in allowed]
+    if unknown:
+        rejected.append(CartIssue(index=index, type=action.type,
+                                  message=f"{item.name}的{group.label}里没有 {'、'.join(unknown)}"))
+        return
+
+    current = list(line.spec.get(group.key) or [])
+    missing = [label for label in drop if label not in current]
+    remain = [label for label in current if label not in drop]
+    if missing:
+        # 只报没减成的那几样，真减掉的照样减。一句话说完，别让顾客以为全失败了
+        rejected.append(CartIssue(index=index, type=action.type,
+                                  message=f"{item.name}这份本来就没有 {'、'.join(missing)}"))
+        if remain == current:
+            return
+
+    merged = {key: list(values) for key, values in line.spec.items()}
+    merged[group.key] = remain
+    spec, notes = sanitize_spec(item, merged)
+    warnings.extend(CartIssue(index=index, type=action.type, message=note) for note in notes)
+
+    fresh = _make_line(item, spec, line.qty, line.combo_id)
+    lines.pop(pos)
+    _merge(lines, fresh)
+
+
 def _apply_set_qty(lines, action, index, rejected) -> None:
     pos = _find(lines, action)
     if pos is None:
@@ -255,6 +327,8 @@ def execute(request: CartRequest) -> CartResult:
             _apply_set_spec(lines, action, index, rejected, warnings)
         elif action.type == "remove_item":
             _apply_remove(lines, action, index, rejected)
+        elif action.type == "remove_addon":
+            _apply_remove_addon(lines, action, index, rejected, warnings)
         elif action.type == "clear_cart":
             lines.clear()
         else:

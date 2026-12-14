@@ -83,6 +83,10 @@
   → ai/llm.py 调 DeepSeek，拿回 tool_calls 或正文 JSON
   → ai/tools.py 两种路径都解析成动作列表
   → ai/agent.py 白名单过滤 + 商品存在性校验，不合规的转成 rejected
+  → ai/grounding.py 原话对照：加购的那一样必须在顾客原话里点得到；顾客在问就只答不加
+  → ai/focus.py 指代对齐：纯指代句的加购落到焦点那一行，商品、规格、话术一起换
+  → ai/addon.py 去掉：单选组回默认值、多选组按标签认组减掉；模型拿并集动作说去掉时翻成减法、话术一起换
+  → ai/wipe.py 整车清空核对：原话没说清空或重新配，整批动作丢弃并改问留不留
   → services/cart.py 执行动作，重算金额
   → 返回 reply、summary、actions、全量 cart
   → 前端用返回的 cart 覆盖本地 store
