@@ -1796,6 +1796,7 @@ admin 路由三个端点，口令走环境变量，留空即关闭；
 | 归档预演 | 44 个调试、23 个整跑 |
 | 归档执行 | 根目录 24 项含 debug，debug 内 44 个 |
 | 文档路径 | 6 处改到 results/debug，无遗留 |
+| CI | run 49217095992 两 job success，ruff 全过、347 passed、前端 91 passed |
 
 **踩的坑**
 
