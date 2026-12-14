@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from app.ai import addon, fallback
 from app.ai.llm import LLMReply
 from app.main import app
-from app.schemas import CartLine, CartLineIn, CartRequest, CartAction, Focus
+from app.schemas import CartAction, CartLine, CartLineIn, CartRequest, Focus
 from app.services import cart as cart_service
 
 client = TestClient(app)

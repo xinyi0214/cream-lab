@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 
 from app.schemas import CartLine
-from app.services import orders
 from app.services import menu as menu_service
+from app.services import orders
 
 MENU_PATH = Path(__file__).resolve().parents[1] / "app" / "data" / "menu.json"
 
@@ -49,8 +49,9 @@ def test_ranking_only_active_items(sandbox) -> None:
     orders.create([_line("c01")], "自取", now=datetime(2026, 12, 11, 10, 0, 3))
     orders.create([_line("c02")], "自取", now=datetime(2026, 12, 11, 10, 0, 4))
 
-    from app.main import app
     from fastapi.testclient import TestClient
+
+    from app.main import app
     client = TestClient(app)
 
     # c02 下架

@@ -173,7 +173,7 @@ def _avoided(item: MenuItem, avoid: tuple[str, ...]) -> bool:
         tag = raw.strip()
         if not tag:
             continue
-        bare = tag[1:] if tag.startswith("含") else tag
+        bare = tag.removeprefix("含")
         if tag in item.tags or tag in item.allergens or bare in item.allergens:
             return True
     return False
@@ -269,7 +269,7 @@ def _options(
     """对每个数量档位挑出综合代价最低的几组。"""
     target = SWEET_TARGET.get(req.sweetness)
     out: dict[int, list[tuple[MenuItem, ...]]] = {}
-    for count in range(0, max_count + 1):
+    for count in range(max_count + 1):
         if not pool:
             out[count] = [()]
             continue
@@ -434,7 +434,7 @@ def _build(
         by_id[item.id] = item
 
     # 按品类排序，主食在前甜品在后，输出稳定
-    order = {cat: idx for idx, cat in enumerate(MAIN_CATS + (ICE_CAT,) + DRINK_CATS)}
+    order = {cat: idx for idx, cat in enumerate((*MAIN_CATS, ICE_CAT, *DRINK_CATS))}
     ordered_ids = sorted(counts, key=lambda i: (order.get(by_id[i].cat, 9), by_id[i].price))
 
     lines = []

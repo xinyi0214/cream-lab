@@ -83,9 +83,8 @@ def test_deduct_rejects_when_not_enough() -> None:
         qty=99, unit_price=32, line_total=3168, spec={"sweet": ["标准"]},
     )
     conn = orders._connect()
-    with pytest.raises(stock.StockError):
-        with conn:
-            stock.deduct(conn, [line])
+    with pytest.raises(stock.StockError), conn:
+        stock.deduct(conn, [line])
     # 事务回滚，库存没少
     assert stock.get("c01", "") == 8
 
@@ -114,27 +113,6 @@ def test_failed_order_does_not_deduct() -> None:
         orders.create([line], "自取")
     assert stock.get("c01", "") == 8
     assert orders.get("CY202612110001") is None
-
-
-def test_stock_connect_creates_missing_data_dir(tmp_path, monkeypatch) -> None:
-    """data 目录不存在时读库存不能 500。
-
-    新克隆的仓库里 backend/data 是空的，orders.db 被 gitignore，目录根本不进库。
-    菜单接口一进来先读库存，stock 少一句建目录就整张菜单报 500，
-    本机因为跑过一次订单目录已存在，一直没露出来。CI 在干净检出上跑才暴露。
-    """
-    from fastapi.testclient import TestClient
-
-    from app.main import app
-
-    # 指向一个父目录都不存在的路径，复现干净检出
-    nested = tmp_path / "data" / "orders.db"
-    assert not nested.parent.exists()
-    monkeypatch.setattr(orders, "DB_PATH", nested)
-
-    resp = TestClient(app).get("/api/menu")
-    assert resp.status_code == 200
-    assert nested.parent.is_dir()
 
 
 def test_stock_connect_creates_missing_data_dir(tmp_path, monkeypatch) -> None:

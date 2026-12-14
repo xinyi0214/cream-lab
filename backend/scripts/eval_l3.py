@@ -172,7 +172,7 @@ def run_case(case) -> bool:
                 f"    [配餐 {last.plan.source}] {last.plan.people}人 预算{last.plan.budget} "
                 f"实际{last.plan.total} 剩{last.plan.remaining} 放宽={last.plan.relaxed}"
             )
-        print(f"    车：{[(l.name, l.qty) for l in last.cart]}  合计 {last.totals.total}")
+        print(f"    车：{[(ln.name, ln.qty) for ln in last.cart]}  合计 {last.totals.total}")
 
     elapsed = time.time() - started
     if last is None:

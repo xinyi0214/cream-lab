@@ -104,7 +104,7 @@ def test_multiple_adds_are_untouched() -> None:
         {"type": "add_item", "item_id": "c01", "qty": 1},
         {"type": "add_item", "item_id": "d01", "qty": 1},
     ]
-    out, reply, moved = focus.align(actions, "再来一个", [C01, D01], Focus(item_id="d01", key=D01.key, qty=1))
+    out, reply, _moved = focus.align(actions, "再来一个", [C01, D01], Focus(item_id="d01", key=D01.key, qty=1))
     assert out == actions and reply is None
 
 

@@ -101,7 +101,7 @@ def test_remove_deco_on_cake() -> None:
 
 
 def test_remove_option_not_offered_says_what_is() -> None:
-    from app.schemas import CartAction, CartRequest, CartLineIn
+    from app.schemas import CartAction, CartLineIn, CartRequest
 
     rows = [CartLineIn(item_id="w01", qty=1, spec={"deco": ["蜡烛"], "sweet": ["标准"]})]
     key = cart_service.execute(CartRequest(cart=rows, actions=[])).cart[0].key
@@ -131,7 +131,7 @@ def test_reword_keeps_genuine_add() -> None:
 
 def test_reword_leaves_single_group_alone() -> None:
     actions = [{"type": "set_spec", "key": COFFEE.key, "spec": {"size": ["中杯"]}}]
-    out, reply, note = addon.reword(actions, "不要大杯了", [COFFEE], Focus(item_id="d01", key=COFFEE.key, qty=1))
+    out, reply, _note = addon.reword(actions, "不要大杯了", [COFFEE], Focus(item_id="d01", key=COFFEE.key, qty=1))
     assert out == actions and reply == ""
 
 

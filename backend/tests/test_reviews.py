@@ -20,9 +20,8 @@ from app.core.response import (
 )
 from app.main import app
 from app.schemas import CartLine
-from app.services import gallery
+from app.services import gallery, orders
 from app.services import menu as menu_service
-from app.services import orders
 from app.services import reviews as review_service
 
 client = TestClient(app)

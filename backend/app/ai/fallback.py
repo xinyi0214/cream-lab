@@ -218,10 +218,10 @@ def _inside_item_name(text: str, label: str, at: int) -> bool:
     「不要草莓了」后面没有「千层」，才是减加料。
     """
     tail = text[at + len(label) :]
-    for item in menu_service.get_items():
-        if item.name.startswith(label) and tail.startswith(item.name[len(label) :]):
-            return True
-    return False
+    return any(
+        item.name.startswith(label) and tail.startswith(item.name[len(label) :])
+        for item in menu_service.get_items()
+    )
 
 
 def _drop_addons(text: str, item=None) -> list[str]:
@@ -357,8 +357,7 @@ def _anaphora(text: str, lines: list[CartLine], focus: Focus | None):
 
     hit = re.search(f"再(?:来|要|加|补)?({NUM}){UNIT}", text)
     qty = _to_int(hit.group(1)) if hit else (focus.qty if focus and focus.qty else 1)
-    if qty < 1:
-        qty = 1
+    qty = max(qty, 1)
     return (
         [{"type": "add_item", "item_id": target.item_id, "qty": qty, "spec": target.spec}],
         f"好，{target.name}再来{qty}{target.unit}。",
@@ -387,11 +386,10 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
     # 先认「来问事」的句子，再认点单。顺序反了会出事：
     # 「提拉米苏放到明天还能吃吗」里有商品名，按点单走就会真给顾客加一份。
     # 带了「来一份」「给我」这类下单词的不算问句，照常走后面的流程。
-    if not any(word in text for word in ORDER_HINTS):
-        if any(word in text for word in QUESTION_HINTS):
-            asked = knowledge.match(text)
-            if asked is not None:
-                return [], asked["a"]
+    if not any(word in text for word in ORDER_HINTS) and any(word in text for word in QUESTION_HINTS):
+        asked = knowledge.match(text)
+        if asked is not None:
+            return [], asked["a"]
 
     # 指代要排在清空判定前面：「那个不要了」整句含「不要了」，先让指代认领掉
     matched = _match_items(text)

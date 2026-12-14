@@ -115,7 +115,7 @@ def _multi_group(item, key: str, labels: list[str]):
     for group in item.specs:
         if group.type != "multi":
             continue
-        if group.key == key or group.label == key:
+        if key in (group.key, group.label):
             return group
         if any(label in {option.label for option in group.options} for label in labels):
             return group

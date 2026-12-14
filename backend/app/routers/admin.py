@@ -15,7 +15,6 @@ from app.core.response import (
     CODE_ADMIN_AUTH,
     CODE_ADMIN_DISABLED,
     CODE_COMBO_BROKEN,
-    CODE_DUPLICATE_ID,
     CODE_ITEM_NOT_FOUND,
     CODE_PARAM,
     CODE_REVIEW_NOT_FOUND,
@@ -23,7 +22,14 @@ from app.core.response import (
     fail,
     ok,
 )
-from app.schemas import Combo, ComboIn, ComboPick, MenuItem, MenuItemIn, ReviewReplyIn, StockIn
+from app.schemas import (
+    Combo,
+    ComboIn,
+    MenuItem,
+    MenuItemIn,
+    ReviewReplyIn,
+    StockIn,
+)
 from app.services import gallery
 from app.services import menu as menu_service
 from app.services import reviews as review_service

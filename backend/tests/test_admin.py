@@ -16,7 +16,6 @@ from app.core.response import (
     CODE_ADMIN_DISABLED,
     CODE_ITEM_NOT_FOUND,
     CODE_OK,
-    CODE_PARAM,
     CODE_UPLOAD_INVALID,
 )
 from app.main import app
@@ -104,7 +103,7 @@ def test_large_image_is_shrunk(sandbox) -> None:
 
 
 def test_not_an_image_is_rejected(sandbox) -> None:
-    body = _post(payload="这不是图片，只是一串字节".encode("utf-8")).json()
+    body = _post(payload="这不是图片，只是一串字节".encode()).json()
     assert body["code"] == CODE_UPLOAD_INVALID
 
 

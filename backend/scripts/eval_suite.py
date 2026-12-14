@@ -12,6 +12,10 @@ v1.2 的 L3 是「未覆盖」，而不是「0%」，两者含义完全不同。
     python -m scripts.eval_suite                 # 三层全跑
     python -m scripts.eval_suite --layer L1      # 只跑一层
     python -m scripts.eval_suite --tag v14       # 结果写 scripts/results/v14.json
+    python -m scripts.eval_suite --case L2-03    # 单条调试，写 scripts/results/debug/local.json
+
+整跑与调试分开放：带 --case 或 --limit 的算调试，落 results/debug，
+根目录只留整跑，引用时一眼能挑出能当证据的那份。
 """
 
 import argparse
@@ -169,7 +173,7 @@ def check(expect, result) -> tuple:
         subs = [check(sub, result) for sub in expect["either"]]
         if any(ok for ok, _ in subs):
             return True, []
-        return False, [f"两条分支都没过：" + "；".join(" / ".join(r) for _, r in subs)]
+        return False, ["两条分支都没过：" + "；".join(" / ".join(r) for _, r in subs)]
 
     if "lines" in expect and len(cart) != expect["lines"]:
         bad.append(f"行数应为 {expect['lines']}，实际 {len(cart)}")
@@ -435,8 +439,10 @@ def main() -> int:
         )
     print("=" * 66)
 
-    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    out = RESULTS_DIR / f"{TAG}.json"
+    # 单条与限量的跑属于调试留痕，直接进 debug 子目录，别在根目录越堆越多
+    out_dir = RESULTS_DIR / "debug" if (args.case or args.limit) else RESULTS_DIR
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / f"{TAG}.json"
     out.write_text(
         json.dumps(
             {"tag": TAG, "caps": caps, "summary": summary, "cases": results},
@@ -445,7 +451,7 @@ def main() -> int:
         ),
         encoding="utf-8",
     )
-    print(f"结果已写入 {out}")
+    print(f"结果已写入 {out.relative_to(BACKEND)}")
     return 0
 
 

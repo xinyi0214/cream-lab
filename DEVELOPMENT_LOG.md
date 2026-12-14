@@ -1768,3 +1768,44 @@ admin 路由三个端点，口令走环境变量，留空即关闭；
 
 1. 评测结果 json 仍靠人工入库，没有生成后自动清理或按版本归档的脚本
 2. CI 没跑 ruff 之类静态检查，项目本来也没引
+
+## 2026-12-14 评测留痕归档与后端静态检查
+
+**这一批做了什么**
+
+1. 新增 `scripts/archive_results.py`：读 `cases` 条数分类，不到 10 条算调试；
+   默认预演打印去留与占用，`--apply` 才挪，同名已存在跳过
+2. `eval_suite` 改写入位置：带 `--case` 或 `--limit` 的跑直接落 `results/debug/`，
+   不再等人工归档
+3. 执行归档：44 个单条调试进 `results/debug/`，根目录留 23 个整跑
+4. 新增 `backend/ruff.toml`，规则集显式写死，排除项逐条写明理由；
+   `Body`、`File` 走 `extend-immutable-calls`，盲捕 `Exception` 处加 `noqa` 带原因
+5. 新增 `requirements-dev.txt`，只放 ruff，运行期依赖不变
+6. CI 后端 job 改成 `ruff check .` 再 `pytest`，装依赖换成 `requirements-dev.txt`，
+   缓存路径改成 `backend/requirements*.txt`
+7. 修 34 条 lint：import 排序、未用导入、三元改 or、循环改 any、`l` 变量改名等
+8. 文档引用改到新路径，README 补静态检查与归档说明，docs/10 第 30 节记全过程
+
+**验证**
+
+| 项目 | 结果 |
+|---|---|
+| ruff 首跑 | 34 条，23 条自动修复 |
+| ruff 收口 | All checks passed |
+| 后端全量 | 347 passed |
+| 归档预演 | 44 个调试、23 个整跑 |
+| 归档执行 | 根目录 24 项含 debug，debug 内 44 个 |
+| 文档路径 | 6 处改到 results/debug，无遗留 |
+
+**踩的坑**
+
+1. 追加式 heredoc 被执行两次，`test_stock_connect_creates_missing_data_dir` 定义了两遍；
+   pytest 按模块属性收集，同名后者覆盖前者，347 passed 照旧，是 ruff 的 F811 抓出来的
+2. `sed -i` 全局替换把 5 处 `moved` 一起改了，其中 4 处后面还要用，测试立刻红
+3. 复杂度规则一开始全开，一次报 20 条；判定这些函数本就按情况列举，改为显式忽略并写理由
+4. `E501` 硬开会逼着中文话术折行，可读性反而更差，关掉
+
+**遗留**
+
+1. 前端没上 ESLint，只有 vitest；组件多起来再引，现在加会先欠一堆格式警告
+2. 归档脚本只处理根目录，`debug/` 内部不再分层，量再大就得按版本切

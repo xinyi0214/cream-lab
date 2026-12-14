@@ -7,8 +7,6 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.schemas import CartLineIn, CartRequest
-from app.services import cart as cart_service
 
 client = TestClient(app)
 

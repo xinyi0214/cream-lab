@@ -224,7 +224,7 @@ TOOLS: list[dict] = [
     },
 ]
 
-_FENCE = re.compile(r"```(?:json)?\s*(.+?)```", re.S)
+_FENCE = re.compile(r"```(?:json)?\s*(.+?)```", re.DOTALL)
 
 
 def _loads(text: str):

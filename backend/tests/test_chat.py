@@ -3,7 +3,6 @@
 重点不是「模型说了什么」，而是「模型乱说的时候系统还对不对」。
 """
 
-import pytest
 from fastapi.testclient import TestClient
 
 from app.ai import fallback, prompts, tools

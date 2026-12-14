@@ -74,7 +74,7 @@ def chat(messages: list[dict], tools: list[dict] | None = None, temperature: flo
                 raise LLMError(f"鉴权失败 {exc.code}：{detail}") from exc
             if attempt == 1:
                 time.sleep(0.4)
-        except Exception as exc:  # 超时、连接中断、返回不是 json
+        except Exception as exc:  # noqa: BLE001  超时、连接中断、返回不是 json，都按可重试处理
             last = exc
             if attempt == 1:
                 time.sleep(0.4)

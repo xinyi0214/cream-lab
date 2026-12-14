@@ -96,7 +96,7 @@ def default_spec(item: MenuItem) -> dict[str, list[str]]:
     spec: dict[str, list[str]] = {}
     for group in item.specs:
         if group.type == "single":
-            chosen = group.default if group.default else group.options[0].label
+            chosen = group.default or group.options[0].label
             spec[group.key] = [chosen]
         else:
             spec[group.key] = []

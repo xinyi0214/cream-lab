@@ -18,6 +18,7 @@
 门店网络差的时候菜单加载快慢全看这一步。
 """
 
+import contextlib
 import json
 import time
 from io import BytesIO
@@ -180,11 +181,9 @@ def _remove_file(url: str) -> None:
     # 评价图在 reviews 子目录，商品图在 uploads 根目录，按前缀分
     parent = REVIEW_DIR if url.startswith("/uploads/reviews/") else UPLOAD_DIR
     path = parent / name
-    try:
+    # 删不掉不影响换图成功，留个垃圾文件比报错好
+    with contextlib.suppress(OSError):
         path.unlink(missing_ok=True)
-    except OSError:
-        # 删不掉不影响换图成功，留个垃圾文件比报错好
-        pass
 
 
 # ---------- 评价图 ----------

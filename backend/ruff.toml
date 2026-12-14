@@ -1,0 +1,53 @@
+# 后端静态检查。与 pytest 同一棵树，CI 里先跑 ruff 再跑测试。
+# 规则集写死，不吃 ruff 每次升级改默认值的那套，不然某天 CI 会莫名多出几十条。
+
+target-version = "py313"
+line-length = 130
+
+[lint]
+select = [
+    "E4",  # import 本身有问题
+    "E7",  # 语句层面的错，如多余分号
+    "E9",  # 语法与运行期明显问题
+    "F",   # pyflakes：未用变量、未定义名、重复定义
+    "W",   # 空白与续行
+    "I",   # import 排序
+    "B",   # bugbear：可变默认值、盲抛改捕之类
+    "UP",  # pyupgrade：按 3.13 的写法收掉旧语法
+    "SIM", # 可以合并或简化的分支
+    "RUF", # ruff 自己的规则
+    "BLE", # 盲捕 Exception 要显式标注
+    "PIE", # 冗余写法
+    "PLR", # pylint 重构类
+    "FURB",# 现代化写法
+]
+
+ignore = [
+    # 这个项目大量长句是中文话术与注释，硬折行比长行更难读，行长不设门。
+    # 130 只约束格式化器和少数按列宽判断的规则。
+    "E501",
+    # 业务里的 8 元、5 折、3 张图本来就该直接写数字，抽常量反而更难读。
+    "PLR2004",
+    # 中文标点与全角符号在字符串里是正常的，不按“易混字符”报。
+    "RUF001",
+    "RUF002",
+    "RUF003",
+    # 复杂度阈值不设门。模型兜底、动作分发、评测 runner 都是把情况一条条列出来，
+    # 每个分支对应一句真人会说的话，拆成小函数只会让读的人来回跳。
+    "PLR0911",
+    "PLR0912",
+    "PLR0913",
+    "PLR0915",
+    "PLR0917",
+]
+
+[lint.flake8-bugbear]
+# FastAPI 的 Body、File、Header 就是写在参数默认值里的，这不是 B008 说的可变默认值。
+extend-immutable-calls = [
+    "fastapi.Body",
+    "fastapi.File",
+    "fastapi.Form",
+    "fastapi.Header",
+    "fastapi.Path",
+    "fastapi.Query",
+]

@@ -164,12 +164,16 @@ ADMIN_TOKEN=你自己定的一串
 
 ## 测试
 
-后端单测：
+后端静态检查与单测：
 
 ```bash
 cd backend
+pip install -r requirements-dev.txt   # 比运行期多一个 ruff
+ruff check .                          # 静态检查，配置在 backend/ruff.toml
 python -m pytest -q
 ```
+
+`requirements.txt` 只管运行期，ruff 钉在 `requirements-dev.txt`，部署不用装。
 
 前端单测，只盖逻辑层，不引 jsdom：
 
@@ -194,13 +198,17 @@ python -m scripts.eval_suite --layer L2 --case L2-16 # 只跑指定的一条
 不然接口抖动会被误读成模型退化，见 `docs\20-评测报告.md` 第 8.4 节。
 三个历史版本的对比做法见第 1.3 节。
 
+根目录只放整跑，带 `--case` 或 `--limit` 的调试跑自动落到 `results\debug\`，
+理由是一条用例常要连跑七八次，全堆在根目录就把整跑淹了。已有的历史调试结果用
+`python -m scripts.archive_results` 查看、加 `--apply` 归位，判定看用例数不看文件名。
+
 ## CI
 
 push 到 `main` 和提 PR 都跑两条工作流，互不牵连：
 
 | 工作流 | 文件 | 跑什么 |
 |---|---|---|
-| 测试 | `.github\workflows\tests.yml` | 后端 pytest、前端 vitest，前端顺带 `npm run build` |
+| 测试 | `.github\workflows\tests.yml` | 后端 ruff 与 pytest、前端 vitest，前端顺带 `npm run build` |
 | 密钥扫描 | `.github\workflows\secret-scan.yml` | trufflehog 扫全仓库历史，只报验证过的真密钥 |
 
 单测门不读 `.env`、不连 DeepSeek，空配置即可跑通，所以不需要配任何 Secret。

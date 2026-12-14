@@ -17,6 +17,7 @@ import sqlite3
 
 from app.schemas import CartLine
 
+
 # 扣不上库存时抛这个。message 是给顾客看的话，不带技术细节。
 class StockError(Exception):
     """库存不足或没有库存记录。"""

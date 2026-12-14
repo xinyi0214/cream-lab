@@ -33,7 +33,7 @@ def sanitize_spec(item: MenuItem, raw: dict[str, list[str]] | None) -> tuple[dic
 
         if group.type == "single":
             if len(picked) != 1:
-                fallback = group.default if group.default else allowed[0]
+                fallback = group.default or allowed[0]
                 notes.append(f"{group.label} 需选且只选一项，已改为 {fallback}")
                 picked = [fallback]
         elif group.max and len(picked) > group.max:
@@ -46,7 +46,7 @@ def sanitize_spec(item: MenuItem, raw: dict[str, list[str]] | None) -> tuple[dic
         if group.key in clean:
             continue
         if group.type == "single":
-            clean[group.key] = [group.default if group.default else group.options[0].label]
+            clean[group.key] = [group.default or group.options[0].label]
         else:
             clean[group.key] = []
 
