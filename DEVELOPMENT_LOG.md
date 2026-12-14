@@ -1755,7 +1755,7 @@ admin 路由三个端点，口令走环境变量，留空即关闭；
 | 干净检出，修复后 | 347 passed |
 | 干净检出前端 | `npm ci` 加 vitest 91 passed，build 通过，主包 128.79 kB |
 | 本机全量 | 347 passed，前端 91 passed |
-| CI 首跑 | `测试` 两个 job 均 success，密钥扫描同轮 success |
+| CI 首跑 | run 49215692602，后端 347 passed 用 25 秒，前端 91 passed 用 12 秒，构建 272 毫秒，密钥扫描同轮 success |
 
 **踩的坑**
 
