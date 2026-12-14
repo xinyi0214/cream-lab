@@ -1,7 +1,5 @@
 /* 营养与库存的纯函数。和 spec.js 的指纹规则共用，后端 stock 服务的 spec_fingerprint 同源。 */
 
-import { specKey } from './spec'
-
 /**
  * 算一份商品的热量：基础值加所有选中规格选项的 kcal_delta 之和。
  * 单选组取选中那项，多选组把每一份加料都加上。没配热量的选项按 0 处理。

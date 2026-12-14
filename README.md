@@ -175,13 +175,18 @@ python -m pytest -q
 
 `requirements.txt` 只管运行期，ruff 钉在 `requirements-dev.txt`，部署不用装。
 
-前端单测，只盖逻辑层，不引 jsdom：
+前端静态检查与单测，只盖逻辑层，不引 jsdom：
 
 ```bash
 cd frontend
-npm test          # 跑一次
+npm ci               # 首次，按锁文件装
+npm run lint         # eslint，配置在 frontend/eslint.config.js
+npm test             # 跑一次
 npm run test:watch   # 改代码时盯着
 ```
+
+eslint 只引 js 推荐集加 vue 的 essential，不管属性顺序与缩进那类格式规则，
+理由写进 `frontend/eslint.config.js` 顶部：格式统一该交给 Prettier，这里只管会不会出错。
 
 真模型评测，走的是真实 DeepSeek，不是打桩：
 
@@ -208,7 +213,7 @@ push 到 `main` 和提 PR 都跑两条工作流，互不牵连：
 
 | 工作流 | 文件 | 跑什么 |
 |---|---|---|
-| 测试 | `.github\workflows\tests.yml` | 后端 ruff 与 pytest、前端 vitest，前端顺带 `npm run build` |
+| 测试 | `.github\workflows\tests.yml` | 后端 ruff 与 pytest、前端 eslint 与 vitest，前端顺带 `npm run build` |
 | 密钥扫描 | `.github\workflows\secret-scan.yml` | trufflehog 扫全仓库历史，只报验证过的真密钥 |
 
 单测门不读 `.env`、不连 DeepSeek，空配置即可跑通，所以不需要配任何 Secret。

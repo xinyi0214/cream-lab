@@ -24,7 +24,7 @@ async function request(path, options = {}, timeout = TIMEOUT) {
     return body.data
   } catch (err) {
     if (err.name === 'AbortError') {
-      throw new Error('等太久了，后端可能没响应')
+      throw new Error('等太久了，后端可能没响应', { cause: err })
     }
     throw err
   } finally {
@@ -110,7 +110,7 @@ export async function uploadReviewImage(reviewId, file) {
     return body.data
   } catch (err) {
     if (err.name === 'AbortError') {
-      throw new Error('传图等太久了，网络可能不太好')
+      throw new Error('传图等太久了，网络可能不太好', { cause: err })
     }
     throw err
   } finally {

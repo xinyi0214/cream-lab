@@ -31,7 +31,7 @@ async function refresh() {
     if (mine !== seq) return
     const line = data.cart[0]
     preview.value = line ? { unit: line.unit_price, total: line.line_total } : null
-  } catch (err) {
+  } catch {
     if (mine === seq) preview.value = null
   }
 }

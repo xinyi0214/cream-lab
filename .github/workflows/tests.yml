@@ -45,7 +45,7 @@ jobs:
         run: python -m pytest -q
 
   frontend:
-    name: 前端 vitest
+    name: 前端 eslint 与 vitest
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -64,6 +64,10 @@ jobs:
       # 用 ci 不用 install，锁文件对不上直接失败，不偷偷改依赖
       - name: 装依赖
         run: npm ci
+
+      # 语法、未定义名、组件命名在这里断，不用等构建报错
+      - name: 静态检查
+        run: npm run lint
 
       - name: 跑单测
         run: npx vitest run

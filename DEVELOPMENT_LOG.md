@@ -1811,3 +1811,33 @@ admin 路由三个端点，口令走环境变量，留空即关闭；
 
 1. 前端没上 ESLint，只有 vitest；组件多起来再引，现在加会先欠一堆格式警告
 2. 归档脚本只处理根目录，`debug/` 内部不再分层，量再大就得按版本切
+
+## 2026-12-14 前端上 ESLint · 只引 essential
+
+**这一批做了什么**
+
+1. 装 `eslint@10`、`eslint-plugin-vue@10`、`globals`、`@eslint/js` 四个开发依赖
+2. 新增 `frontend/eslint.config.js`，flat config；js 推荐集加 vue 的 `flat/essential`
+3. `package.json` 加 `lint` 脚本；CI 前端 job 在 vitest 前插 `npm run lint`
+4. 修 7 条：4 处抛错补 `cause`、`catch (err)` 改 `catch`、删掉未用导入、`Mascot.vue` 改名 `ShopMascot.vue`
+5. README 补前端 lint 命令与理由，docs/10 第 31 节记全过程
+
+**验证**
+
+| 项目 | 结果 |
+|---|---|
+| 首跑 | 7 条 |
+| 收口 | npm run lint 无输出，exit 0 |
+| 前端单测 | 91 passed，12 个文件 |
+| 构建 | 通过，主包 128.82 kB |
+
+**踩的坑**
+
+1. eslint 10 新出的 `preserve-caught-error` 要求包装错误时带 `cause`，一开始以为是风格规则，实际是排障信息会丢
+2. `catch (err)` 里没用 `err` 的两处，是改接口时留下的，删参数比加 noqa 干净
+3. 组件改名后要同步模板标签，只改 import 名字会留一个未注册组件
+
+**遗留**
+
+1. 没引 Prettier。模板属性顺序、换行风格仍靠手写保持一致，要统一得单独来一次
+2. 组件渲染仍没有测试，ESLint 只能盖语法与命名

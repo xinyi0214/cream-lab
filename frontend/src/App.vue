@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue'
-import Mascot from './components/Mascot.vue'
+import ShopMascot from './components/ShopMascot.vue'
 import MenuView from './views/MenuView.vue'
 import ChatView from './views/ChatView.vue'
 import CartBar from './components/CartBar.vue'
@@ -12,7 +12,7 @@ const tab = ref('menu')
   <div class="page">
     <header class="top">
       <div class="mascot">
-        <Mascot />
+        <ShopMascot />
       </div>
       <div class="title">
         <h1>奶油研究所</h1>
