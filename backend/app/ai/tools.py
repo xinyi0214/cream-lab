@@ -62,13 +62,18 @@ TOOLS: list[dict] = [
         "type": "function",
         "function": {
             "name": "set_qty",
-            "description": "把购物车里某一行的数量改成指定值。改成 0 等同于删除。",
+            "description": (
+                "把购物车里某一行的数量改成指定值。改成 0 等同于删除。"
+                "改整个套餐的份数时传 combo_id 和 qty（qty 是套数，例如两套传 2），"
+                "不要只改展开后的第一行，也不要逐行改。"
+            ),
             "parameters": {
                 "type": "object",
                 "properties": {
                     "key": {"type": "string", "description": "购物车行的指纹，最精确"},
                     "item_id": {"type": "string", "description": "不知道指纹时用商品 id 指代"},
-                    "qty": {"type": "integer", "description": "改成的数量"},
+                    "combo_id": {"type": "string", "description": "要改整套份数时传套餐 id，例如 cb1"},
+                    "qty": {"type": "integer", "description": "改成的数量；传 combo_id 时是套餐套数"},
                 },
                 "required": ["qty"],
             },
@@ -129,12 +134,16 @@ TOOLS: list[dict] = [
         "type": "function",
         "function": {
             "name": "remove_item",
-            "description": "从购物车里删掉一行。",
+            "description": (
+                "从购物车里删掉一行。删整个套餐时传 combo_id，整套展开的行一起删；"
+                "只删套餐里的某一样时用那一行的 key 或 item_id，不要传 combo_id。"
+            ),
             "parameters": {
                 "type": "object",
                 "properties": {
                     "key": {"type": "string", "description": "购物车行的指纹，最精确"},
                     "item_id": {"type": "string", "description": "不知道指纹时用商品 id 指代"},
+                    "combo_id": {"type": "string", "description": "要删整个套餐时传套餐 id，例如 cb1"},
                 },
             },
         },

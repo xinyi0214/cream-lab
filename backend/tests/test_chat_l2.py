@@ -382,3 +382,38 @@ def test_focus_prompt_for_combo_mentions_add_combo(monkeypatch) -> None:
     assert "单人下午茶" in system
     assert "add_combo" in system and "cb1" in system
     assert "一整套" in system
+
+
+def test_combo_remove_by_combo_id_is_not_blocked_as_ambiguous(monkeypatch) -> None:
+    """点名套餐删整套：车里有别的行、话里有指代词，也不该被指代不明拦掉。"""
+    combo_row = {**TIRAMISU, "combo_id": "cb1"}
+    monkeypatch.setattr(
+        "app.ai.llm.chat",
+        lambda *a, **k: fake_reply(
+            "好，给你去掉了。",
+            [{"function": {"name": "remove_item", "arguments": '{"combo_id": "cb1"}'}}],
+        ),
+    )
+    data = call("单人下午茶不要了", cart=[combo_row, AMERICANO]).json()["data"]
+    assert [row["item_id"] for row in data["cart"]] == ["d01"]
+    assert "单人下午茶" in data["reply"]
+
+
+def test_combo_qty_accepts_combo_name_from_model(monkeypatch) -> None:
+    """模型把套餐名塞进 combo_id 时，归一化层认得出就换回 id，不和第一次加购打架。"""
+    combo_row = {**TIRAMISU, "combo_id": "cb1"}
+    monkeypatch.setattr(
+        "app.ai.llm.chat",
+        lambda *a, **k: fake_reply(
+            "好，改好了。",
+            [{"function": {"name": "set_qty", "arguments": '{"combo_id": "单人下午茶", "qty": 2}'}}],
+        ),
+    )
+    data = call(
+        "改成两份",
+        cart=[combo_row],
+        focus={"item_id": "c01", "key": TIRAMISU_KEY, "qty": 1, "combo_id": "cb1"},
+    ).json()["data"]
+    assert data["cart"][0]["qty"] == 2
+    assert data["focus"]["combo_id"] == "cb1"
+    assert "单人下午茶" in data["reply"]

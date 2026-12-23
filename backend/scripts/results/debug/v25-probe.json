@@ -1,0 +1,116 @@
+{
+  "tag": "v25-probe",
+  "caps": {
+    "focus": true,
+    "plan": true,
+    "sweet_level": true,
+    "pydantic": 2,
+    "prompt": "2.1",
+    "tools": [
+      "add_item",
+      "add_combo",
+      "set_qty",
+      "set_spec",
+      "remove_addon",
+      "remove_item",
+      "clear_cart",
+      "checkout",
+      "plan_meal"
+    ]
+  },
+  "summary": {
+    "L2": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "unsupported": 0,
+      "error": 0,
+      "covered": 2,
+      "accuracy": 1.0,
+      "coverage": 1.0,
+      "degraded": 0,
+      "seconds": 5.0
+    }
+  },
+  "cases": [
+    {
+      "id": "L2-25",
+      "name": "套餐整套删",
+      "status": "pass",
+      "why": "焦点是套餐时「那个不要了」要整套删掉，不能只删展开的第一行留下散套",
+      "bad": [],
+      "seconds": 2.85,
+      "degraded": false,
+      "cart": [],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "好，单人下午茶去掉了。",
+      "turns": [
+        {
+          "say": "来一份单人下午茶",
+          "reply": "单人下午茶给你点上了，里面有提拉米苏和拿铁。",
+          "actions": [
+            {
+              "type": "add_combo",
+              "combo_id": "cb1"
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "那个不要了",
+          "reply": "好，单人下午茶去掉了。",
+          "actions": [
+            {
+              "type": "remove_item",
+              "combo_id": "cb1"
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L2-26",
+      "name": "套餐整套改量",
+      "status": "pass",
+      "why": "四人分享改成两份，每样按套餐比例翻倍：蛋糕2、拿铁4、蛋挞8，不能全改成2",
+      "bad": [],
+      "seconds": 2.1,
+      "degraded": false,
+      "cart": [
+        "六寸草莓奶油蛋糕×2",
+        "拿铁×4",
+        "葡式蛋挞×8"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "四人分享改成2份。",
+      "turns": [
+        {
+          "say": "来一份四人分享",
+          "reply": "四人分享给你点上了，里面有六寸草莓奶油蛋糕和拿铁×2和葡式蛋挞×4。",
+          "actions": [
+            {
+              "type": "add_combo",
+              "combo_id": "cb4"
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "改成两份",
+          "reply": "四人分享改成2份。",
+          "actions": [
+            {
+              "type": "set_qty",
+              "combo_id": "cb4",
+              "qty": 2
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    }
+  ]
+}

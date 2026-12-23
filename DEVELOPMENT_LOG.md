@@ -1922,3 +1922,42 @@ admin 路由三个端点，口令走环境变量，留空即关闭；
 1. 套餐的删单/改量仍落到展开第一行，没有整套删或整套改量；要不要做是另一个决定
 2. `add_combo` 仍不收数量参数，模型点两份套餐靠多次调用，规则引擎已按多条动作兜
 3. 生产模型在 L1-11、L2-05 上偶发不稳，代码已守；其它用例没再逐个做扰动实验
+
+## 2026-12-23 套餐删单与改量按 combo_id · 评测 85/85
+
+**这一批做了什么**
+
+1. `schemas.CartAction` 已有 combo_id 字段；`agent.FIELDS` 对 set_qty/remove_item 放行并把套餐名归一成 id
+2. `services/cart.py`：
+   - remove_item 带 combo_id 删掉该套餐展开的全部行，找不到套餐拒绝
+   - set_qty 带 combo_id 按菜单 pick.qty × 套数改所有行，先全量校验再改；qty<=0 整套删；超单行上限整条拒绝
+   - 单行老路径不变
+3. `tools.py` 给 set_qty、remove_item 补 combo_id 参数与说明
+4. `agent._next_focus` 这两种动作带 combo_id 时焦点继续记套餐；`_describe`、`_spoken_names` 认套餐名；`_ambiguous_targets` 认点名套餐
+5. `fallback` 支持焦点套餐与点名套餐的整套删/改量；L2-19 单删套餐内一样仍走行指纹
+6. 提示词 2.1：focus_text 套餐段补 remove_item/set_qty 用 combo_id，RULES 补一行，cart_text 标套餐 id
+7. 评测加 L2-25 套餐整套删、L2-26 四人分享整套改量；补单测 15 条
+8. 文档：docs/10 第 34 节并标注第 33 节旧结论被取代；docs/20 第 17 节；README 85 条与 379 条；ARCHITECTURE 动作与焦点说明
+
+**验证**
+
+| 项目 | 结果 |
+|---|---|
+| 后端单测 | 379 passed，新增 15 条 |
+| 新增用例单跑 | L2-25、L2-26 2/2 |
+| 全量 v25 / v25b | 85/85、85/85，连续两轮，降级 0 |
+| ruff | All checks passed |
+| 前端 | 未改动，18 文件 134 passed，eslint 无输出，构建 128.82 kB |
+
+**踩的坑**
+
+1. 整套改量不能把每行都设成同一个 N：cb4 是 1/2/4，必须按 pick.qty × 套数算；改成 2 套是 2/4/8
+2. 批量改量先校验再落地，否则超上限时一行改了另一行没改，留下半截
+3. L2-25 模型两轮都没给 tool_call，靠规则引擎补 remove_item combo_id；评测通过里要如实写清这一半来自兜底
+4. 单删套餐里某一样（L2-19）不能被 combo_id 抢走，回归两轮都仍是行指纹
+
+**遗留**
+
+1. set_spec、remove_addon 仍未按 combo_id 操作，改套餐里某行的规格仍落那一行
+2. 套餐已拆散时改量只更新剩余行，不补齐缺失项、不恢复折扣
+3. add_combo 仍不收数量参数，多套仍靠多条动作

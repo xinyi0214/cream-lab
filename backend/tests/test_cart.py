@@ -210,3 +210,68 @@ def test_empty_cart_totals_zero() -> None:
     assert result.totals.count == 0
     assert result.totals.total == 0
     assert result.cart == []
+
+
+# ---------- 套餐按 combo_id 删改整组 ----------
+
+
+def combo_cart(combo_id="cb1"):
+    return run(actions=[CartAction(type="add_combo", combo_id=combo_id)])
+
+
+def test_remove_item_by_combo_removes_all_expanded_rows() -> None:
+    result = run(
+        actions=[
+            CartAction(type="add_combo", combo_id="cb1"),
+            CartAction(type="add_item", item_id="d01", qty=1),
+            CartAction(type="remove_item", combo_id="cb1"),
+        ]
+    )
+    assert [line.item_id for line in result.cart] == ["d01"]
+    assert result.rejected == []
+
+
+def test_set_qty_by_combo_scales_each_component_by_its_pick_qty() -> None:
+    """四人分享一套里蛋挞 4 个、拿铁 2 杯；改成两套是各按比例翻倍，不是全改成 2。"""
+    result = run(
+        actions=[
+            CartAction(type="add_combo", combo_id="cb4"),
+            CartAction(type="set_qty", combo_id="cb4", qty=2),
+        ]
+    )
+    got = {line.item_id: line.qty for line in result.cart}
+    assert got == {"w01": 2, "d02": 4, "t01": 8}
+
+
+def test_set_qty_by_combo_zero_removes_whole_combo() -> None:
+    result = run(
+        actions=[
+            CartAction(type="add_combo", combo_id="cb1"),
+            CartAction(type="set_qty", combo_id="cb1", qty=0),
+        ]
+    )
+    assert result.cart == []
+    assert result.totals.total == 0
+
+
+def test_combo_target_missing_is_rejected() -> None:
+    for action in (
+        CartAction(type="remove_item", combo_id="cb1"),
+        CartAction(type="set_qty", combo_id="cb1", qty=2),
+    ):
+        result = run(actions=[action])
+        assert result.cart == []
+        assert [issue.type for issue in result.rejected] == [action.type]
+
+
+def test_set_qty_by_combo_over_line_limit_keeps_cart_unchanged() -> None:
+    """蛋挞一份 4 个，25 套会超过单行上限 99；整条拒绝，不能改一半留半截。"""
+    result = run(
+        actions=[
+            CartAction(type="add_combo", combo_id="cb4"),
+            CartAction(type="set_qty", combo_id="cb4", qty=25),
+        ]
+    )
+    got = {line.item_id: line.qty for line in result.cart}
+    assert got == {"w01": 1, "d02": 2, "t01": 4}
+    assert any("单行数量不能超过" in issue.message for issue in result.rejected)

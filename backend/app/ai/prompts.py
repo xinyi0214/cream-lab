@@ -9,9 +9,9 @@ from app.schemas import CartLine, Focus
 from app.services import knowledge as kb_service
 from app.services import menu as menu_service
 
-# 2.0：焦点带 combo_id，套餐的「再来一份」按整套加。
+# 2.1：套餐的删单、改量也按 combo_id 落到整套，焦点跟着记套餐。
 # 不用 1.10：已有测试按字符串比较版本（"1.10" >= "1.6" 为假），跨两位会误判。
-PROMPT_VERSION = "2.0"
+PROMPT_VERSION = "2.1"
 
 RULES = """你是「奶油研究所」甜品店的店员小助手，客人叫你小奶油。
 
@@ -58,6 +58,8 @@ RULES = """你是「奶油研究所」甜品店的店员小助手，客人叫你
 - 「再加点可可粉」= set_spec，spec 填 {"addon": ["可可粉"]}。加料是多选，服务端做并集，
   已经在车里的奶油不会被顶掉，也不要自己把已有的加料重复写进去。
 - 「那个不要了」= remove_item 删掉该行；「都删了」才是 clear_cart。
+- 套餐是整套：删整个套餐用 remove_item 传 combo_id，改整套份数用 set_qty 传 combo_id 和 qty
+  （qty 是套数，例如改成两套传 qty=2）；只删或只改套餐里的某一样时，才按那一行用 key 或 item_id。
 - 「不要可可粉了」「提拉米苏不加坚果碎」「蛋糕不用点蜡烛」= remove_addon，addons 填要减掉的那一项，
   比如 ["可可粉"]、["蜡烛"]。加料和蛋糕装饰这类可多选的项都走这个动作，只减这一项，
   数量和整行都不动。减多选项不要用 set_spec：多选组的 set_spec 是并集，
@@ -171,8 +173,9 @@ def cart_text(lines: list[CartLine]) -> str:
     rows = []
     for pos, line in enumerate(lines, start=1):
         spec = "、".join(f"{key}={('+'.join(values) or '无')}" for key, values in line.spec.items())
+        combo = f"｜套餐{line.combo_id}" if line.combo_id else ""
         rows.append(
-            f"{pos}. {line.name}｜{spec}｜{line.qty}{line.unit}｜单价{line.unit_price:g}｜小计{line.line_total:g}\n"
+            f"{pos}. {line.name}｜{spec}｜{line.qty}{line.unit}{combo}｜单价{line.unit_price:g}｜小计{line.line_total:g}\n"
             f"   指纹：{line.key}"
         )
     total = round(sum(line.line_total for line in lines), 2)
@@ -203,6 +206,10 @@ def focus_text(focus: Focus | None, lines: list[CartLine]) -> str:
                 "顾客说「那个」「它」「再来一份」「一样的」时，指的就是这个套餐："
                 "用 add_combo 传同一个 combo_id 再加一整套，不要拆成单个商品，"
                 "也不要只加套餐里的某一样。\n"
+                "顾客要删掉整个套餐时用 remove_item 传同一个 combo_id；"
+                "要改整个套餐的份数时用 set_qty 传同一个 combo_id 和 qty（qty 是套数），"
+                "不要只删或只改展开后的第一行。\n"
+                "顾客点名只要套餐里的某一样（例如「拿铁不要了」）时，才按那一行的指纹办，不动整个套餐。\n"
                 "只要顾客这句话里没点出别的商品名或套餐名，指代词一律指它，不要再问，也不要列候选给顾客挑。"
             )
         if combo is not None and not alive:

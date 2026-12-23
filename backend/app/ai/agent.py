@@ -33,10 +33,10 @@ HISTORY_LIMIT = 50
 FIELDS = {
     "add_item": ("item_id", "qty", "spec"),
     "add_combo": ("combo_id",),
-    "set_qty": ("key", "item_id", "qty"),
+    "set_qty": ("key", "item_id", "qty", "combo_id"),
     "set_spec": ("key", "item_id", "spec"),
     "remove_addon": ("key", "item_id", "addons"),
-    "remove_item": ("key", "item_id"),
+    "remove_item": ("key", "item_id", "combo_id"),
     "clear_cart": (),
     "checkout": (),
 }
@@ -112,6 +112,20 @@ def _normalize(raw: list[dict]) -> tuple[list[dict], list[CartIssue]]:
                     continue
                 combo = by_name
             action["combo_id"] = combo.id
+
+        # 删单和改量也可以落到整套套餐上。模型偶尔给套餐名而不是 id，认得出就换回 id；
+        # 认不出就留给服务端按「购物车里没有这个套餐」拒掉，不在这里静默改成删某一行。
+        if kind in ("set_qty", "remove_item") and action.get("combo_id"):
+            combo_id = str(action.get("combo_id") or "")
+            combo = menu_service.get_combo(combo_id)
+            if combo is None:
+                by_name = next(
+                    (c for c in menu_service.get_menu().combos if c.name == combo_id), None
+                )
+                if by_name is not None:
+                    combo = by_name
+            if combo is not None:
+                action["combo_id"] = combo.id
 
         # 改规格必须带内容。只说「改一下」而没给改什么，落到服务端只会变成一次空转，
         # 顾客却以为改好了，所以在这一层就拦下来问一句。
@@ -213,6 +227,8 @@ def _ambiguous_targets(message: str, cart, focus: Focus | None):
         return None
     if any(item.name in message for item in menu_service.get_items()):
         return None
+    if fallback._match_combo(message) is not None:
+        return None
     if not any(word in message for word in ANAPHORA):
         return None
     # 焦点那一行还在，就不算歧义，直接按焦点办
@@ -237,13 +253,20 @@ def _describe(actions: list[dict], cart_after) -> str:
         item = _action_item(action)
         name = item.name if item else ""
         unit = item.unit if item else "份"
+        combo = menu_service.get_combo(str(action.get("combo_id") or ""))
         if kind == "add_item" and item:
             parts.append(f"{name}加了{action.get('qty') or 1}{unit}")
-        elif kind == "add_combo":
-            combo = menu_service.get_combo(str(action.get("combo_id") or ""))
-            if combo is not None:
-                names = "和".join(_combo_names(combo))
-                parts.append(f"{combo.name}给你点上了，里面有{names}")
+        elif kind == "add_combo" and combo is not None:
+            names = "和".join(_combo_names(combo))
+            parts.append(f"{combo.name}给你点上了，里面有{names}")
+        elif kind == "set_qty" and combo is not None:
+            qty = action.get("qty") or 0
+            if qty > 0:
+                parts.append(f"{combo.name}改成{qty}份")
+            else:
+                parts.append(f"{combo.name}去掉了")
+        elif kind == "remove_item" and combo is not None:
+            parts.append(f"{combo.name}去掉了")
         elif kind == "set_qty":
             line = next((row for row in cart_after if row.key == action.get("key")), None)
             if line is not None:
@@ -282,7 +305,7 @@ def _spoken_names(actions: list[dict]) -> set[str]:
     """这些动作该在话里点出哪些名字。套餐点的是套餐名，不是里面每一样。"""
     names: set[str] = set()
     for action in actions:
-        if action.get("type") == "add_combo":
+        if action.get("type") in ("add_combo", "set_qty", "remove_item") and action.get("combo_id"):
             combo = menu_service.get_combo(str(action.get("combo_id") or ""))
             if combo is not None:
                 names.add(combo.name)
@@ -558,6 +581,16 @@ def _next_focus(prev: Focus | None, actions: list[dict], cart_after, reply: str)
                 line = rows[0]
                 return Focus(item_id=line.item_id, key=line.key, qty=line.qty, combo_id=combo_id)
         elif kind in ("set_qty", "remove_item"):
+            combo_id = action.get("combo_id")
+            if combo_id:
+                rows = [line for line in cart_after if line.combo_id == combo_id]
+                if rows:
+                    line = rows[0]
+                    return Focus(item_id=line.item_id, key=line.key, qty=line.qty, combo_id=combo_id)
+                # 整套删掉了也记住是这个套餐，下一句「再来一份」还能认得
+                combo = menu_service.get_combo(combo_id)
+                first = combo.items[0].item_id if combo is not None and combo.items else None
+                return Focus(item_id=first, combo_id=combo_id)
             key = action.get("key")
             alive = next((line for line in cart_after if key and line.key == key), None)
             if alive is not None:

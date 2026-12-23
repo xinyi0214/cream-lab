@@ -223,7 +223,50 @@ def _apply_remove_addon(lines, action, index, rejected, warnings) -> None:
     _merge(lines, fresh)
 
 
+def _combo_pick_qty(combo_id: str) -> dict[str, int]:
+    """套餐里每样商品一套含几份。套餐定义变了，用它现算，不沿用行里的旧比例。"""
+    combo = menu_service.get_combo(combo_id)
+    if combo is None:
+        return {}
+    picks: dict[str, int] = {}
+    for pick in combo.items:
+        picks[pick.item_id] = picks.get(pick.item_id, 0) + pick.qty
+    return picks
+
+
+def _apply_set_qty_combo(lines, action, index, rejected) -> None:
+    """按套餐 id 改整套份数。套数乘每样一份的数量，不能把所有行都改成同一个数。
+
+    qty 是套数不是单行数量：四人分享一套里本来就有 4 个蛋挞，改成 2 套是 8 个。
+    qty<=0 和单行一样表示删掉，整套一起删。
+    """
+    rows = [line for line in lines if line.combo_id == action.combo_id]
+    if not rows:
+        rejected.append(CartIssue(index=index, type=action.type, message="购物车里没有这个套餐"))
+        return
+    qty = action.qty if action.qty is not None else 0
+    if qty <= 0:
+        lines[:] = [line for line in lines if line.combo_id != action.combo_id]
+        return
+    picks = _combo_pick_qty(str(action.combo_id))
+    updates: dict[str, int] = {}
+    for line in rows:
+        fresh = picks.get(line.item_id, 1) * qty
+        reason = check_qty(fresh)
+        if reason:
+            rejected.append(CartIssue(index=index, type=action.type,
+                                      message=f"套餐改成 {qty} 套后，{line.name}：{reason}"))
+            return
+        updates[line.key] = fresh
+    for line in rows:
+        line.qty = updates[line.key]
+        line.line_total = round(line.unit_price * line.qty, 2)
+
+
 def _apply_set_qty(lines, action, index, rejected) -> None:
+    if action.combo_id:
+        _apply_set_qty_combo(lines, action, index, rejected)
+        return
     pos = _find(lines, action)
     if pos is None:
         rejected.append(CartIssue(index=index, type=action.type, message="购物车里找不到这一项"))
@@ -294,6 +337,13 @@ def _apply_set_spec(lines, action, index, rejected, warnings) -> None:
 
 
 def _apply_remove(lines, action, index, rejected) -> None:
+    if action.combo_id:
+        rows = [line for line in lines if line.combo_id == action.combo_id]
+        if not rows:
+            rejected.append(CartIssue(index=index, type=action.type, message="购物车里没有这个套餐"))
+            return
+        lines[:] = [line for line in lines if line.combo_id != action.combo_id]
+        return
     pos = _find(lines, action)
     if pos is None:
         rejected.append(CartIssue(index=index, type=action.type, message="购物车里找不到这一项"))

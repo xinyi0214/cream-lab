@@ -239,3 +239,95 @@ def test_http_combo_focus_turn_adds_whole_set(monkeypatch) -> None:
     assert "单人下午茶" in data["reply"]
     assert "提拉米苏" not in data["reply"]
     assert data["focus"]["combo_id"] == "cb1"
+
+
+# ---------- 套餐焦点：删单与改量也按 combo_id 落整套 ----------
+
+
+def test_combo_focus_remove_deletes_whole_set() -> None:
+    lines = combo_lines()
+    actions, reply = fallback.parse("那个不要了", lines, combo_focus(lines))
+    assert actions == [{"type": "remove_item", "combo_id": "cb1"}]
+    assert "单人下午茶" in reply
+
+
+def test_named_combo_remove_deletes_whole_set() -> None:
+    lines = combo_lines()
+    actions, reply = fallback.parse("单人下午茶不要了", lines, None)
+    assert actions == [{"type": "remove_item", "combo_id": "cb1"}]
+    assert "单人下午茶" in reply
+
+
+def test_combo_focus_set_qty_changes_whole_set() -> None:
+    lines = combo_lines()
+    actions, reply = fallback.parse("改成两份", lines, combo_focus(lines))
+    assert actions == [{"type": "set_qty", "combo_id": "cb1", "qty": 2}]
+    assert "单人下午茶" in reply
+
+
+def test_named_combo_set_qty_changes_whole_set() -> None:
+    lines = combo_lines()
+    actions, reply = fallback.parse("单人下午茶改成两份", lines, None)
+    assert actions == [{"type": "set_qty", "combo_id": "cb1", "qty": 2}]
+    assert "单人下午茶" in reply
+
+
+def test_combo_focus_remove_spec_still_targets_line_not_combo() -> None:
+    """点名套餐里某一样时还是单行操作，不能把整套删掉。"""
+    lines = combo_lines()
+    actions, _reply = fallback.parse("拿铁不要了", lines, combo_focus(lines))
+    assert actions == [{"type": "remove_item", "key": lines[1].key}]
+
+
+def test_focus_text_for_combo_asks_for_combo_level_remove_and_qty() -> None:
+    lines = combo_lines()
+    text = prompts.focus_text(combo_focus(lines), lines)
+    assert "remove_item" in text and "set_qty" in text
+    assert "combo_id" in text and "qty" in text
+
+
+def test_http_combo_focus_remove_turn_deletes_whole_set(monkeypatch) -> None:
+    """端到端：模型传 remove_item combo_id，整套删掉且焦点仍记着这个套餐。"""
+    lines = combo_lines()
+    cart = [
+        {"item_id": line.item_id, "qty": line.qty, "spec": line.spec, "combo_id": line.combo_id}
+        for line in lines
+    ]
+    focus_row = {"item_id": lines[0].item_id, "key": lines[0].key, "qty": 1, "combo_id": "cb1"}
+    monkeypatch.setattr(
+        "app.ai.llm.chat",
+        lambda *a, **k: fake_reply(
+            "好，给你去掉了。",
+            [{"function": {"name": "remove_item", "arguments": '{"combo_id": "cb1"}'}}],
+        ),
+    )
+    data = client.post(
+        "/api/chat",
+        json={"message": "那个不要了", "cart": cart, "history": [], "focus": focus_row},
+    ).json()["data"]
+    assert data["cart"] == []
+    assert data["focus"]["combo_id"] == "cb1"
+    assert "单人下午茶" in data["reply"]
+
+
+def test_http_combo_focus_set_qty_turn_changes_whole_set(monkeypatch) -> None:
+    lines = combo_lines()
+    cart = [
+        {"item_id": line.item_id, "qty": line.qty, "spec": line.spec, "combo_id": line.combo_id}
+        for line in lines
+    ]
+    focus_row = {"item_id": lines[0].item_id, "key": lines[0].key, "qty": 1, "combo_id": "cb1"}
+    monkeypatch.setattr(
+        "app.ai.llm.chat",
+        lambda *a, **k: fake_reply(
+            "好，改好了。",
+            [{"function": {"name": "set_qty", "arguments": '{"combo_id": "cb1", "qty": 2}'}}],
+        ),
+    )
+    data = client.post(
+        "/api/chat",
+        json={"message": "改成两份", "cart": cart, "history": [], "focus": focus_row},
+    ).json()["data"]
+    assert sorted((row["item_id"], row["qty"]) for row in data["cart"]) == [("c01", 2), ("d02", 2)]
+    assert data["focus"]["combo_id"] == "cb1"
+    assert "单人下午茶" in data["reply"]

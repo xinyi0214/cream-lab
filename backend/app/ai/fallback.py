@@ -362,6 +362,8 @@ def _anaphora(text: str, lines: list[CartLine], focus: Focus | None):
                 return [], "购物车还是空的，你说的是哪一样？直接报名字就行。"
             names = "、".join(line.name for line in lines[:3])
             return [], f"你说的「那个」我不太确定，是{names}里的哪一样？"
+        if wants_remove and combo is not None:
+            return [{"type": "remove_item", "combo_id": combo.id}], f"好，{combo.name}去掉了。"
         if wants_add and combo is not None:
             hit = re.search(f"再(?:来|要|加|补)?({NUM}){UNIT}", text)
             qty = max(_to_int(hit.group(1)) if hit else 1, 1)
@@ -430,6 +432,20 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
     # 套餐排在清空后面、删改前面。套餐名里没有商品别名，不会和上面的匹配打架
     combo = _match_combo(text)
     if combo is not None:
+        alive = any(line.combo_id == combo.id for line in lines)
+        # 点了套餐名说要删/改套数，是对车里那套套餐下指令，不能再顺手加一套
+        if not matched and _is_remove(text, combo.name):
+            if not alive:
+                return [], f"购物车里没有{combo.name}，要给你点一份吗？"
+            return [{"type": "remove_item", "combo_id": combo.id}], f"好，{combo.name}去掉了。"
+        qty_hit = re.search(f"(?:改成|换成|调成)({NUM})", text)
+        if not matched and qty_hit is not None:
+            qty = max(_to_int(qty_hit.group(1)), 1)
+            if alive:
+                return (
+                    [{"type": "set_qty", "combo_id": combo.id, "qty": qty}],
+                    f"好，{combo.name}改成{qty}份。",
+                )
         actions.append({"type": "add_combo", "combo_id": combo.id})
 
     cleaned = text
@@ -485,6 +501,27 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
         drops = _drop_addons(text)
         if drops:
             actions.append({"type": "remove_addon", "addons": drops})
+
+    # 焦点是套餐时，没点名商品/套餐的改量、删套餐要落到整套上，
+    # 不能顺着第一行只改/只删展开后的一样。
+    if not actions and not matched and lines and focus is not None and focus.combo_id:
+        focused_combo = menu_service.get_combo(focus.combo_id)
+        rows = [line for line in lines if line.combo_id == focus.combo_id]
+        if focused_combo is not None and rows:
+            qty_hit = re.search(f"(?:改成|换成|调成)({NUM})", text)
+            if qty_hit is not None:
+                qty = max(_to_int(qty_hit.group(1)), 1)
+                return (
+                    [{"type": "set_qty", "combo_id": focused_combo.id, "qty": qty}],
+                    f"好，{focused_combo.name}改成{qty}份。",
+                )
+            if any(word in text for word in ("整套", "整个套餐", "这个套餐", "那个套餐")) and any(
+                word in text for word in ("不要", "删", "去掉", "退掉", "别要")
+            ):
+                return (
+                    [{"type": "remove_item", "combo_id": focused_combo.id}],
+                    f"好，{focused_combo.name}去掉了。",
+                )
 
     # 没有商品名时，靠焦点或单车定位那一行，再看这句是改规格还是改量。
     # 早先这里只认带商品名的句子，顾客说「换成冰的」「改成三份」都答不上来，
