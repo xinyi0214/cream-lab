@@ -1906,6 +1906,7 @@ admin 路由三个端点，口令走环境变量，留空即关闭；
 | ruff | All checks passed |
 | 前端 | 未改动，134 passed，eslint 无输出 |
 | 构建 | 通过，主包 128.82 kB |
+| CI | run 51283110117 两 job success，364 passed、134 passed、构建 366 毫秒 |
 
 **踩的坑**
 
