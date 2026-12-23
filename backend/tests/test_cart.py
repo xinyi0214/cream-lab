@@ -394,3 +394,123 @@ def test_set_qty_by_combo_trims_extra_item_qty_to_target() -> None:
     got = sorted((line.item_id, line.qty) for line in result.cart)
     assert got == [("c01", 2), ("d02", 2)]
     assert result.totals.discount == 12
+
+
+# ---------- 套餐拆散后再来一份：旧散行并入同一套比例 ----------
+
+
+def test_add_combo_absorbs_broken_leftover_into_ratio() -> None:
+    """删掉拿铁后只剩提拉米苏，说「再来一份」要把旧行一并归位成两套，折扣恢复。"""
+    step = run(
+        actions=[
+            CartAction(type="add_combo", combo_id="cb1"),
+            CartAction(type="remove_item", item_id="d02"),
+        ]
+    )
+    assert step.totals.discount == 0
+    added = run(
+        cart=_rows_of(step.cart),
+        actions=[CartAction(type="add_combo", combo_id="cb1")],
+    )
+    fresh = run(
+        actions=[
+            CartAction(type="add_combo", combo_id="cb1"),
+            CartAction(type="add_combo", combo_id="cb1"),
+        ]
+    )
+    got = sorted((line.item_id, line.qty) for line in added.cart)
+    want = sorted((line.item_id, line.qty) for line in fresh.cart)
+    assert got == want == [("c01", 2), ("d02", 2)]
+    assert added.totals.discount == fresh.totals.discount == 12
+    assert added.totals.total == fresh.totals.total == 100
+    assert added.warnings == [] and added.rejected == []
+    fresh_rows = {line.item_id: line for line in fresh.cart}
+    for line in added.cart:
+        assert line.key == fresh_rows[line.item_id].key
+        assert line.spec == fresh_rows[line.item_id].spec
+
+
+def test_add_combo_absorbs_underfilled_combo_into_ratio() -> None:
+    """四人分享的蛋挞被单独改成 2，说「再来一份」要补成两整套：2/4/8。"""
+    step = run(
+        actions=[
+            CartAction(type="add_combo", combo_id="cb4"),
+            CartAction(type="set_qty", item_id="t01", qty=2),
+        ]
+    )
+    assert step.totals.discount == 0
+    added = run(
+        cart=_rows_of(step.cart),
+        actions=[CartAction(type="add_combo", combo_id="cb4")],
+    )
+    fresh = run(
+        actions=[
+            CartAction(type="add_combo", combo_id="cb4"),
+            CartAction(type="add_combo", combo_id="cb4"),
+        ]
+    )
+    got = sorted((line.item_id, line.qty) for line in added.cart)
+    want = sorted((line.item_id, line.qty) for line in fresh.cart)
+    assert got == want == [("d02", 4), ("t01", 8), ("w01", 2)]
+    assert added.totals.discount == fresh.totals.discount == 51
+    assert added.totals.total == fresh.totals.total == 453
+    assert added.warnings == [] and added.rejected == []
+
+
+def test_add_combo_absorbs_excess_and_keeps_other_lines() -> None:
+    """套餐某行被单独加大、还夹着单点行：再来一份只归位该套餐，单点行不动。"""
+    step = run(
+        actions=[
+            CartAction(type="add_combo", combo_id="cb1"),
+            CartAction(type="add_item", item_id="d01", qty=1),
+            CartAction(type="set_qty", item_id="c01", qty=5),
+        ]
+    )
+    added = run(
+        cart=_rows_of(step.cart),
+        actions=[CartAction(type="add_combo", combo_id="cb1")],
+    )
+    got = sorted((line.item_id, line.qty, line.combo_id) for line in added.cart)
+    assert got == [("c01", 2, "cb1"), ("d01", 1, None), ("d02", 2, "cb1")]
+    assert added.totals.discount == 12
+    assert added.totals.total == 118
+    assert added.warnings == [] and added.rejected == []
+
+
+def test_add_combo_on_broken_combo_restores_missing_first_item() -> None:
+    """删掉展开的第一样后再说再来一份，也要补回第一样并凑成两套。"""
+    step = run(
+        actions=[
+            CartAction(type="add_combo", combo_id="cb1"),
+            CartAction(type="remove_item", item_id="c01"),
+        ]
+    )
+    added = run(
+        cart=_rows_of(step.cart),
+        actions=[CartAction(type="add_combo", combo_id="cb1")],
+    )
+    assert sorted((line.item_id, line.qty) for line in added.cart) == [("c01", 2), ("d02", 2)]
+    assert all(line.combo_id == "cb1" for line in added.cart)
+    assert added.totals.discount == 12
+    assert added.warnings == [] and added.rejected == []
+
+
+def test_add_combo_on_broken_combo_over_limit_rejects_without_changes() -> None:
+    """归位后的目标份数超单行上限时整条拒绝，旧散行原样不动。"""
+    step = run(
+        actions=[
+            CartAction(type="add_combo", combo_id="cb4"),
+            CartAction(type="set_qty", combo_id="cb4", qty=24),
+            CartAction(type="set_qty", item_id="w01", qty=30),
+        ]
+    )
+    added = run(
+        cart=_rows_of(step.cart),
+        actions=[CartAction(type="add_combo", combo_id="cb4")],
+    )
+    got = sorted((line.item_id, line.qty) for line in added.cart)
+    assert got == [("d02", 48), ("t01", 96), ("w01", 30)]
+    assert [issue.type for issue in added.rejected] == ["add_combo"]
+    assert "单行数量不能超过" in added.rejected[0].message
+    assert added.totals.total == step.totals.total
+    assert added.totals.discount == step.totals.discount

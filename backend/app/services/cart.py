@@ -145,6 +145,14 @@ def _apply_combo(lines, action, index, rejected, warnings) -> None:
                                       message=f"套餐 {combo.name} 里的 {pick.item_id} 已下架，这个套餐暂时点不了"))
             return
         items.append((item, pick))
+    rows = [line for line in lines if line.combo_id == combo.id]
+    if rows:
+        sets, whole = _combo_sets_in(combo, rows)
+        if not whole:
+            # 套餐被删散、或某样份数被单独改过：说「再来一份」不是再叠一套了事，
+            # 旧散行也一起并入整套比例，缺项补回、多出的削掉，折扣随之恢复。
+            _set_combo_sets(lines, combo, max(sets, 1) + 1, action.type, index, rejected, warnings, "加到")
+            return
     for item, pick in items:
         spec, notes = sanitize_spec(item, menu_service.default_spec(item))
         warnings.extend(CartIssue(index=index, type=action.type, message=note) for note in notes)
@@ -252,6 +260,80 @@ def _resize_combo_item(rows: list[CartLine], target: int) -> None:
         line.line_total = round(line.unit_price * line.qty, 2)
 
 
+def _combo_sets_in(combo, rows: list[CartLine]) -> tuple[int, bool]:
+    """现有套餐行凑出几套、是不是正好整套。
+
+    缺项、某样份数不足或超出、夹了套餐定义外的行，都不算整好(whole=False)；
+    这样 add_combo 才会把旧散行并进同一套比例，而不是再叠一整套。
+    """
+    picks = _combo_pick_qty(combo.id)
+    if not picks:
+        return 0, False
+    totals: dict[str, int] = {}
+    for line in rows:
+        totals[line.item_id] = totals.get(line.item_id, 0) + line.qty
+    if any(item_id not in picks for item_id in totals):
+        return 0, False
+    sets = min(totals.get(item_id, 0) // per_set for item_id, per_set in picks.items())
+    whole = sets > 0 and all(
+        totals.get(item_id, 0) == per_set * sets for item_id, per_set in picks.items()
+    )
+    return sets, whole
+
+
+def _set_combo_sets(lines, combo, sets: int, action_type: str, index: int,
+                    rejected, warnings, verb: str) -> bool:
+    """把该套餐的行按定义归位成 sets 套。
+
+    缺失商品按默认规格补回，已有商品按 item_id 汇总后只调总份数、保留规格；
+    先全量校验再落地，任何一项不满足整条拒绝，购物车保持原样。
+    """
+    picks = _combo_pick_qty(combo.id)
+    todo: list[tuple[MenuItem, int]] = []
+    for item_id, per_set in picks.items():
+        item = menu_service.get_item(item_id)
+        if item is None or not item.active:
+            rejected.append(CartIssue(
+                index=index, type=action_type,
+                message=f"套餐 {combo.name} 里的 {item_id} 已下架，这个套餐暂时改不了",
+            ))
+            return False
+        target = per_set * sets
+        reason = check_qty(target)
+        if reason:
+            rejected.append(CartIssue(
+                index=index, type=action_type,
+                message=f"套餐 {combo.name} {verb} {sets} 套后，{item.name}：{reason}",
+            ))
+            return False
+        todo.append((item, target))
+
+    by_item: dict[str, list[CartLine]] = {}
+    for line in lines:
+        if line.combo_id == combo.id:
+            by_item.setdefault(line.item_id, []).append(line)
+
+    added: list[CartLine] = []
+    for item, target in todo:
+        existing = by_item.get(item.id)
+        if existing:
+            _resize_combo_item(existing, target)
+            continue
+        spec, notes = sanitize_spec(item, menu_service.default_spec(item))
+        warnings.extend(CartIssue(index=index, type=action_type, message=note) for note in notes)
+        fresh = _make_line(item, spec, target, combo.id)
+        added.append(fresh)
+        by_item[item.id] = [fresh]
+
+    lines[:] = [line for line in lines if not (line.combo_id == combo.id and line.qty <= 0)]
+    if added:
+        # 补回来的行接在该套餐原有展开行后面，按套餐定义顺序，和第一次展开时一致
+        positions = [pos for pos, line in enumerate(lines) if line.combo_id == combo.id]
+        at = positions[-1] + 1 if positions else len(lines)
+        lines[at:at] = added
+    return True
+
+
 def _apply_set_qty_combo(lines, action, index, rejected, warnings) -> None:
     """按套餐 id 改整套份数。套数乘每样一份的数量，不能把所有行都改成同一个数。
 
@@ -275,45 +357,7 @@ def _apply_set_qty_combo(lines, action, index, rejected, warnings) -> None:
     if not combo.active:
         rejected.append(CartIssue(index=index, type=action.type, message=f"{combo.name}已经下架"))
         return
-
-    picks = _combo_pick_qty(combo.id)
-    todo: list[tuple[MenuItem, int]] = []
-    for item_id, per_set in picks.items():
-        item = menu_service.get_item(item_id)
-        if item is None or not item.active:
-            rejected.append(CartIssue(index=index, type=action.type,
-                                      message=f"套餐 {combo.name} 里的 {item_id} 已下架，这个套餐暂时改不了"))
-            return
-        target = per_set * qty
-        reason = check_qty(target)
-        if reason:
-            rejected.append(CartIssue(index=index, type=action.type,
-                                      message=f"套餐改成 {qty} 套后，{item.name}：{reason}"))
-            return
-        todo.append((item, target))
-
-    by_item: dict[str, list[CartLine]] = {}
-    for line in rows:
-        by_item.setdefault(line.item_id, []).append(line)
-
-    added: list[CartLine] = []
-    for item, target in todo:
-        existing = by_item.get(item.id)
-        if existing:
-            _resize_combo_item(existing, target)
-            continue
-        spec, notes = sanitize_spec(item, menu_service.default_spec(item))
-        warnings.extend(CartIssue(index=index, type=action.type, message=note) for note in notes)
-        fresh = _make_line(item, spec, target, combo.id)
-        added.append(fresh)
-        by_item[item.id] = [fresh]
-
-    lines[:] = [line for line in lines if not (line.combo_id == combo.id and line.qty <= 0)]
-    if added:
-        # 补回来的行接在该套餐原有展开行后面，按套餐定义顺序，和第一次展开时一致
-        positions = [pos for pos, line in enumerate(lines) if line.combo_id == combo.id]
-        at = positions[-1] + 1 if positions else len(lines)
-        lines[at:at] = added
+    _set_combo_sets(lines, combo, qty, action.type, index, rejected, warnings, "改成")
 
 
 def _apply_set_qty(lines, action, index, rejected, warnings) -> None:

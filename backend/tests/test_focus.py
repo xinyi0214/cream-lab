@@ -369,3 +369,43 @@ def test_http_named_combo_set_qty_restores_broken_combo(monkeypatch) -> None:
     assert data["totals"]["discount"] == 12
     assert "单人下午茶" in data["reply"]
     assert not any("拆开" in w["message"] for w in data["warnings"])
+
+
+# ---------- 套餐拆散后再来一份：规则与端到端都落整套 ----------
+
+
+def test_broken_combo_focus_add_still_targets_whole_set() -> None:
+    """套餐删得只剩提拉米苏，焦点仍是套餐时「再来一份」仍发 add_combo，不顺着单车行加单品。"""
+    lines = [line for line in combo_lines("cb1") if line.item_id == "c01"]
+    actions, reply = fallback.parse("再来一份", lines, combo_focus(lines))
+    assert actions == [{"type": "add_combo", "combo_id": "cb1"}]
+    assert "单人下午茶" in reply
+
+
+def test_http_named_combo_add_absorbs_broken_rows(monkeypatch) -> None:
+    """端到端：删掉拿铁后点名套餐再来一份，服务端把旧提拉米苏并入两套，折扣恢复。"""
+    broken = cart_service.execute(
+        CartRequest(
+            actions=[
+                CartAction(type="add_combo", combo_id="cb1"),
+                CartAction(type="remove_item", item_id="d02"),
+            ]
+        )
+    )
+    cart = [
+        {"item_id": line.item_id, "qty": line.qty, "spec": line.spec, "combo_id": line.combo_id}
+        for line in broken.cart
+    ]
+    assert broken.totals.discount == 0
+    monkeypatch.setattr("app.ai.llm.chat", lambda *a, **k: fake_reply(""))
+    data = client.post(
+        "/api/chat",
+        json={"message": "单人下午茶再来一份", "cart": cart, "history": []},
+    ).json()["data"]
+    assert sorted((row["item_id"], row["qty"]) for row in data["cart"]) == [("c01", 2), ("d02", 2)]
+    assert all(row["combo_id"] == "cb1" for row in data["cart"])
+    assert data["totals"]["discount"] == 12
+    assert data["totals"]["total"] == 100
+    assert data["focus"]["combo_id"] == "cb1"
+    assert "单人下午茶" in data["reply"]
+    assert not any("拆开" in w["message"] for w in data["warnings"])
