@@ -409,3 +409,166 @@ def test_http_named_combo_add_absorbs_broken_rows(monkeypatch) -> None:
     assert data["focus"]["combo_id"] == "cb1"
     assert "单人下午茶" in data["reply"]
     assert not any("拆开" in w["message"] for w in data["warnings"])
+
+
+# ---------- 套餐里的某一样改规格 / 减料：按 combo_id 定位到那一行 ----------
+
+
+def test_named_combo_member_set_spec_targets_combo_row() -> None:
+    """点名套餐里的拿铁改规格：只动套餐那一行，带 combo_id，不顺手再加一套套餐。"""
+    lines = combo_lines()
+    actions, _reply = fallback.parse("单人下午茶里的拿铁换成冰的", lines, None)
+    assert actions == [{
+        "type": "set_spec", "key": lines[1].key, "spec": {"temp": ["冰"]}, "combo_id": "cb1",
+    }]
+
+
+def test_focus_combo_member_set_spec_skips_standalone_row() -> None:
+    """车里还有单点的拿铁：焦点在套餐上时说「拿铁换成冰的」只改套餐那一行。"""
+    base = cart_service.execute(CartRequest(actions=[
+        CartAction(type="add_item", item_id="d02", qty=1),
+        CartAction(type="add_combo", combo_id="cb1"),
+    ]))
+    standalone = next(line for line in base.cart if line.combo_id is None)
+    combo_row = next(line for line in base.cart if line.item_id == "d02" and line.combo_id == "cb1")
+    focus = Focus(item_id="d02", key=combo_row.key, qty=1, combo_id="cb1")
+    actions, _ = fallback.parse("拿铁换成冰的", base.cart, focus)
+    assert actions == [{
+        "type": "set_spec", "key": combo_row.key, "spec": {"temp": ["冰"]}, "combo_id": "cb1",
+    }]
+    assert actions[0]["key"] != standalone.key
+
+
+def test_named_combo_member_remove_addon_carries_combo_id() -> None:
+    lines = combo_lines()
+    actions, _ = fallback.parse("单人下午茶里的提拉米苏不要可可粉了", lines, None)
+    assert actions == [{"type": "remove_addon", "addons": ["可可粉"], "combo_id": "cb1"}]
+
+
+def test_focus_combo_no_item_name_unique_spec_targets_that_row() -> None:
+    """焦点在套餐上、没点商品名，套餐里只有拿铁能改温度，就落拿铁那一行。"""
+    lines = combo_lines()
+    actions, _ = fallback.parse("换成冰的", lines, combo_focus(lines))
+    assert actions == [{
+        "type": "set_spec", "key": lines[1].key, "spec": {"temp": ["冰"]}, "combo_id": "cb1",
+    }]
+
+
+def test_http_set_spec_with_combo_id_only_edits_combo_row(monkeypatch) -> None:
+    """端到端：模型给 set_spec 带 combo_id + item_id，只改套餐那一行，单点拿铁不动。"""
+    base = cart_service.execute(CartRequest(actions=[
+        CartAction(type="add_item", item_id="d02", qty=1),
+        CartAction(type="add_combo", combo_id="cb1"),
+    ]))
+    cart = [
+        {"item_id": line.item_id, "qty": line.qty, "spec": line.spec, "combo_id": line.combo_id}
+        for line in base.cart
+    ]
+    monkeypatch.setattr(
+        "app.ai.llm.chat",
+        lambda *a, **k: fake_reply(
+            "单人下午茶里的拿铁换成冰的了。",
+            [{"function": {"name": "set_spec",
+                           "arguments": '{"item_id": "d02", "combo_id": "cb1", "spec": {"temp": ["冰"]}}'}}],
+        ),
+    )
+    data = client.post(
+        "/api/chat",
+        json={"message": "单人下午茶里的拿铁换成冰的", "cart": cart, "history": []},
+    ).json()["data"]
+    standalone = next(row for row in data["cart"] if row["item_id"] == "d02" and row.get("combo_id") is None)
+    combo_row = next(row for row in data["cart"] if row["item_id"] == "d02" and row.get("combo_id") == "cb1")
+    assert standalone["spec"]["temp"] == ["热"]
+    assert combo_row["spec"]["temp"] == ["冰"]
+    assert data["totals"]["discount"] == 6
+    assert data["focus"]["combo_id"] is None
+
+
+def test_http_set_spec_accepts_combo_name_as_combo_id(monkeypatch) -> None:
+    """模型把套餐名填进 combo_id：认得出就换回 cb1，照样定位到套餐里那一行。"""
+    lines = combo_lines()
+    cart = [
+        {"item_id": line.item_id, "qty": line.qty, "spec": line.spec, "combo_id": line.combo_id}
+        for line in lines
+    ]
+    monkeypatch.setattr(
+        "app.ai.llm.chat",
+        lambda *a, **k: fake_reply(
+            "单人下午茶里的拿铁改成冰的了。",
+            [{"function": {"name": "set_spec",
+                           "arguments": '{"item_id": "d02", "combo_id": "单人下午茶", "spec": {"temp": ["冰"]}}'}}],
+        ),
+    )
+    data = client.post(
+        "/api/chat",
+        json={"message": "单人下午茶里的拿铁换成冰的", "cart": cart, "history": []},
+    ).json()["data"]
+    combo_row = next(row for row in data["cart"] if row["item_id"] == "d02")
+    assert combo_row["spec"]["temp"] == ["冰"]
+    assert combo_row["combo_id"] == "cb1"
+    assert data["totals"]["discount"] == 6
+
+
+def test_http_remove_item_with_combo_and_item_id_keeps_other_members(monkeypatch) -> None:
+    """模型把 item_id 和 combo_id 一起塞进 remove_item：是删套餐里那一行，不能删整套。"""
+    lines = combo_lines()
+    cart = [
+        {"item_id": line.item_id, "qty": line.qty, "spec": line.spec, "combo_id": line.combo_id}
+        for line in lines
+    ]
+    focus_row = {"item_id": lines[0].item_id, "key": lines[0].key, "qty": 1, "combo_id": "cb1"}
+    monkeypatch.setattr(
+        "app.ai.llm.chat",
+        lambda *a, **k: fake_reply(
+            "拿铁不要了。",
+            [{"function": {"name": "remove_item",
+                           "arguments": '{"item_id": "d02", "combo_id": "cb1"}'}}],
+        ),
+    )
+    data = client.post(
+        "/api/chat",
+        json={"message": "拿铁不要了", "cart": cart, "history": [], "focus": focus_row},
+    ).json()["data"]
+    assert [row["item_id"] for row in data["cart"]] == ["c01"]
+    assert data["totals"]["discount"] == 0
+
+
+def test_http_set_spec_without_target_uses_live_focus(monkeypatch) -> None:
+    """模型只给 set_spec 的 spec 没给行：焦点还活着就落焦点行，不信口拒绝说改好了。"""
+    base = cart_service.execute(CartRequest(actions=[CartAction(type="add_item", item_id="c01", qty=1)]))
+    row = base.cart[0]
+    cart = [{"item_id": row.item_id, "qty": row.qty, "spec": row.spec, "combo_id": row.combo_id}]
+    monkeypatch.setattr(
+        "app.ai.llm.chat",
+        lambda *a, **k: fake_reply(
+            "改好了。",
+            [{"function": {"name": "set_spec", "arguments": '{"spec": {"addon": ["可可粉"]}}'}}],
+        ),
+    )
+    data = client.post(
+        "/api/chat",
+        json={"message": "再加点可可粉", "cart": cart, "history": [],
+              "focus": {"item_id": "c01", "key": row.key, "qty": 1}},
+    ).json()["data"]
+    assert data["cart"][0]["spec"]["addon"] == ["可可粉"]
+    assert "提拉米苏" in data["reply"]
+    assert not data["rejected"]
+
+
+def test_http_set_spec_without_target_or_focus_uses_unique_supporting_row(monkeypatch) -> None:
+    base = cart_service.execute(CartRequest(actions=[CartAction(type="add_item", item_id="c01", qty=1)]))
+    row = base.cart[0]
+    cart = [{"item_id": row.item_id, "qty": row.qty, "spec": row.spec, "combo_id": row.combo_id}]
+    monkeypatch.setattr(
+        "app.ai.llm.chat",
+        lambda *a, **k: fake_reply(
+            "提拉米苏加了可可粉。",
+            [{"function": {"name": "set_spec", "arguments": '{"spec": {"addon": ["可可粉"]}}'}}],
+        ),
+    )
+    data = client.post(
+        "/api/chat",
+        json={"message": "加点可可粉", "cart": cart, "history": []},
+    ).json()["data"]
+    assert data["cart"][0]["spec"]["addon"] == ["可可粉"]
+    assert not data["rejected"]

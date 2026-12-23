@@ -199,3 +199,70 @@ def test_http_ambiguous_ask_leaves_cart_untouched(monkeypatch) -> None:
     ).json()["data"]
     assert [line["spec"]["addon"] for line in data["cart"]] == [["奶油", "可可粉"], ["奶油", "可可粉"]]
     assert "哪一份" in data["reply"]
+
+
+# ---------- combo_id 定位：只在套餐那一行里减料 ----------
+
+
+def test_resolve_scopes_to_combo_id() -> None:
+    standalone = CartLine(
+        key="c01|-|addon:奶油+可可粉|sweet:标准", item_id="c01", name="提拉米苏", unit="份", qty=1,
+        unit_price=37, line_total=37, spec={"sweet": ["标准"], "addon": ["奶油", "可可粉"]},
+    )
+    combo_row = CartLine(
+        key="c01|cb1|addon:奶油+可可粉|sweet:标准", item_id="c01", name="提拉米苏", unit="份", qty=1,
+        unit_price=37, line_total=37, spec={"sweet": ["标准"], "addon": ["奶油", "可可粉"]}, combo_id="cb1",
+    )
+    actions = [{"type": "remove_addon", "addons": ["可可粉"], "combo_id": "cb1"}]
+    kept, ask, _note = addon.resolve(actions, [standalone, combo_row], None)
+    assert ask == ""
+    assert kept[0]["key"] == combo_row.key and kept[0]["combo_id"] == "cb1"
+
+
+def test_resolve_combo_only_asks_when_two_members_hold_it() -> None:
+    a = CartLine(
+        key="c02|cb2|addon:奶油|sweet:标准", item_id="c02", name="草莓千层", unit="份", qty=1,
+        unit_price=33, line_total=33, spec={"sweet": ["标准"], "addon": ["奶油"]}, combo_id="cb2",
+    )
+    b = CartLine(
+        key="c03|cb2|addon:奶油|sweet:标准", item_id="c03", name="抹茶卷", unit="份", qty=1,
+        unit_price=30, line_total=30, spec={"sweet": ["标准"], "addon": ["奶油"]}, combo_id="cb2",
+    )
+    actions = [{"type": "remove_addon", "addons": ["奶油"], "combo_id": "cb2"}]
+    kept, ask, _note = addon.resolve(actions, [a, b], None)
+    assert kept == [] and "哪一份" in ask
+
+
+def test_reword_keeps_combo_id_on_converted_action() -> None:
+    cake = CartLine(
+        key="w01|cb4|deco:生日牌+蜡烛|sweet:标准", item_id="w01", name="六寸草莓奶油蛋糕", unit="个",
+        qty=1, unit_price=168, line_total=168,
+        spec={"deco": ["生日牌", "蜡烛"], "sweet": ["标准"]}, combo_id="cb4",
+    )
+    actions = [{"type": "set_spec", "combo_id": "cb4", "spec": {"deco": ["生日牌"]}}]
+    out, reply, _note = addon.reword(actions, "蜡烛不要了", [cake], None)
+    assert out == [{"type": "remove_addon", "key": cake.key, "addons": ["蜡烛"], "combo_id": "cb4"}]
+    assert reply == "六寸草莓奶油蛋糕去掉了蜡烛"
+
+
+def test_http_remove_addon_with_combo_id_only_edits_combo_row(monkeypatch) -> None:
+    rows = [
+        {"item_id": "c01", "qty": 1, "spec": {"sweet": ["标准"], "addon": ["奶油", "可可粉"]}},
+        {"item_id": "c01", "qty": 1, "spec": {"sweet": ["标准"], "addon": ["奶油", "可可粉"]}, "combo_id": "cb1"},
+        {"item_id": "d02", "qty": 1, "combo_id": "cb1"},
+    ]
+    tool = {"function": {"name": "remove_addon",
+                         "arguments": '{"item_id": "c01", "combo_id": "cb1", "addons": ["可可粉"]}'}}
+    monkeypatch.setattr(
+        "app.ai.llm.chat",
+        lambda *a, **k: fake_reply("单人下午茶里的提拉米苏去掉了可可粉。", [tool]),
+    )
+    data = client.post(
+        "/api/chat",
+        json={"message": "单人下午茶里的提拉米苏不要可可粉了", "cart": rows, "history": []},
+    ).json()["data"]
+    standalone = next(row for row in data["cart"] if row.get("combo_id") is None)
+    combo_row = next(row for row in data["cart"] if row.get("combo_id") == "cb1" and row["item_id"] == "c01")
+    assert standalone["spec"]["addon"] == ["奶油", "可可粉"]
+    assert combo_row["spec"]["addon"] == ["奶油"]
+    assert "提拉米苏" in data["reply"]

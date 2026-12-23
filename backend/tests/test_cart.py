@@ -514,3 +514,125 @@ def test_add_combo_on_broken_combo_over_limit_rejects_without_changes() -> None:
     assert "单行数量不能超过" in added.rejected[0].message
     assert added.totals.total == step.totals.total
     assert added.totals.discount == step.totals.discount
+
+
+# ---------- set_spec / remove_addon 按 combo_id 定位到套餐里的那一行 ----------
+
+
+def test_set_spec_by_combo_id_targets_only_combo_row() -> None:
+    """同样一份拿铁，单点一行、套餐里一行：带 combo_id 只改套餐那一行，单点不动。"""
+    base = run(actions=[
+        CartAction(type="add_item", item_id="d02", qty=1),
+        CartAction(type="add_combo", combo_id="cb1"),
+    ])
+    result = run(cart=_rows_of(base.cart), actions=[
+        CartAction(type="set_spec", item_id="d02", combo_id="cb1", spec={"temp": ["冰"]}),
+    ])
+    standalone = next(line for line in result.cart if line.item_id == "d02" and line.combo_id is None)
+    combo_row = next(line for line in result.cart if line.item_id == "d02" and line.combo_id == "cb1")
+    assert standalone.spec["temp"] == ["热"]
+    assert combo_row.spec["temp"] == ["冰"]
+    assert result.totals.discount == 6
+    assert result.rejected == []
+
+
+def test_set_spec_by_combo_id_only_lands_on_unique_supporting_row() -> None:
+    """只给 combo_id：单人下午茶里只有拿铁有温度，换成冰的落它，提拉米苏不动。"""
+    base = run(actions=[CartAction(type="add_combo", combo_id="cb1")])
+    result = run(cart=_rows_of(base.cart), actions=[
+        CartAction(type="set_spec", combo_id="cb1", spec={"temp": ["冰"]}),
+    ])
+    combo = {line.item_id: line for line in result.cart}
+    assert combo["d02"].spec["temp"] == ["冰"]
+    assert combo["c01"].spec["sweet"] == ["标准"]
+    assert result.rejected == []
+
+
+def test_set_spec_by_combo_id_only_asks_when_two_rows_support_it() -> None:
+    """甜度两样都能改，只给套餐不点哪一样要反问，不能把整套都改了。"""
+    base = run(actions=[CartAction(type="add_combo", combo_id="cb1")])
+    result = run(cart=_rows_of(base.cart), actions=[
+        CartAction(type="set_spec", combo_id="cb1", spec={"sweet": ["少糖"]}),
+    ])
+    got = [(line.item_id, line.spec["sweet"]) for line in result.cart]
+    assert got == [("c01", ["标准"]), ("d02", ["不另外加糖"])]
+    assert [issue.type for issue in result.rejected] == ["set_spec"]
+    assert "提拉米苏" in result.rejected[0].message and "拿铁" in result.rejected[0].message
+
+
+def test_set_spec_with_wrong_combo_id_does_not_touch_standalone() -> None:
+    """combo_id 对不上那一行时按找不到拒绝，不退回按 item_id 改单点的那行。"""
+    base = run(actions=[CartAction(type="add_item", item_id="d02", qty=1)])
+    result = run(cart=_rows_of(base.cart), actions=[
+        CartAction(type="set_spec", item_id="d02", combo_id="cb1", spec={"temp": ["冰"]}),
+    ])
+    assert result.cart[0].spec["temp"] == ["热"]
+    assert any("找不到" in issue.message for issue in result.rejected)
+
+
+def test_remove_addon_by_combo_id_targets_only_combo_row() -> None:
+    """单点的提拉米苏和套餐里的都加了可可粉：带 combo_id + item_id 只减套餐那一份。"""
+    rows = [
+        CartLineIn(item_id="c01", qty=1, spec={"sweet": ["标准"], "addon": ["奶油", "可可粉"]}),
+        CartLineIn(item_id="c01", qty=1, combo_id="cb1", spec={"sweet": ["标准"], "addon": ["奶油", "可可粉"]}),
+        CartLineIn(item_id="d02", qty=1, combo_id="cb1"),
+    ]
+    result = run(cart=rows, actions=[
+        CartAction(type="remove_addon", combo_id="cb1", item_id="c01", addons=["可可粉"]),
+    ])
+    standalone = next(line for line in result.cart if line.combo_id is None)
+    combo_row = next(line for line in result.cart if line.combo_id == "cb1" and line.item_id == "c01")
+    assert standalone.spec["addon"] == ["奶油", "可可粉"]
+    assert combo_row.spec["addon"] == ["奶油"]
+    assert result.rejected == []
+
+
+def test_remove_addon_by_combo_id_only_lands_on_unique_holder() -> None:
+    rows = [
+        CartLineIn(item_id="c01", qty=1, combo_id="cb1", spec={"sweet": ["标准"], "addon": ["奶油", "可可粉"]}),
+        CartLineIn(item_id="d02", qty=1, combo_id="cb1"),
+    ]
+    result = run(cart=rows, actions=[
+        CartAction(type="remove_addon", combo_id="cb1", addons=["可可粉"]),
+    ])
+    row = next(line for line in result.cart if line.item_id == "c01")
+    assert row.spec["addon"] == ["奶油"]
+    assert result.rejected == []
+
+
+def test_remove_addon_by_combo_id_only_asks_when_two_rows_hold_it() -> None:
+    """双人下午茶里的草莓千层和抹茶卷都带奶油：只给套餐就问哪一份。"""
+    rows = [
+        CartLineIn(item_id="c02", qty=1, combo_id="cb2", spec={"addon": ["奶油"]}),
+        CartLineIn(item_id="c03", qty=1, combo_id="cb2", spec={"addon": ["奶油"]}),
+        CartLineIn(item_id="d02", qty=1, combo_id="cb2"),
+    ]
+    result = run(cart=rows, actions=[
+        CartAction(type="remove_addon", combo_id="cb2", addons=["奶油"]),
+    ])
+    assert [line.spec.get("addon") for line in result.cart[:2]] == [["奶油"], ["奶油"]]
+    assert [issue.type for issue in result.rejected] == ["remove_addon"]
+    assert "草莓千层" in result.rejected[0].message and "抹茶卷" in result.rejected[0].message
+
+
+def test_remove_item_with_combo_and_item_id_removes_only_that_row() -> None:
+    """combo_id 和 item_id 一起给是定位套餐里那一行，只删拿铁，不是删整套。"""
+    base = run(actions=[CartAction(type="add_combo", combo_id="cb1")])
+    result = run(cart=_rows_of(base.cart), actions=[
+        CartAction(type="remove_item", combo_id="cb1", item_id="d02"),
+    ])
+    assert [line.item_id for line in result.cart] == ["c01"]
+    assert result.totals.discount == 0
+    assert result.rejected == []
+
+
+def test_set_qty_with_combo_and_item_id_sets_that_row_only() -> None:
+    """同理，带 item_id 的 set_qty 是改套餐里那一行的数量，不是按套数改整套。"""
+    base = run(actions=[CartAction(type="add_combo", combo_id="cb1")])
+    result = run(cart=_rows_of(base.cart), actions=[
+        CartAction(type="set_qty", combo_id="cb1", item_id="d02", qty=2),
+    ])
+    assert {line.item_id: line.qty for line in result.cart} == {"c01": 1, "d02": 2}
+    # 还是凑得出 1 套完整套餐，只按 1 套优惠，多出的那份拿铁按原价
+    assert result.totals.discount == 6
+    assert result.rejected == []

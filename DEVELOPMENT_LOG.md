@@ -2038,6 +2038,46 @@ admin 路由三个端点，口令走环境变量，留空即关闭；
 
 **遗留**
 
-1. `set_spec`、`remove_addon` 仍未按 combo_id 操作
+1. `set_spec`、`remove_addon` 仍未按 combo_id 操作（已由下一条 2026-12-23 条目解决）
 2. 补回缺失项用默认规格，不恢复此前被删行改过的规格
 3. 旧散行被按 max(整套,1)+1 归位，极端超量会被削到目标比例
+
+## 2026-12-23 套餐里某行按 combo_id 改规格与减加料 · 评测 89/89
+
+**这一批做了什么**
+
+1. `cart._find` 候选池按 `action.combo_id` 过滤；`set_spec` / `remove_addon` 只给 `combo_id`、没给 `key` / `item_id` 时，分别在套餐行里找唯一支持该规格的行、唯一带该加料的持有行，恰好一行才落；多行拒绝并反问哪一样，0 行拒绝说明套餐里没有；同时带行标识时只在同套餐池里找
+2. 收紧整套判定：`_apply_set_qty`、`_apply_remove` 改为仅 `combo_id and not key and not item_id` 走整套；`agent._normalize` 对同时带 `combo_id` 与 `key`/`item_id` 的 `set_qty` / `remove_item` 去掉 `combo_id`
+3. `FIELDS` 给 `set_spec`、`remove_addon` 加 `combo_id`，套餐名转 id 扩到四个动作；新增 `_supports_spec_line`、`_fill_spec_keys`，无定位字段的 `set_spec` 按焦点行 → 焦点商品唯一 → 全车唯一支持补 `key`
+4. `_combo_member` 给只带 `combo_id` 的两个动作找唯一可定位行，`_action_item` / `_spoken_names` 取商品名；`_next_focus` 把这两个动作的焦点定位回单行，不带 `combo_id`、不记整套
+5. `addon.py`：新增 `_scoped` 限定候选池；`resolve` 的 holders 与无命中反问按套餐口径；`reword` 单行兜底受 `_scoped` 约束，转出的 `remove_addon` 保留 `combo_id`
+6. `fallback.py`：新增 `_member_combo`、`_acts_on_combo`，点名/焦点套餐成员的 `set_spec` / `remove_addon` 附 `combo_id`；套餐命中后只在后续动作未落该套餐时才补 `add_combo`；`scope_combo` 内唯一支持规格行直接发带 `combo_id` 的 `set_spec`，多行反问；点名套装成员时跳过单点同名行
+7. 提示词升 2.2、工具定义补 `combo_id` 说明：只作定位、不整套；点名套餐某一样删单/改量只带行标识不带 `combo_id`
+8. 测试新增 22 条：`test_cart.py` 9 条、`test_focus.py` 9 条、`test_remove_addon.py` 4 条；评测新增 L2-29「套餐里某行改规格」、L2-30「套餐里某行加减加料」
+9. 文档：docs/10 第 37 节并标注第 35、36 节旧取舍被取代；docs/20 第 20 节；README 89 条与 415 条；ARCHITECTURE 定位语义与整套判定说明
+
+**验证**
+
+| 项目 | 结果 |
+|---|---|
+| 后端单测 | 415 passed，新增 22 条 |
+| 新增用例单跑 | L2-29、L2-30 2/2，见 `results/debug/v28-probe.json` |
+| 全量 v28 / v28b | 89/89、89/89，连续两轮，降级 0 |
+| L2-29 轨迹 | 两轮 `add_combo cb1` → `set_spec item_id=d02 combo_id=cb1`，只改拿铁 `temp` 为冰，提拉米苏与折扣 6 元不变 |
+| L2-30 轨迹 | 第 2 轮 `set_spec combo_id=cb1`（一次 `key`、一次 `item_id=c01`）加可可粉，第 3 轮 `remove_addon combo_id=cb1` 去可可粉；只动提拉米苏行 |
+| L2-18 / L2-27 / L2-28 回归 | 全过；L2-18 由 `_fill_spec_keys` 补 `key`，L2-27/L2-28 的 `item_id+combo_id` 被归一化剥掉 `combo_id` |
+| ruff | All checks passed |
+| 前端 | 未改动，18 文件 134 passed，eslint 无输出，构建 128.82 kB |
+
+**踩的坑**
+
+1. 首跑 v28 时 L2-27、L2-28 失败：模型在 `remove_item` / `set_qty` 上同时给 `item_id` 和 `combo_id`，旧逻辑只要 `combo_id` 有值就当整套，把删单行变成删整套、把改量变成补回刚删的行；收紧条件并在归一化剥掉 `combo_id` 才修好
+2. 首跑 L2-18 失败：模型只给 `set_spec {"addon": ["可可粉"]}` 不带定位字段，服务端拒「购物车里找不到这一项」；靠 `_fill_spec_keys` 在唯一支持时补 `key`
+3. `test_set_qty_with_combo_and_item_id_sets_that_row_only` 原先断言 `discount == 0` 失败（6.0 != 0）：套餐仍有 1 套完整，折扣按套数照算，改为断言 6
+4. `addon._pick` 和 `fallback` 若不加 `combo_id` 池限定，单点同名行会被套餐操作串到
+
+**遗留**
+
+1. 只点套餐名时多行都支持同一规格或都带同一加料，仍会反问，需要顾客补商品名或模型带行标识
+2. 改规格 / 减料只作用一行，不给整套统一换规格，本轮确认不做
+3. 补回缺失项仍用默认规格，不恢复此前被删行改过的规格

@@ -49,18 +49,47 @@ def _make_line(item: MenuItem, spec: dict[str, list[str]], qty: int,
 
 
 def _find(lines: list[CartLine], action: CartAction) -> int | None:
-    """按规格指纹找行，没给指纹就按商品 id 找第一行。"""
+    """按规格指纹找行，没给指纹就按商品 id 找第一行。
+
+    带 combo_id 时只在这个套餐展开的行里找：同一个商品单点一份、套餐里又有一份，
+    靠 combo_id 指明要动的是套餐里的那一行，不会落到先出现的那一行上。
+    """
+    pool = [
+        (pos, line) for pos, line in enumerate(lines)
+        if not action.combo_id or line.combo_id == action.combo_id
+    ]
     if action.key:
-        for pos, line in enumerate(lines):
+        for pos, line in pool:
             if line.key == action.key:
                 return pos
         return None
     if not action.item_id:
         return None
-    for pos, line in enumerate(lines):
+    for pos, line in pool:
         if line.item_id == action.item_id:
             return pos
     return None
+
+
+def _multi_labels(line: CartLine) -> list[str]:
+    """这一行身上带的多选选项，减加料和套餐里唯一命中都按它认。"""
+    item = menu_service.get_item(line.item_id)
+    if item is None:
+        return []
+    labels: list[str] = []
+    for group in item.specs:
+        if group.type == "multi":
+            labels.extend(line.spec.get(group.key) or [])
+    return labels
+
+
+def _supports_spec(line: CartLine, spec: dict[str, list[str]]) -> bool:
+    """这一行的商品认不认这组规格键。套餐里只点了套餐名时用它找唯一能改的那一行。"""
+    item = menu_service.get_item(line.item_id)
+    if item is None or not spec:
+        return False
+    names = {group.key for group in item.specs} | {group.label for group in item.specs}
+    return all(key in names for key in spec)
 
 
 def _merge(lines: list[CartLine], fresh: CartLine) -> None:
@@ -169,6 +198,30 @@ def _apply_remove_addon(lines, action, index, rejected, warnings) -> None:
     「本来就没加」和「减掉了」在顾客那边是两件事，不能混。
     """
     pos = _find(lines, action)
+    if pos is None and action.combo_id and not action.key and not action.item_id:
+        # 只点了套餐、没点哪一样：套餐里恰好一行带这个料才落它，多行都有就问一句
+        rows = [(pos, line) for pos, line in enumerate(lines) if line.combo_id == action.combo_id]
+        combo = menu_service.get_combo(str(action.combo_id))
+        label = combo.name if combo is not None else "这个套餐"
+        drop = [item for item in (action.addons or []) if item]
+        if not rows:
+            rejected.append(CartIssue(index=index, type=action.type, message="购物车里没有这个套餐里的这一项"))
+            return
+        holders = [(pos, line) for pos, line in rows if set(drop) & set(_multi_labels(line))]
+        if len(holders) > 1:
+            names = "、".join(dict.fromkeys(line.name for _, line in holders))
+            rejected.append(CartIssue(
+                index=index, type=action.type,
+                message=f"{label}里带了{'、'.join(drop)}的有 {names}，要去掉哪一份？",
+            ))
+            return
+        if not holders:
+            rejected.append(CartIssue(
+                index=index, type=action.type,
+                message=f"{label}里没有加了{'、'.join(drop)}的行",
+            ))
+            return
+        pos = holders[0][0]
     if pos is None:
         rejected.append(CartIssue(index=index, type=action.type, message="购物车里找不到这一项"))
         return
@@ -361,7 +414,8 @@ def _apply_set_qty_combo(lines, action, index, rejected, warnings) -> None:
 
 
 def _apply_set_qty(lines, action, index, rejected, warnings) -> None:
-    if action.combo_id:
+    # 只有不带行标识、只给 combo_id 才表示改整套套数；同时给了 key/item_id 是定位套餐里那一行
+    if action.combo_id and not action.key and not action.item_id:
         _apply_set_qty_combo(lines, action, index, rejected, warnings)
         return
     pos = _find(lines, action)
@@ -390,6 +444,30 @@ def _apply_set_spec(lines, action, index, rejected, warnings) -> None:
     要按新规格重造一行，再把数量并过去。新指纹撞上另一行时并数量，不留两行。
     """
     pos = _find(lines, action)
+    if pos is None and action.combo_id and not action.key and not action.item_id:
+        # 规格挂在每一样商品上，没有「整套的规格」。只点了套餐、没点哪一样时，
+        # 套餐里恰好一行支持这个规格才落它，多行都能改就问一句，不猜也不全改。
+        rows = [(pos, line) for pos, line in enumerate(lines) if line.combo_id == action.combo_id]
+        combo = menu_service.get_combo(str(action.combo_id))
+        label = combo.name if combo is not None else "这个套餐"
+        if not rows:
+            rejected.append(CartIssue(index=index, type=action.type, message="购物车里没有这个套餐里的这一项"))
+            return
+        spec = action.spec or {}
+        supported = [(pos, line) for pos, line in rows if _supports_spec(line, spec)]
+        if len(supported) != 1:
+            if supported:
+                names = "、".join(dict.fromkeys(line.name for _, line in supported))
+                rejected.append(CartIssue(
+                    index=index, type=action.type,
+                    message=f"{label}里能改这个规格的有 {names}，要改哪一样？",
+                ))
+            else:
+                rejected.append(CartIssue(
+                    index=index, type=action.type, message=f"{label}里没有能改这个规格的商品",
+                ))
+            return
+        pos = supported[0][0]
     if pos is None:
         rejected.append(CartIssue(index=index, type=action.type, message="购物车里找不到这一项"))
         return
@@ -434,7 +512,8 @@ def _apply_set_spec(lines, action, index, rejected, warnings) -> None:
 
 
 def _apply_remove(lines, action, index, rejected) -> None:
-    if action.combo_id:
+    # 只有不带行标识、只给 combo_id 才表示删整套；同时给了 key/item_id 是删套餐里那一行
+    if action.combo_id and not action.key and not action.item_id:
         rows = [line for line in lines if line.combo_id == action.combo_id]
         if not rows:
             rejected.append(CartIssue(index=index, type=action.type, message="购物车里没有这个套餐"))

@@ -32,28 +32,41 @@ def _has_addons(line) -> list[str]:
     return labels
 
 
+def _scoped(line, action: dict) -> bool:
+    """combo_id 只在套餐里找行：同一个商品单点一份、套餐里又有一份时不能串过去。"""
+    combo_id = action.get("combo_id")
+    return not combo_id or line.combo_id == combo_id
+
+
 def _pick(action: dict, drop: list[str], lines, focus):
     """定这一行。定不下来返回 None。
 
+    combo_id 只是行的定位条件：只在这个套餐展开的行里找。
+    只给 combo_id、没点商品名时，套餐里恰好一行带这个加料才落它，多行都有仍算歧义。
     「焦点优先」不是「焦点行说什么就是什么」：焦点行得真的带这个加料才算命中，
     否则焦点已经漂到冰美式、可可粉在提拉米苏那份上时，减的会是一杯没有加料的水。
     """
+    pool = [line for line in lines if _scoped(line, action)]
     if action.get("key"):
-        for line in lines:
+        for line in pool:
             if line.key == action["key"]:
                 return line
         # 指纹过时了（那一行已经不在车里），继续往下找，不直接失败
     if action.get("item_id"):
-        rows = [line for line in lines if line.item_id == action["item_id"]]
+        rows = [line for line in pool if line.item_id == action["item_id"]]
         if len(rows) == 1 and any(label in _has_addons(rows[0]) for label in drop):
+            return rows[0]
+    elif action.get("combo_id"):
+        rows = [line for line in pool if any(label in _has_addons(line) for label in drop)]
+        if len(rows) == 1:
             return rows[0]
     if focus is not None:
         if focus.key:
-            for line in lines:
+            for line in pool:
                 if line.key == focus.key and any(label in _has_addons(line) for label in drop):
                     return line
         if focus.item_id:
-            rows = [line for line in lines if line.item_id == focus.item_id]
+            rows = [line for line in pool if line.item_id == focus.item_id]
             if len(rows) == 1 and any(label in _has_addons(rows[0]) for label in drop):
                 return rows[0]
     return None
@@ -85,7 +98,10 @@ def resolve(actions: list[dict], lines, focus) -> tuple[list[dict], str, str]:
             notes.append(f"{target.name} {target.key.split('|')[0]}")
             continue
 
-        holders = [line for line in lines if any(label in _has_addons(line) for label in drop)]
+        holders = [
+            line for line in lines
+            if _scoped(line, action) and any(label in _has_addons(line) for label in drop)
+        ]
         if len(holders) == 1:
             action = {**action, "key": holders[0].key}
             kept.append(action)
@@ -102,6 +118,10 @@ def resolve(actions: list[dict], lines, focus) -> tuple[list[dict], str, str]:
         # 车里没有任何一行加过这个料。别静默丢弃，也别改别的行，说清楚
         if not lines:
             ask = ask or "购物车还是空的，你是想点一份再加料吗？"
+        elif action.get("combo_id"):
+            combo = menu_service.get_combo(str(action.get("combo_id") or ""))
+            name = combo.name if combo is not None else "这个套餐"
+            ask = ask or f"{name}里没有加了{'、'.join(drop)}的行，你是想减掉哪一份的？"
         else:
             names = "、".join(line.name for line in lines[:3])
             ask = ask or f"车里{'、'.join(names)}都没加这个料，你是想改哪一份？"
@@ -143,7 +163,7 @@ def reword(actions: list[dict], message: str, lines, focus) -> tuple[list[dict],
 
         labels = [label for values in spec.values() if isinstance(values, list) for label in values]
         line = _pick(action, labels, lines, focus)
-        if line is None and len(lines) == 1:
+        if line is None and len(lines) == 1 and _scoped(lines[0], action):
             # 车里只有一行、模型又没给指纹时，只有这一行可能是它说的
             line = lines[0]
         item = menu_service.get_item(line.item_id) if line is not None else None
@@ -179,7 +199,10 @@ def reword(actions: list[dict], message: str, lines, focus) -> tuple[list[dict],
         rest = {key: values for key, values in spec.items() if key not in converted}
         if rest:
             out.append({**action, "spec": rest})
-        out.append({"type": "remove_addon", "key": line.key, "addons": dropped})
+        cut = {"type": "remove_addon", "key": line.key, "addons": dropped}
+        if action.get("combo_id"):
+            cut["combo_id"] = action["combo_id"]
+        out.append(cut)
         reply = f"{line.name}去掉了{'、'.join(dropped)}"
         notes.append(f"{line.name} set_spec{converted}→remove_addon")
 

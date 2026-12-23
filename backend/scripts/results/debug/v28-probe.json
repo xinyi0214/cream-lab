@@ -1,0 +1,144 @@
+{
+  "tag": "v28-probe",
+  "caps": {
+    "focus": true,
+    "plan": true,
+    "sweet_level": true,
+    "pydantic": 2,
+    "prompt": "2.2",
+    "tools": [
+      "add_item",
+      "add_combo",
+      "set_qty",
+      "set_spec",
+      "remove_addon",
+      "remove_item",
+      "clear_cart",
+      "checkout",
+      "plan_meal"
+    ]
+  },
+  "summary": {
+    "L2": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "unsupported": 0,
+      "error": 0,
+      "covered": 2,
+      "accuracy": 1.0,
+      "coverage": 1.0,
+      "degraded": 0,
+      "seconds": 4.3
+    }
+  },
+  "cases": [
+    {
+      "id": "L2-29",
+      "name": "套餐里某行改规格",
+      "status": "pass",
+      "why": "单人下午茶里的拿铁换成冰的，只改套餐里拿铁那一行的温度，提拉米苏和整套餐优惠不变",
+      "bad": [],
+      "seconds": 1.9,
+      "degraded": false,
+      "cart": [
+        "提拉米苏×1",
+        "拿铁×1"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "拿铁改成冰。",
+      "turns": [
+        {
+          "say": "来一份单人下午茶",
+          "reply": "单人下午茶给你点上了，里面有提拉米苏和拿铁。",
+          "actions": [
+            {
+              "type": "add_combo",
+              "combo_id": "cb1"
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "单人下午茶里的拿铁换成冰的",
+          "reply": "拿铁改成冰。",
+          "actions": [
+            {
+              "type": "set_spec",
+              "item_id": "d02",
+              "combo_id": "cb1",
+              "spec": {
+                "temp": [
+                  "冰"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    },
+    {
+      "id": "L2-30",
+      "name": "套餐里某行加减加料",
+      "status": "pass",
+      "why": "单人下午茶里的提拉米苏先加可可粉再不要可可粉，只动套餐里那一行的加料，套餐与优惠还在",
+      "bad": [],
+      "seconds": 2.37,
+      "degraded": false,
+      "cart": [
+        "拿铁×1",
+        "提拉米苏×1"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "提拉米苏去掉了可可粉。",
+      "turns": [
+        {
+          "say": "来一份单人下午茶",
+          "reply": "单人下午茶给你点上了，里面有提拉米苏和拿铁。",
+          "actions": [
+            {
+              "type": "add_combo",
+              "combo_id": "cb1"
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "单人下午茶里的提拉米苏加点可可粉",
+          "reply": "提拉米苏加了可可粉。",
+          "actions": [
+            {
+              "type": "set_spec",
+              "item_id": "c01",
+              "combo_id": "cb1",
+              "spec": {
+                "addon": [
+                  "可可粉"
+                ]
+              }
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "单人下午茶里的提拉米苏不要可可粉了",
+          "reply": "提拉米苏去掉了可可粉。",
+          "actions": [
+            {
+              "type": "remove_addon",
+              "combo_id": "cb1",
+              "key": "c01|cb1|addon:可可粉|sweet:标准",
+              "addons": [
+                "可可粉"
+              ]
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    }
+  ]
+}

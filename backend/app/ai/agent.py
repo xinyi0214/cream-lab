@@ -34,8 +34,8 @@ FIELDS = {
     "add_item": ("item_id", "qty", "spec"),
     "add_combo": ("combo_id",),
     "set_qty": ("key", "item_id", "qty", "combo_id"),
-    "set_spec": ("key", "item_id", "spec"),
-    "remove_addon": ("key", "item_id", "addons"),
+    "set_spec": ("key", "item_id", "spec", "combo_id"),
+    "remove_addon": ("key", "item_id", "addons", "combo_id"),
     "remove_item": ("key", "item_id", "combo_id"),
     "clear_cart": (),
     "checkout": (),
@@ -113,9 +113,10 @@ def _normalize(raw: list[dict]) -> tuple[list[dict], list[CartIssue]]:
                 combo = by_name
             action["combo_id"] = combo.id
 
-        # 删单和改量也可以落到整套套餐上。模型偶尔给套餐名而不是 id，认得出就换回 id；
-        # 认不出就留给服务端按「购物车里没有这个套餐」拒掉，不在这里静默改成删某一行。
-        if kind in ("set_qty", "remove_item") and action.get("combo_id"):
+        # 删单、改量、改规格、减料都可能带 combo_id。set_qty/remove_item 的 combo_id
+        # 表示整套；set_spec/remove_addon 的 combo_id 只是行的定位条件，指明套餐里的那一行。
+        # 模型偶尔给套餐名而不是 id，认得出就换回 id；认不出就留给服务端拒掉。
+        if kind in ("set_qty", "remove_item", "set_spec", "remove_addon") and action.get("combo_id"):
             combo_id = str(action.get("combo_id") or "")
             combo = menu_service.get_combo(combo_id)
             if combo is None:
@@ -126,6 +127,14 @@ def _normalize(raw: list[dict]) -> tuple[list[dict], list[CartIssue]]:
                     combo = by_name
             if combo is not None:
                 action["combo_id"] = combo.id
+
+        # set_qty/remove_item 只有只给 combo_id 才表示整套；同时带了 key 或 item_id 是定位
+        # 套餐里那一行（模型常把 item_id 和 combo_id 一起给）。去掉 combo_id 走单行，
+        # 避免「拿铁不要了」被当成删整套。
+        if kind in ("set_qty", "remove_item") and action.get("combo_id") and (
+            action.get("key") or action.get("item_id")
+        ):
+            action.pop("combo_id", None)
 
         # 改规格必须带内容。只说「改一下」而没给改什么，落到服务端只会变成一次空转，
         # 顾客却以为改好了，所以在这一层就拦下来问一句。
@@ -237,12 +246,97 @@ def _ambiguous_targets(message: str, cart, focus: Focus | None):
     return cart
 
 
-def _action_item(action: dict):
+def _row_supports_spec(item, keys: set[str]) -> bool:
+    names = {group.key for group in item.specs} | {group.label for group in item.specs}
+    return bool(keys) and keys <= names
+
+
+def _combo_member(action: dict, cart_after):
+    """set_spec/remove_addon 只给了 combo_id 时，按套餐里唯一支持的那一行定位。"""
+    combo_id = action.get("combo_id")
+    if not combo_id or cart_after is None:
+        return None
+    rows = [line for line in cart_after if line.combo_id == combo_id]
+    if action.get("type") == "set_spec":
+        keys = set((action.get("spec") or {}).keys())
+        hits = []
+        for line in rows:
+            item = menu_service.get_item(line.item_id)
+            if item is not None and _row_supports_spec(item, keys):
+                hits.append(line)
+        return hits[0] if len(hits) == 1 else None
+    if action.get("type") == "remove_addon":
+        labels = set(action.get("addons") or [])
+        hits = []
+        for line in rows:
+            item = menu_service.get_item(line.item_id)
+            if item is None:
+                continue
+            have: set[str] = set()
+            for group in item.specs:
+                if group.type == "multi":
+                    have.update(line.spec.get(group.key) or [])
+            if labels & have:
+                hits.append(line)
+        return hits[0] if len(hits) == 1 else None
+    return None
+
+
+def _supports_spec_line(line, spec: dict) -> bool:
+    item = menu_service.get_item(line.item_id)
+    if item is None or not spec:
+        return False
+    names = {group.key for group in item.specs} | {group.label for group in item.specs}
+    return all(key in names for key in spec)
+
+
+def _fill_spec_keys(actions: list[dict], lines, focus) -> list[dict]:
+    """set_spec 模型偶尔只给 spec 不给行：焦点行支持就落焦点，全车只有一行支持才落它，不猜。
+
+    L2-18 里模型输出过 {"type": "set_spec", "spec": {"addon": ["可可粉"]}}，没有 key 也没有
+    item_id，落到服务端只能按找不到拒绝；顾客以为加上了。和 remove_addon 的定行同一口径。
+    """
+    out: list[dict] = []
+    for action in actions:
+        if (
+            action.get("type") != "set_spec"
+            or action.get("key")
+            or action.get("item_id")
+            or action.get("combo_id")
+        ):
+            out.append(action)
+            continue
+        spec = action.get("spec") or {}
+        target = None
+        if focus is not None:
+            if focus.key:
+                target = next((line for line in lines if line.key == focus.key), None)
+            if target is None and focus.item_id:
+                rows = [line for line in lines if line.item_id == focus.item_id]
+                if len(rows) == 1:
+                    target = rows[0]
+            if target is not None and not _supports_spec_line(target, spec):
+                target = None
+        if target is None:
+            rows = [line for line in lines if _supports_spec_line(line, spec)]
+            if len(rows) == 1:
+                target = rows[0]
+        if target is None:
+            out.append(action)
+            continue
+        out.append({**action, "key": target.key})
+    return out
+
+
+def _action_item(action: dict, cart_after=None):
     """动作指的是哪个商品。删单后行已经不在了，从指纹前缀把 id 捞回来。"""
     item_id = action.get("item_id")
     if not item_id and action.get("key"):
         item_id = str(action["key"]).split("|")[0]
-    return menu_service.get_item(item_id) if item_id else None
+    if item_id:
+        return menu_service.get_item(item_id)
+    line = _combo_member(action, cart_after)
+    return menu_service.get_item(line.item_id) if line is not None else None
 
 
 def _describe(actions: list[dict], cart_after) -> str:
@@ -250,7 +344,7 @@ def _describe(actions: list[dict], cart_after) -> str:
     parts: list[str] = []
     for action in actions:
         kind = action.get("type")
-        item = _action_item(action)
+        item = _action_item(action, cart_after)
         name = item.name if item else ""
         unit = item.unit if item else "份"
         combo = menu_service.get_combo(str(action.get("combo_id") or ""))
@@ -301,7 +395,7 @@ def _combo_names(combo) -> list[str]:
     return names
 
 
-def _spoken_names(actions: list[dict]) -> set[str]:
+def _spoken_names(actions: list[dict], cart_after=None) -> set[str]:
     """这些动作该在话里点出哪些名字。套餐点的是套餐名，不是里面每一样。"""
     names: set[str] = set()
     for action in actions:
@@ -310,7 +404,7 @@ def _spoken_names(actions: list[dict]) -> set[str]:
             if combo is not None:
                 names.add(combo.name)
             continue
-        item = _action_item(action)
+        item = _action_item(action, cart_after)
         if item is not None:
             names.add(item.name)
     return names
@@ -324,7 +418,7 @@ def _speak_with_names(reply: str, actions: list[dict], cart_after) -> str:
     """
     if not actions:
         return reply
-    names = _spoken_names(actions)
+    names = _spoken_names(actions, cart_after)
     if not names or any(name in reply for name in names):
         return reply
     return _describe(actions, cart_after) or reply
@@ -602,6 +696,25 @@ def _next_focus(prev: Focus | None, actions: list[dict], cart_after, reply: str)
             alive = next((line for line in cart_after if item_id and line.item_id == item_id), None)
             if alive is not None:
                 return Focus(item_id=alive.item_id, key=alive.key, qty=alive.qty)
+        elif kind in ("set_spec", "remove_addon"):
+            # 改规格、减料只动套餐里的那一行，焦点记那一行，不记整套：
+            # 下一句「那个不要了」删的是这一行，不是整个套餐。
+            key = action.get("key")
+            combo_id = action.get("combo_id")
+            item_id = action.get("item_id")
+            if not item_id and key:
+                item_id = str(key).split("|")[0]
+            if not combo_id and key:
+                parts = str(key).split("|")
+                combo_id = parts[1] if len(parts) > 1 and parts[1] != "-" else None
+            rows = [
+                line for line in cart_after
+                if (not item_id or line.item_id == item_id)
+                and (not combo_id or line.combo_id == combo_id)
+            ]
+            if rows:
+                line = rows[0]
+                return Focus(item_id=line.item_id, key=line.key, qty=line.qty)
 
     hit = _mentioned(reply)
     if hit is not None:
@@ -706,6 +819,7 @@ def handle(request: ChatRequest) -> ChatResult:
         )
 
     actions, issues = _normalize(raw_actions)
+    actions = _fill_spec_keys(actions, snapshot.cart, request.focus)
 
     # 整车清空必须有原话依据。模型绕过配餐器自己 add_item 再补 clear_cart 时，
     # 配餐器那条「车里有东西先问」根本走不到，顾客刚加的那份就被冲掉了。
@@ -776,6 +890,7 @@ def handle(request: ChatRequest) -> ChatResult:
     if not actions and not degraded and not blocked:
         retry_actions, retry_reply = fallback.parse(message, snapshot.cart, request.focus)
         retry_clean, retry_issues = _normalize(retry_actions)
+        retry_clean = _fill_spec_keys(retry_clean, snapshot.cart, request.focus)
         retry_clean, retry_ground, retry_ask = grounding.check(retry_clean, message, retry_reply)
         retry_clean, retry_addon_ask, retry_note = addon_align.resolve(
             retry_clean, snapshot.cart, request.focus

@@ -10,8 +10,9 @@ from app.services import knowledge as kb_service
 from app.services import menu as menu_service
 
 # 2.1：套餐的删单、改量也按 combo_id 落到整套，焦点跟着记套餐。
+# 2.2：set_spec / remove_addon 也收 combo_id，只作为定位套餐里那一行的条件。
 # 不用 1.10：已有测试按字符串比较版本（"1.10" >= "1.6" 为假），跨两位会误判。
-PROMPT_VERSION = "2.1"
+PROMPT_VERSION = "2.2"
 
 RULES = """你是「奶油研究所」甜品店的店员小助手，客人叫你小奶油。
 
@@ -58,8 +59,12 @@ RULES = """你是「奶油研究所」甜品店的店员小助手，客人叫你
 - 「再加点可可粉」= set_spec，spec 填 {"addon": ["可可粉"]}。加料是多选，服务端做并集，
   已经在车里的奶油不会被顶掉，也不要自己把已有的加料重复写进去。
 - 「那个不要了」= remove_item 删掉该行；「都删了」才是 clear_cart。
-- 套餐是整套：删整个套餐用 remove_item 传 combo_id，改整套份数用 set_qty 传 combo_id 和 qty
-  （qty 是套数，例如改成两套传 qty=2）；只删或只改套餐里的某一样时，才按那一行用 key 或 item_id。
+- 套餐是整套：删整个套餐用 remove_item 只传 combo_id，改整套份数用 set_qty 只传 combo_id 和 qty
+  （qty 是套数，例如改成两套传 qty=2）；只删或只改套餐里的某一样时，只按那一行用 key 或 item_id，
+  不要传 combo_id，带了会被当成对整套下指令。
+- 改套餐里某一样的规格或减它的加料时，用 set_spec / remove_addon 传那一行的 key 或 item_id，
+  并带上 combo_id（例如 combo_id=cb1）。combo_id 在这里只是定位套餐里那一行，只动那一行，
+  不是给整套每一样都改规格；不传 combo_id 也可以，那一行的指纹里本来就带着套餐 id。
 - 「不要可可粉了」「提拉米苏不加坚果碎」「蛋糕不用点蜡烛」= remove_addon，addons 填要减掉的那一项，
   比如 ["可可粉"]、["蜡烛"]。加料和蛋糕装饰这类可多选的项都走这个动作，只减这一项，
   数量和整行都不动。减多选项不要用 set_spec：多选组的 set_spec 是并集，
@@ -209,7 +214,10 @@ def focus_text(focus: Focus | None, lines: list[CartLine]) -> str:
                 "顾客要删掉整个套餐时用 remove_item 传同一个 combo_id；"
                 "要改整个套餐的份数时用 set_qty 传同一个 combo_id 和 qty（qty 是套数），"
                 "不要只删或只改展开后的第一行。\n"
-                "顾客点名只要套餐里的某一样（例如「拿铁不要了」）时，才按那一行的指纹办，不动整个套餐。\n"
+                "顾客点名只要套餐里的某一样（例如「拿铁不要了」「拿铁改成两份」）时，才按那一行的指纹办，不动整个套餐；"
+                "删单和改量用 remove_item / set_qty 时只传那一行的 key 或 item_id，绝对不要带 combo_id，"
+                "带了会被当成对整套下指令。改这一样的规格或减它的加料时用 set_spec / remove_addon，"
+                "传那一行的 key 或 item_id 并带上同样的 combo_id，只动那一行。\n"
                 "只要顾客这句话里没点出别的商品名或套餐名，指代词一律指它，不要再问，也不要列候选给顾客挑。"
             )
         if combo is not None and not alive:

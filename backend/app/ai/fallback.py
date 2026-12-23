@@ -401,6 +401,34 @@ def _match_combo(text: str):
     return None
 
 
+def _member_combo(combo, focus, item_id: str, lines: list[CartLine]):
+    """这句说的商品属于套餐时返回那个套餐：点名套餐优先，其次焦点套餐。
+
+    只认车里真有这个套餐行的情况。点了套餐名但车里没有那套，仍按原流程加套餐。
+    改规格、减料、删单落到这一行时，按套餐里那一行办，不碰单点的同名行。
+    """
+    cid = combo.id if combo is not None else (
+        focus.combo_id if focus is not None and focus.combo_id else None
+    )
+    if not cid:
+        return None
+    target = menu_service.get_combo(cid)
+    if target is None or not any(pick.item_id == item_id for pick in target.items):
+        return None
+    if not any(line.item_id == item_id and line.combo_id == cid for line in lines):
+        return None
+    return target
+
+
+def _acts_on_combo(action: dict, combo_id: str) -> bool:
+    """这个动作是不是落在指定套餐的行上。套餐行指纹第二段就是 combo_id。"""
+    if action.get("combo_id") == combo_id:
+        return True
+    key = action.get("key")
+    parts = str(key).split("|") if key else []
+    return len(parts) > 1 and parts[1] == combo_id
+
+
 def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tuple[list[dict], str]:
     """返回动作列表与一句回复。只处理 L1 能覆盖的说法，外加纯指代与套餐。"""
     text = (message or "").strip()
@@ -431,6 +459,7 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
 
     # 套餐排在清空后面、删改前面。套餐名里没有商品别名，不会和上面的匹配打架
     combo = _match_combo(text)
+    combo_add: dict | None = None
     if combo is not None:
         alive = any(line.combo_id == combo.id for line in lines)
         # 点了套餐名说要删/改套数，是对车里那套套餐下指令，不能再顺手加一套
@@ -446,13 +475,18 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
                     [{"type": "set_qty", "combo_id": combo.id, "qty": qty}],
                     f"好，{combo.name}改成{qty}份。",
                 )
-        actions.append({"type": "add_combo", "combo_id": combo.id})
+        combo_add = {"type": "add_combo", "combo_id": combo.id}
+
+    # 没点商品名、只在改套餐里某一样的规格/减料时，靠这个套餐找唯一能改的那行
+    scope_combo = combo
+    if scope_combo is None and focus is not None and focus.combo_id:
+        scope_combo = menu_service.get_combo(focus.combo_id)
 
     cleaned = text
     for _, _, start, end in sorted(matched, key=lambda row: -row[2]):
         cleaned = cleaned[:start] + "□" * (end - start) + cleaned[end:]
 
-    # 删单与改量，指到购物车里已有的行
+    # 删单与改单，指到购物车里已有的行
     for line in lines:
         item = menu_service.get_item(line.item_id)
         if item is None:
@@ -460,11 +494,16 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
         token = _hit_token(text, item)
         if token is None:
             continue
+        member = _member_combo(combo, focus, line.item_id, lines)
+        if member is not None and line.combo_id != member.id:
+            # 点名或焦点是套餐里的这一样，只动套餐里那一行，不动单点的同名行
+            continue
+        combo_field = {"combo_id": line.combo_id} if member is not None and line.combo_id else {}
         # 减加料排在删单前面：「提拉米苏不要红豆」里红豆是加料，不是要删整行。
         # 定行交给 addon.resolve，这里只给「减什么」，不猜是哪一行。
         drops = _drop_addons(text, item)
         if drops:
-            actions.append({"type": "remove_addon", "addons": drops})
+            actions.append({"type": "remove_addon", "addons": drops, **combo_field})
             matched = [row for row in matched if row[0] != item.id]
             continue
         tail = text[text.find(token) + len(token) :][:8]
@@ -481,7 +520,8 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
             drop_spec, drop_ask = _drop_single(item, line, text)
             if change or drop_spec:
                 actions.append(
-                    {"type": "set_spec", "key": line.key, "spec": {**(change or {}), **(drop_spec or {})}}
+                    {"type": "set_spec", "key": line.key,
+                     "spec": {**(change or {}), **(drop_spec or {})}, **combo_field}
                 )
                 matched = [row for row in matched if row[0] != item.id]
                 continue
@@ -496,11 +536,14 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
             matched = [row for row in matched if row[0] != item.id]
 
     # 没点商品名的减料：「不要可可粉了」。给不给 key 都行，定行统一交给 addon.resolve，
-    # 车里为空也照说，好过回一句「没听清」。
+    # 车里为空也照说，好过回一句「没听清」。点了套餐或焦点是套餐时限定在那个套餐里。
     if not actions and not matched:
         drops = _drop_addons(text)
         if drops:
-            actions.append({"type": "remove_addon", "addons": drops})
+            action = {"type": "remove_addon", "addons": drops}
+            if scope_combo is not None:
+                action["combo_id"] = scope_combo.id
+            actions.append(action)
 
     # 焦点是套餐时，没点名商品/套餐的改量、删套餐要落到整套上，
     # 不能顺着第一行只改/只删展开后的一样。
@@ -527,18 +570,41 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
     # 早先这里只认带商品名的句子，顾客说「换成冰的」「改成三份」都答不上来，
     # 模型那边一旦也没给 tool_call，整句会退化成「你是想加一份还是改点什么」。
     if not actions and not matched and lines:
+        # 焦点是套餐或点了套餐名、没点商品名：套餐里恰好一行能改这个规格才落它，多行都能改就问
+        scoped_rows = [
+            line for line in lines
+            if scope_combo is not None and line.combo_id == scope_combo.id
+        ]
+        if scoped_rows and not _looks_like_qty(text):
+            hits = []
+            for line in scoped_rows:
+                item = menu_service.get_item(line.item_id)
+                if item is None:
+                    continue
+                change = _spec_change(item, text)
+                drop_spec, _drop_ask = _drop_single(item, line, text)
+                if change or drop_spec:
+                    hits.append((line, {**(change or {}), **(drop_spec or {})}))
+            if len(hits) == 1:
+                line, spec = hits[0]
+                actions.append({"type": "set_spec", "key": line.key, "spec": spec,
+                                "combo_id": line.combo_id})
+            elif len(hits) > 1:
+                names = "、".join(line.name for line, _ in hits)
+                return [], f"{scope_combo.name}里能改的有 {names}，要改哪一样？"
         target = _resolve_target(lines, focus)
-        if target is not None:
+        if not actions and target is not None:
             item = menu_service.get_item(target.item_id)
             if item is not None and not _looks_like_qty(text):
                 change = _spec_change(item, text)
                 # 没点名商品、只说要去的那个选项：比如焦点那杯大杯美式说「不要大杯了」
                 drop_spec, drop_ask = _drop_single(item, target, text)
                 if change or drop_spec:
-                    actions.append(
-                        {"type": "set_spec", "key": target.key,
-                         "spec": {**(change or {}), **(drop_spec or {})}}
-                    )
+                    action = {"type": "set_spec", "key": target.key,
+                              "spec": {**(change or {}), **(drop_spec or {})}}
+                    if target.combo_id:
+                        action["combo_id"] = target.combo_id
+                    actions.append(action)
                 ask = ask or drop_ask
         if not actions:
             qty_hit = re.search(f"(?:改成|换成|调成)({NUM})", text)
@@ -548,6 +614,12 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
                     actions.append(
                         {"type": "set_qty", "key": target.key, "qty": _to_int(qty_hit.group(1))}
                     )
+
+    # 点名套餐但这一句是改车里那套里的某一样：已经落到那一行了，不再顺手加一套
+    if combo_add is not None and not any(
+        _acts_on_combo(action, combo_add["combo_id"]) for action in actions
+    ):
+        actions.insert(0, combo_add)
 
     for item_id, qty, _, _ in matched:
         item = menu_service.get_item(item_id)
@@ -580,7 +652,7 @@ def parse(message: str, lines: list[CartLine], focus: Focus | None = None) -> tu
             return [], "过敏的事得看菜单上标的过敏原，网好一点我帮你筛。要是比较严重，到店再让店员核一遍。"
         return [], "我这边网有点卡，也没太听清。你直接说菜名，比如「来一份提拉米苏」。"
 
-    if combo is not None:
+    if combo is not None and any(action.get("type") == "add_combo" for action in actions):
         return actions, f"我这边网有点卡，先按规则给你点了{combo.name}，你看看对不对。"
 
     return actions, "我这边网有点卡，先按规则给你办了，你看看对不对。"

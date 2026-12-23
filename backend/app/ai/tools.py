@@ -87,12 +87,18 @@ TOOLS: list[dict] = [
                 "改购物车里某一行的规格，比如「换成冰的」「改大杯」「换燕麦奶」「加点可可粉」。"
                 "spec 里只填要改的那几项，没提到的规格保持原值；"
                 "加料是多选，会自动叠加，不用把已有的重复写进来。只改规格不改数量。"
+                "改套餐里的某一行时传 combo_id 加那一行的 item_id 或 key，只动套餐里的那一行；"
+                "不要用 combo_id 对整套里每一样统一改规格，规格是每样商品自己的。"
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
                     "key": {"type": "string", "description": "购物车行的指纹，最精确"},
                     "item_id": {"type": "string", "description": "不知道指纹时用商品 id 指代"},
+                    "combo_id": {
+                        "type": "string",
+                        "description": "要改的是套餐里的某一行时传套餐 id，例如 cb1，只用来定位那一行",
+                    },
                     "spec": {
                         "type": "object",
                         "description": (
@@ -114,12 +120,17 @@ TOOLS: list[dict] = [
                 "把某一行的加料去掉，比如「不要可可粉了」「提拉米苏不加坚果碎」。"
                 "只减加料，不减数量也不删整行：「不要可可粉」不等于「提拉米苏不要了」。"
                 "addons 填要减掉的加料名，必须和菜单里写的一字不差。"
+                "要减的是套餐里某一行的加料时传 combo_id 加那一行的 item_id 或 key，只动那一行。"
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
                     "key": {"type": "string", "description": "购物车行的指纹，最精确"},
                     "item_id": {"type": "string", "description": "不知道指纹时用商品 id 指代"},
+                    "combo_id": {
+                        "type": "string",
+                        "description": "要减的是套餐里某一行的加料时传套餐 id，例如 cb1，只用来定位那一行",
+                    },
                     "addons": {
                         "type": "array",
                         "items": {"type": "string"},
