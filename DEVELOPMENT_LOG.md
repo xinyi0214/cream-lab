@@ -1948,6 +1948,7 @@ admin 路由三个端点，口令走环境变量，留空即关闭；
 | 全量 v25 / v25b | 85/85、85/85，连续两轮，降级 0 |
 | ruff | All checks passed |
 | 前端 | 未改动，18 文件 134 passed，eslint 无输出，构建 128.82 kB |
+| CI | run 51299718399 两 job success（后端 379 passed、前端 134 passed 与构建），密钥扫描 51299718643 success |
 
 **踩的坑**
 
