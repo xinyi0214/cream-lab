@@ -88,7 +88,11 @@ def _make_request(message, cart_rows, history, focus_row):
 
 
 def _cart_rows(cart):
-    """把结果里的购物车收窄成入参格式。v1.2 时期字段可能少，按当前 schema 过滤。"""
+    """把结果里的购物车收窄成入参格式。v1.2 时期字段可能少，按当前 schema 过滤。
+
+    combo_id 必须带上：套餐折扣靠它认，焦点的「再来一份加整套」也靠它判。
+    漏掉的话第二轮的购物车会被当成散点，折扣和套餐焦点一起失效。
+    """
     from app import schemas
 
     fields = _fields(schemas.CartLineIn)
@@ -97,6 +101,8 @@ def _cart_rows(cart):
         data = {"item_id": line.item_id, "qty": line.qty}
         if "spec" in fields:
             data["spec"] = dict(line.spec or {})
+        if "combo_id" in fields:
+            data["combo_id"] = getattr(line, "combo_id", None)
         rows.append(schemas.CartLineIn(**data))
     return rows
 

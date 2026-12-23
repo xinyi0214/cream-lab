@@ -1,0 +1,77 @@
+{
+  "tag": "v24-l2-24-r1",
+  "caps": {
+    "focus": true,
+    "plan": true,
+    "sweet_level": true,
+    "pydantic": 2,
+    "prompt": "2.0",
+    "tools": [
+      "add_item",
+      "add_combo",
+      "set_qty",
+      "set_spec",
+      "remove_addon",
+      "remove_item",
+      "clear_cart",
+      "checkout",
+      "plan_meal"
+    ]
+  },
+  "summary": {
+    "L2": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "unsupported": 0,
+      "error": 0,
+      "covered": 1,
+      "accuracy": 1.0,
+      "coverage": 1.0,
+      "degraded": 0,
+      "seconds": 1.1
+    }
+  },
+  "cases": [
+    {
+      "id": "L2-24",
+      "name": "套餐再来一份加整套",
+      "status": "pass",
+      "why": "焦点记整套套餐，「再来一份」要再加一整套：提拉米苏和拿铁各到 2 份，不能只加第一样",
+      "bad": [],
+      "seconds": 1.15,
+      "degraded": false,
+      "cart": [
+        "提拉米苏×2",
+        "拿铁×2"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "单人下午茶给你点上了，里面有提拉米苏和拿铁。",
+      "turns": [
+        {
+          "say": "来一份单人下午茶",
+          "reply": "单人下午茶给你点上了，里面有提拉米苏和拿铁。",
+          "actions": [
+            {
+              "type": "add_combo",
+              "combo_id": "cb1"
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "再来一份",
+          "reply": "单人下午茶给你点上了，里面有提拉米苏和拿铁。",
+          "actions": [
+            {
+              "type": "add_combo",
+              "combo_id": "cb1"
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    }
+  ]
+}

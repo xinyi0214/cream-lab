@@ -41,7 +41,9 @@ trap 'rm -rf "$TMP"' EXIT
 git checkout-index -a --prefix="$TMP/"
 
 # --no-verification 连候选串一起报，本地宁可多报；CI 那边用 --only-verified 只报真密钥。
-HITS="$("$TOOL" filesystem "$TMP" --no-verification --results=verified,unknown \
+# --no-update 必须带：trufflehog 启动先查更新，查更新被网络卡住时整个提交会挂住，
+# 2026-12-23 实测卡了 6 分钟以上；扫描本身 7.5M 只要 1 秒。
+HITS="$("$TOOL" filesystem "$TMP" --no-verification --no-update --results=verified,unknown \
   --json 2>/dev/null | grep -c '"SourceMetadata"' || true)"
 
 if [ "${HITS:-0}" -gt 0 ]; then

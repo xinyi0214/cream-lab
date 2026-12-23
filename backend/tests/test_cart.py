@@ -109,6 +109,21 @@ def test_checkout_flag() -> None:
     assert result.totals.total == 32
 
 
+def test_empty_cart_checkout_is_rejected() -> None:
+    """空车不认结账：不置位、留一条记录，不能假装下了一单。"""
+    result = run(actions=[CartAction(type="checkout")])
+    assert result.checkout is False
+    assert [row.type for row in result.rejected] == ["checkout"]
+    assert "空" in result.rejected[0].message
+
+
+def test_add_then_checkout_in_one_batch_still_checks_out() -> None:
+    """同一批里先加再加购再结账，按顺序执行时车已经不空，照常放行。"""
+    result = run(actions=[CartAction(type="add_item", item_id="c01", qty=1), CartAction(type="checkout")])
+    assert result.checkout is True
+    assert len(result.cart) == 1
+
+
 # ---------- 三道闸 ----------
 
 

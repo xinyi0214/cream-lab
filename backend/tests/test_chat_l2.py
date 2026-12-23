@@ -261,7 +261,8 @@ def test_anaphora_prefers_focus_over_last_line() -> None:
 # ---------- 指代不明的硬拦截 ----------
 #
 # 提示词在 M5 能压住这条，M6 加了配餐规则后压不住了：真机连续三轮都把「那个不要了」
-# 当成删提拉米苏。所以改成代码守，条件是五个同时成立，避免误伤正常场景。
+# 当成删提拉米苏。所以改成代码守，四个条件同时成立就拦，避免误伤正常场景。
+# 原来看动作没带行指纹才拦，2026-12-23 起带指纹也拦：无锚点时模型给的指纹同样是猜的。
 
 
 def test_ambiguous_remove_without_focus_is_blocked(monkeypatch) -> None:
@@ -275,6 +276,22 @@ def test_ambiguous_remove_without_focus_is_blocked(monkeypatch) -> None:
     data = call("那个不要了", cart=[TIRAMISU, AMERICANO]).json()["data"]
 
     assert len(data["cart"]) == 2, "不许替顾客猜，两行都要在"
+    assert "哪一个" in data["reply"]
+    assert data["actions"] == []
+
+
+def test_ambiguous_remove_with_made_up_key_is_blocked(monkeypatch) -> None:
+    """模型没锚点还自己塞了个行指纹，那不叫依据，照样拦下。"""
+    monkeypatch.setattr(
+        "app.ai.llm.chat",
+        lambda *a, **k: fake_reply(
+            "提拉米苏去掉了。",
+            [{"function": {"name": "remove_item", "arguments": f'{{"key": "{TIRAMISU_KEY}"}}'}}],
+        ),
+    )
+    data = call("那个不要了", cart=[TIRAMISU, AMERICANO]).json()["data"]
+
+    assert len(data["cart"]) == 2
     assert "哪一个" in data["reply"]
     assert data["actions"] == []
 
@@ -332,3 +349,36 @@ def test_claims_done_skips_hedged_recommendation() -> None:
     assert _claims_done("不甜的有抹茶卷、黑森林、柠檬挞，要哪个我再给你加") is False
     assert _claims_done("好，给你加了1份提拉米苏") is True
     assert _claims_done("提拉米苏再加1份") is True
+
+
+def test_add_combo_sets_combo_focus(monkeypatch) -> None:
+    """加了套餐，焦点记的是整套，同时留着展开第一行的指纹。"""
+    monkeypatch.setattr(
+        "app.ai.llm.chat",
+        lambda *a, **k: fake_reply(
+            "单人下午茶加上了。",
+            [{"function": {"name": "add_combo", "arguments": '{"combo_id": "cb1"}'}}],
+        ),
+    )
+    data = call("来一份单人下午茶").json()["data"]
+    assert [(row["item_id"], row["qty"], row["combo_id"]) for row in data["cart"]] == [
+        ("c01", 1, "cb1"),
+        ("d02", 1, "cb1"),
+    ]
+    assert data["focus"]["combo_id"] == "cb1"
+    assert data["focus"]["item_id"] == "c01"
+    assert data["focus"]["key"]
+
+
+def test_focus_prompt_for_combo_mentions_add_combo(monkeypatch) -> None:
+    captured = spy_prompt(monkeypatch)
+    combo_line = {**TIRAMISU, "combo_id": "cb1"}
+    call(
+        "再来一份",
+        cart=[combo_line],
+        focus={"item_id": "c01", "key": TIRAMISU_KEY, "qty": 1, "combo_id": "cb1"},
+    )
+    system = captured["messages"][0]["content"]
+    assert "单人下午茶" in system
+    assert "add_combo" in system and "cb1" in system
+    assert "一整套" in system

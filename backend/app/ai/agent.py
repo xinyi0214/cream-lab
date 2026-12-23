@@ -204,9 +204,10 @@ DESTRUCTIVE = ("remove_item", "set_qty", "set_spec", "remove_addon")
 def _ambiguous_targets(message: str, cart, focus: Focus | None):
     """这一句是不是在多候选、无锚点的情况下用指代词下了删改令。
 
-    五个条件同时成立才认定有歧义，任何一个不成立就放行：
-    购物车至少两行、话里没点具体商品名、用了指代词、
-    没有可用的焦点、动作本身也没给出行指纹。
+    四个条件同时成立才认定有歧义，任何一个不成立就放行：
+    购物车至少两行、话里没点具体商品名、用了指代词、没有可用的焦点。
+    不带行指纹的老口径靠模型自觉；L2-05 后来出现模型自己编一个指纹塞进 remove_item，
+    掐掉「没给指纹」这条，认了指纹就等于认了猜。
     """
     if len(cart) < 2:
         return None
@@ -549,13 +550,13 @@ def _next_focus(prev: Focus | None, actions: list[dict], cart_after, reply: str)
                 line = rows[-1]
                 return Focus(item_id=line.item_id, key=line.key, qty=action.get("qty") or 1)
         elif kind == "add_combo":
-            # 焦点落在套餐展开的第一行。顾客接着说「再来一份」时会加这一样，
-            # 不是再加一整个套餐，这是已知取舍，见开发过程文档。
+            # 焦点记成整个套餐，同时留着第一行的指纹供删单、改量用。
+            # 顾客接着说「再来一份」时再加一整套，见 docs/10 第 33 节。
             combo_id = action.get("combo_id")
             rows = [line for line in cart_after if combo_id and line.combo_id == combo_id]
             if rows:
                 line = rows[0]
-                return Focus(item_id=line.item_id, key=line.key, qty=line.qty)
+                return Focus(item_id=line.item_id, key=line.key, qty=line.qty, combo_id=combo_id)
         elif kind in ("set_qty", "remove_item"):
             key = action.get("key")
             alive = next((line for line in cart_after if key and line.key == key), None)
@@ -720,9 +721,7 @@ def handle(request: ChatRequest) -> ChatResult:
     # 提示词在 M5 能压住，M6 加了配餐规则后压不住了，所以这条改由代码守。
     if actions:
         targets = _ambiguous_targets(message, snapshot.cart, request.focus)
-        if targets and any(
-            action["type"] in DESTRUCTIVE and not action.get("key") for action in actions
-        ):
+        if targets and any(action["type"] in DESTRUCTIVE for action in actions):
             names = "、".join(line.name for line in targets[:3])
             idle = cart_service.execute(CartRequest(cart=request.cart, actions=[]))
             logger.info("指代不明已拦截：%s", message)
@@ -781,6 +780,11 @@ def handle(request: ChatRequest) -> ChatResult:
             text = "这句我有点没把握，你是想加一份，还是想改点什么？"
 
     result = cart_service.execute(CartRequest(cart=request.cart, actions=actions))
+    # 空车结账被 cart 拒了，模型那句「好，这就给你结账」不能原样送出去，
+    # 否则嘴上答应了、实际没结算，顾客会以为已经下单。
+    if any(issue.type == "checkout" for issue in result.rejected):
+        logger.warning("空车结账已拦：%s", message)
+        text = "购物车还是空的，先挑点东西吧，想吃什么可以直接说。"
     spoken = _speak_with_names(text or _default_reply(actions), actions, result.cart)
 
     return ChatResult(

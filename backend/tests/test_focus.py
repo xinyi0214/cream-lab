@@ -7,10 +7,11 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.ai import focus
+from app.ai import fallback, focus, prompts
 from app.ai.llm import LLMReply
 from app.main import app
-from app.schemas import CartLine, Focus
+from app.schemas import CartAction, CartLine, CartRequest, Focus
+from app.services import cart as cart_service
 
 client = TestClient(app)
 
@@ -133,3 +134,108 @@ def test_http_wrong_row_is_corrected(monkeypatch) -> None:
     assert [(line["item_id"], line["qty"]) for line in data["cart"]] == [("c01", 1), ("d01", 2)]
     assert "冰美式" in data["reply"]
     assert "提拉米苏再加" not in data["reply"]
+
+
+# ---------- 焦点是套餐：再来一份加整套 ----------
+
+
+def combo_lines(combo_id="cb1"):
+    """按真实加购路径展开一份套餐，拿到的行和线上一致。"""
+    result = cart_service.execute(CartRequest(actions=[CartAction(type="add_combo", combo_id=combo_id)]))
+    return result.cart
+
+
+def combo_focus(lines, combo_id="cb1"):
+    first = lines[0]
+    return Focus(item_id=first.item_id, key=first.key, qty=1, combo_id=combo_id)
+
+
+def test_combo_name_is_not_pure_reference() -> None:
+    """点了套餐名就不算纯指代，不能拿上一轮的焦点顶替。"""
+    assert focus._pure("单人下午茶再来一份") is False
+    assert focus._pure("双人下午茶来个一样的") is False
+    assert focus._pure("再来一份") is True
+
+
+def test_combo_focus_adds_whole_set() -> None:
+    lines = combo_lines()
+    actions, reply = fallback.parse("再来一份", lines, combo_focus(lines))
+    assert actions == [{"type": "add_combo", "combo_id": "cb1"}]
+    assert "单人下午茶" in reply and "1份" in reply
+
+
+def test_combo_focus_two_sets_come_as_two_actions() -> None:
+    lines = combo_lines()
+    actions, reply = fallback.parse("再来两份", lines, combo_focus(lines))
+    assert actions == [{"type": "add_combo", "combo_id": "cb1"}, {"type": "add_combo", "combo_id": "cb1"}]
+    assert "2份" in reply
+
+
+def test_named_combo_overrides_combo_focus() -> None:
+    """原话点名另一套套餐，按原话加，不拿焦点里的套餐顶替。"""
+    lines = combo_lines()
+    actions, _reply = fallback.parse("双人下午茶再来一份", lines, combo_focus(lines))
+    assert actions == [{"type": "add_combo", "combo_id": "cb2"}]
+
+
+def test_combo_focus_gone_asks_instead_of_adding_standalone() -> None:
+    lines = combo_lines()
+    first = lines[0]
+    ghost = Focus(item_id=first.item_id, key=first.key, qty=1, combo_id="cb1")
+    actions, reply = fallback.parse("再来一份", [], ghost)
+    assert actions == [] and "空的" in reply
+
+    other = [CartLine(
+        key="d01|addon:|size:中杯|temp:冰", item_id="d01", name="冰美式", unit="杯", qty=1,
+        unit_price=22, line_total=22, spec={"temp": ["冰"], "size": ["中杯"], "addon": []},
+    )]
+    actions, reply = fallback.parse("再来一份", other, ghost)
+    assert actions == [] and "冰美式" in reply
+
+
+def test_combo_focus_aligns_first_item_to_whole_set() -> None:
+    """模型只加了套餐里第一样，对齐层要改回整套并换话术。"""
+    lines = combo_lines()
+    actions = [{"type": "add_item", "item_id": "c01", "qty": 1, "spec": lines[0].spec}]
+    out, reply, moved = focus.align(actions, "再来一份", lines, combo_focus(lines))
+    assert out == [{"type": "add_combo", "combo_id": "cb1"}]
+    assert "单人下午茶" in reply
+    assert moved == "c01→cb1"
+
+
+def test_focus_text_for_combo_asks_for_add_combo() -> None:
+    lines = combo_lines()
+    text = prompts.focus_text(combo_focus(lines), lines)
+    assert "单人下午茶" in text
+    assert "add_combo" in text and "cb1" in text
+    assert "一整套" in text
+
+
+def test_focus_text_combo_gone_is_flagged() -> None:
+    lines = combo_lines()
+    ghost = combo_focus(lines)
+    text = prompts.focus_text(ghost, [])
+    assert "单人下午茶" in text and "不在购物车里" in text
+
+
+def test_http_combo_focus_turn_adds_whole_set(monkeypatch) -> None:
+    """端到端：套餐在车里，焦点记着套餐；模型只给 add_item，最终整车两样各加一份。"""
+    lines = combo_lines()
+    cart = [
+        {"item_id": line.item_id, "qty": line.qty, "spec": line.spec, "combo_id": line.combo_id}
+        for line in lines
+    ]
+    focus_row = {"item_id": lines[0].item_id, "key": lines[0].key, "qty": 1, "combo_id": "cb1"}
+    monkeypatch.setattr(
+        "app.ai.llm.chat",
+        lambda *a, **k: fake_reply("好，再加一份。", [add("c01")]),
+    )
+    data = client.post(
+        "/api/chat",
+        json={"message": "再来一份", "cart": cart, "history": [], "focus": focus_row},
+    ).json()["data"]
+    assert sorted((row["item_id"], row["qty"]) for row in data["cart"]) == [("c01", 2), ("d02", 2)]
+    assert all(row["combo_id"] == "cb1" for row in data["cart"])
+    assert "单人下午茶" in data["reply"]
+    assert "提拉米苏" not in data["reply"]
+    assert data["focus"]["combo_id"] == "cb1"

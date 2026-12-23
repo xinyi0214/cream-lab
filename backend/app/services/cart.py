@@ -331,8 +331,16 @@ def execute(request: CartRequest) -> CartResult:
             _apply_remove_addon(lines, action, index, rejected, warnings)
         elif action.type == "clear_cart":
             lines.clear()
-        else:
-            checkout = True
+        elif action.type == "checkout":
+            # 空车不认结账：步骤顺序决定结果，「先加一份再结账」这时车已经不空。
+            # 不拦的话 checkout 会置真，模型那句「这就给你结账」直接送到顾客眼前，
+            # L1-11 反复在模型口径上抖，见 docs/10 第 33 节。
+            if lines:
+                checkout = True
+            else:
+                rejected.append(CartIssue(
+                    index=index, type=action.type, message="购物车还是空的，没有可以结账的东西",
+                ))
 
     discount, broken = pricing.combo_discount(lines, menu_service.get_menu())
     if broken:

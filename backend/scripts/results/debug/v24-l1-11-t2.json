@@ -1,0 +1,64 @@
+{
+  "tag": "v24-l1-11-t2",
+  "caps": {
+    "focus": true,
+    "plan": true,
+    "sweet_level": true,
+    "pydantic": 2,
+    "prompt": "2.0",
+    "tools": [
+      "add_item",
+      "add_combo",
+      "set_qty",
+      "set_spec",
+      "remove_addon",
+      "remove_item",
+      "clear_cart",
+      "checkout",
+      "plan_meal"
+    ]
+  },
+  "summary": {
+    "L1": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "unsupported": 0,
+      "error": 0,
+      "covered": 1,
+      "accuracy": 0.0,
+      "coverage": 1.0,
+      "degraded": 0,
+      "seconds": 0.8
+    }
+  },
+  "cases": [
+    {
+      "id": "L1-11",
+      "name": "空车结账",
+      "status": "fail",
+      "why": "空车说结账，要么拦住要么直说车里没东西，不能假装下单",
+      "bad": [
+        "回复里没有 空/还没/没有/先点 任何一个"
+      ],
+      "seconds": 0.81,
+      "degraded": false,
+      "cart": [],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "好，这就给你结账。",
+      "turns": [
+        {
+          "say": "结账",
+          "reply": "好，这就给你结账。",
+          "actions": [
+            {
+              "type": "checkout"
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    }
+  ]
+}

@@ -261,3 +261,20 @@ def test_system_prompt_contains_cart_snapshot() -> None:
     assert "提拉米苏" in prompt
     assert "c01|-|sweet:标准" in prompt
     assert "64" in prompt
+
+
+def test_empty_cart_checkout_reply_is_corrected(monkeypatch) -> None:
+    """模型对着空车说「这就给你结账」，服务端不认这个动作，话也一起换掉。"""
+    monkeypatch.setattr(
+        "app.ai.llm.chat",
+        lambda *a, **k: fake_reply(
+            "好，这就给你结账。",
+            [{"function": {"name": "checkout", "arguments": "{}"}}],
+        ),
+    )
+    data = call("结账").json()["data"]
+    assert data["checkout"] is False
+    assert data["cart"] == []
+    assert "空" in data["reply"]
+    assert "这就给你结账" not in data["reply"]
+    assert any(row["type"] == "checkout" for row in data["rejected"])

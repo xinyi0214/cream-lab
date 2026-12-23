@@ -339,11 +339,36 @@ def _resolve_target(lines: list[CartLine], focus: Focus | None) -> CartLine | No
 
 
 def _anaphora(text: str, lines: list[CartLine], focus: Focus | None):
-    """纯指代句。认出就返回 (动作, 回复)，认不出返回 None 交给后面的常规解析。"""
+    """纯指代句。认出就返回 (动作, 回复)，认不出返回 None 交给后面的常规解析。
+
+    话里点了套餐名就不算纯指代，哪怕带着「再来一份」：那是在点那个套餐，
+    不能拿焦点顶替。这条必须排在取目标前面，否则断网时会点成焦点里的套餐。
+    """
     wants_remove = any(word in text for word in ANAPHORA_REMOVE)
     wants_add = any(word in text for word in ANAPHORA_ADD)
     if not (wants_add or wants_remove):
         return None
+    if _match_combo(text) is not None:
+        return None
+
+    # 焦点是整套套餐：「再来一份」「一样的」加的是整套，不是展开后的第一行。
+    # 用 add_combo 让服务端自己展开；加几套就发几条动作，折扣按套数照常算。
+    # 套餐已经不在车里时问一句，别顺着「整车只有一行」把别的行当焦点。
+    if focus is not None and focus.combo_id:
+        combo = menu_service.get_combo(focus.combo_id)
+        alive = any(line.combo_id == focus.combo_id for line in lines)
+        if not alive:
+            if not lines:
+                return [], "购物车还是空的，你说的是哪一样？直接报名字就行。"
+            names = "、".join(line.name for line in lines[:3])
+            return [], f"你说的「那个」我不太确定，是{names}里的哪一样？"
+        if wants_add and combo is not None:
+            hit = re.search(f"再(?:来|要|加|补)?({NUM}){UNIT}", text)
+            qty = max(_to_int(hit.group(1)) if hit else 1, 1)
+            return (
+                [{"type": "add_combo", "combo_id": combo.id} for _ in range(qty)],
+                f"好，{combo.name}再来{qty}份。",
+            )
 
     target = _resolve_target(lines, focus)
     if target is None:

@@ -51,6 +51,10 @@ def _pure(message: str) -> bool:
     """原话里没点任何具体的东西，只有指代词。"""
     if fallback._match_items(message):
         return False
+    # 点名了套餐就不算纯指代：「双人下午茶再来一份」是点这个套餐，
+    # 不能拿上一轮的焦点顶替，否则会加错另一套。
+    if fallback._match_combo(message) is not None:
+        return False
     if any(category in message for category in _category_words()):
         return False
     if any(word in message for word in _spec_words()):
@@ -77,5 +81,5 @@ def align(actions: list[dict], message: str, lines, focus) -> tuple[list[dict], 
         return actions, None, ""
 
     before = next(row for row in actions if row.get("type") == "add_item").get("item_id")
-    after = aligned[0].get("item_id")
+    after = aligned[0].get("item_id") or aligned[0].get("combo_id")
     return aligned, reply, f"{before}→{after}"

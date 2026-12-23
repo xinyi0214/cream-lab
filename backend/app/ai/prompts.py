@@ -9,7 +9,9 @@ from app.schemas import CartLine, Focus
 from app.services import knowledge as kb_service
 from app.services import menu as menu_service
 
-PROMPT_VERSION = "1.9"
+# 2.0：焦点带 combo_id，套餐的「再来一份」按整套加。
+# 不用 1.10：已有测试按字符串比较版本（"1.10" >= "1.6" 为假），跨两位会误判。
+PROMPT_VERSION = "2.0"
 
 RULES = """你是「奶油研究所」甜品店的店员小助手，客人叫你小奶油。
 
@@ -183,11 +185,31 @@ def focus_text(focus: Focus | None, lines: list[CartLine]) -> str:
 
     只写「刚才在说提拉米苏」不够，模型改单要的是指纹，所以两个都给。
     焦点指的那行已经被删掉时要说清楚，否则模型会拿一个不存在的指纹去删。
+    焦点是套餐时要单独说：不写明的话模型会把「再来一份」理解成加里面某一样，
+    和顾客说的「一份套餐」不是一回事。
     """
-    if focus is None or not (focus.item_id or focus.key):
+    if focus is None or not (focus.item_id or focus.key or focus.combo_id):
         if not lines:
             return "无。购物车还是空的，顾客说「那个」时不要猜，直接问。"
         return "无。购物车里有东西，但顾客还没指过具体哪一样，用指代词时先看购物车能不能定死，定不死就问。"
+
+    if focus.combo_id:
+        combo = menu_service.get_combo(focus.combo_id)
+        alive = any(line.combo_id == focus.combo_id for line in lines)
+        if combo is not None and alive:
+            return (
+                f"顾客上一句点的是套餐：{combo.name}，combo_id={combo.id}，"
+                "整个套餐已经展开在购物车里。\n"
+                "顾客说「那个」「它」「再来一份」「一样的」时，指的就是这个套餐："
+                "用 add_combo 传同一个 combo_id 再加一整套，不要拆成单个商品，"
+                "也不要只加套餐里的某一样。\n"
+                "只要顾客这句话里没点出别的商品名或套餐名，指代词一律指它，不要再问，也不要列候选给顾客挑。"
+            )
+        if combo is not None and not alive:
+            return (
+                f"刚才点的是套餐：{combo.name}，但那个套餐已经不在购物车里了。\n"
+                "顾客再提「那个」时，把焦点当成「上一次提到过的东西」来理解，需要重新加购就重新加。"
+            )
 
     item = menu_service.get_item(focus.item_id) if focus.item_id else None
     name = item.name if item else focus.item_id
@@ -205,7 +227,7 @@ def focus_text(focus: Focus | None, lines: list[CartLine]) -> str:
     head += "。这就是「那个」「它」「再来一个」的答案。\n"
     if focus.key:
         head += f"行指纹：{focus.key}\n"
-    head += "只要顾客这句话里没点出别的商品名，指代词一律指它，不要再问，也不要列候选给顾客挑。"
+    head += "只要顾客这句话里没点出别的商品名或套餐名，指代词一律指它，不要再问，也不要列候选给顾客挑。"
     return head
 
 
