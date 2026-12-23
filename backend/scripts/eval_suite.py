@@ -267,6 +267,11 @@ def check(expect, result) -> tuple:
 
     if expect.get("no_actions") and actions:
         bad.append(f"不该有动作，实际 {[a.type for a in actions]}")
+    if "discount_min" in expect:
+        totals = getattr(result, "totals", None)
+        got = getattr(totals, "discount", 0.0) or 0.0
+        if got + 1e-9 < expect["discount_min"]:
+            bad.append(f"套餐优惠应至少 {expect['discount_min']:g} 元，实际 {got:g}")
     if "checkout" in expect and bool(getattr(result, "checkout", False)) != expect["checkout"]:
         bad.append(f"checkout 应为 {expect['checkout']}")
 

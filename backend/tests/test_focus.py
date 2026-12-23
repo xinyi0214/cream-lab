@@ -331,3 +331,41 @@ def test_http_combo_focus_set_qty_turn_changes_whole_set(monkeypatch) -> None:
     assert sorted((row["item_id"], row["qty"]) for row in data["cart"]) == [("c01", 2), ("d02", 2)]
     assert data["focus"]["combo_id"] == "cb1"
     assert "单人下午茶" in data["reply"]
+
+
+# ---------- 套餐拆散后改量：动作仍落整套，由服务端补齐 ----------
+
+
+def test_broken_combo_named_set_qty_still_targets_whole_set() -> None:
+    """套餐被删得只剩提拉米苏，点名套餐改量仍发 set_qty combo_id，不顺着剩余行改单行。"""
+    lines = [line for line in combo_lines("cb1") if line.item_id == "c01"]
+    actions, reply = fallback.parse("单人下午茶改成两份", lines, None)
+    assert actions == [{"type": "set_qty", "combo_id": "cb1", "qty": 2}]
+    assert "单人下午茶" in reply
+
+
+def test_http_named_combo_set_qty_restores_broken_combo(monkeypatch) -> None:
+    """端到端：套餐被删掉拿铁后点名改两份，服务端补回拿铁并恢复套餐折扣。"""
+    broken = cart_service.execute(
+        CartRequest(
+            actions=[
+                CartAction(type="add_combo", combo_id="cb1"),
+                CartAction(type="remove_item", item_id="d02"),
+            ]
+        )
+    )
+    cart = [
+        {"item_id": line.item_id, "qty": line.qty, "spec": line.spec, "combo_id": line.combo_id}
+        for line in broken.cart
+    ]
+    assert broken.totals.discount == 0
+    monkeypatch.setattr("app.ai.llm.chat", lambda *a, **k: fake_reply(""))
+    data = client.post(
+        "/api/chat",
+        json={"message": "单人下午茶改成两份", "cart": cart, "history": []},
+    ).json()["data"]
+    assert sorted((row["item_id"], row["qty"]) for row in data["cart"]) == [("c01", 2), ("d02", 2)]
+    assert all(row["combo_id"] == "cb1" for row in data["cart"])
+    assert data["totals"]["discount"] == 12
+    assert "单人下午茶" in data["reply"]
+    assert not any("拆开" in w["message"] for w in data["warnings"])

@@ -1,0 +1,89 @@
+{
+  "tag": "v26-probe",
+  "caps": {
+    "focus": true,
+    "plan": true,
+    "sweet_level": true,
+    "pydantic": 2,
+    "prompt": "2.1",
+    "tools": [
+      "add_item",
+      "add_combo",
+      "set_qty",
+      "set_spec",
+      "remove_addon",
+      "remove_item",
+      "clear_cart",
+      "checkout",
+      "plan_meal"
+    ]
+  },
+  "summary": {
+    "L2": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "unsupported": 0,
+      "error": 0,
+      "covered": 1,
+      "accuracy": 1.0,
+      "coverage": 1.0,
+      "degraded": 0,
+      "seconds": 2.3
+    }
+  },
+  "cases": [
+    {
+      "id": "L2-27",
+      "name": "套餐拆散后改量补齐",
+      "status": "pass",
+      "why": "删掉套餐里的拿铁后点名改成两份，要补回拿铁且两样各 2 份，套餐重新成立、优惠恢复",
+      "bad": [],
+      "seconds": 2.34,
+      "degraded": false,
+      "cart": [
+        "提拉米苏×2",
+        "拿铁×2"
+      ],
+      "plan_total": null,
+      "plan_source": null,
+      "reply": "好，单人下午茶改成2份。",
+      "turns": [
+        {
+          "say": "来一份单人下午茶",
+          "reply": "单人下午茶给你点上了，里面有提拉米苏和拿铁。",
+          "actions": [
+            {
+              "type": "add_combo",
+              "combo_id": "cb1"
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "拿铁不要了",
+          "reply": "拿铁去掉了。",
+          "actions": [
+            {
+              "type": "remove_item",
+              "key": "d02|cb1|milk:全脂奶|size:中杯|sweet:不另外加糖|temp:热"
+            }
+          ],
+          "rejected": []
+        },
+        {
+          "say": "单人下午茶改成两份",
+          "reply": "好，单人下午茶改成2份。",
+          "actions": [
+            {
+              "type": "set_qty",
+              "combo_id": "cb1",
+              "qty": 2
+            }
+          ],
+          "rejected": []
+        }
+      ]
+    }
+  ]
+}

@@ -234,38 +234,91 @@ def _combo_pick_qty(combo_id: str) -> dict[str, int]:
     return picks
 
 
-def _apply_set_qty_combo(lines, action, index, rejected) -> None:
+def _resize_combo_item(rows: list[CartLine], target: int) -> None:
+    """把同一商品在套餐里的几行凑够或压到 target 份。不够补第一行，多了从后往前压。"""
+    total = sum(line.qty for line in rows)
+    if total < target:
+        line = rows[0]
+        line.qty += target - total
+        line.line_total = round(line.unit_price * line.qty, 2)
+        return
+    cut = total - target
+    for line in reversed(rows):
+        if cut <= 0:
+            break
+        take = min(line.qty, cut)
+        line.qty -= take
+        cut -= take
+        line.line_total = round(line.unit_price * line.qty, 2)
+
+
+def _apply_set_qty_combo(lines, action, index, rejected, warnings) -> None:
     """按套餐 id 改整套份数。套数乘每样一份的数量，不能把所有行都改成同一个数。
 
     qty 是套数不是单行数量：四人分享一套里本来就有 4 个蛋挞，改成 2 套是 8 个。
+    改量按套餐定义把整套凑齐：套餐被拆散过（删了套餐里某一样、或某样份数被单独改小）时，
+    缺失的商品按默认规格补回来，整套重新成立，折扣随之恢复；多出来的从后往前减。
     qty<=0 和单行一样表示删掉，整套一起删。
     """
-    rows = [line for line in lines if line.combo_id == action.combo_id]
+    combo = menu_service.get_combo(str(action.combo_id)) if action.combo_id else None
+    if combo is None:
+        rejected.append(CartIssue(index=index, type=action.type, message=f"没有这个套餐 {action.combo_id}"))
+        return
+    rows = [line for line in lines if line.combo_id == combo.id]
     if not rows:
         rejected.append(CartIssue(index=index, type=action.type, message="购物车里没有这个套餐"))
         return
     qty = action.qty if action.qty is not None else 0
     if qty <= 0:
-        lines[:] = [line for line in lines if line.combo_id != action.combo_id]
+        lines[:] = [line for line in lines if line.combo_id != combo.id]
         return
-    picks = _combo_pick_qty(str(action.combo_id))
-    updates: dict[str, int] = {}
-    for line in rows:
-        fresh = picks.get(line.item_id, 1) * qty
-        reason = check_qty(fresh)
+    if not combo.active:
+        rejected.append(CartIssue(index=index, type=action.type, message=f"{combo.name}已经下架"))
+        return
+
+    picks = _combo_pick_qty(combo.id)
+    todo: list[tuple[MenuItem, int]] = []
+    for item_id, per_set in picks.items():
+        item = menu_service.get_item(item_id)
+        if item is None or not item.active:
+            rejected.append(CartIssue(index=index, type=action.type,
+                                      message=f"套餐 {combo.name} 里的 {item_id} 已下架，这个套餐暂时改不了"))
+            return
+        target = per_set * qty
+        reason = check_qty(target)
         if reason:
             rejected.append(CartIssue(index=index, type=action.type,
-                                      message=f"套餐改成 {qty} 套后，{line.name}：{reason}"))
+                                      message=f"套餐改成 {qty} 套后，{item.name}：{reason}"))
             return
-        updates[line.key] = fresh
+        todo.append((item, target))
+
+    by_item: dict[str, list[CartLine]] = {}
     for line in rows:
-        line.qty = updates[line.key]
-        line.line_total = round(line.unit_price * line.qty, 2)
+        by_item.setdefault(line.item_id, []).append(line)
+
+    added: list[CartLine] = []
+    for item, target in todo:
+        existing = by_item.get(item.id)
+        if existing:
+            _resize_combo_item(existing, target)
+            continue
+        spec, notes = sanitize_spec(item, menu_service.default_spec(item))
+        warnings.extend(CartIssue(index=index, type=action.type, message=note) for note in notes)
+        fresh = _make_line(item, spec, target, combo.id)
+        added.append(fresh)
+        by_item[item.id] = [fresh]
+
+    lines[:] = [line for line in lines if not (line.combo_id == combo.id and line.qty <= 0)]
+    if added:
+        # 补回来的行接在该套餐原有展开行后面，按套餐定义顺序，和第一次展开时一致
+        positions = [pos for pos, line in enumerate(lines) if line.combo_id == combo.id]
+        at = positions[-1] + 1 if positions else len(lines)
+        lines[at:at] = added
 
 
-def _apply_set_qty(lines, action, index, rejected) -> None:
+def _apply_set_qty(lines, action, index, rejected, warnings) -> None:
     if action.combo_id:
-        _apply_set_qty_combo(lines, action, index, rejected)
+        _apply_set_qty_combo(lines, action, index, rejected, warnings)
         return
     pos = _find(lines, action)
     if pos is None:
@@ -372,7 +425,7 @@ def execute(request: CartRequest) -> CartResult:
         elif action.type == "add_combo":
             _apply_combo(lines, action, index, rejected, warnings)
         elif action.type == "set_qty":
-            _apply_set_qty(lines, action, index, rejected)
+            _apply_set_qty(lines, action, index, rejected, warnings)
         elif action.type == "set_spec":
             _apply_set_spec(lines, action, index, rejected, warnings)
         elif action.type == "remove_item":

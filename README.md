@@ -6,7 +6,7 @@
 
 四个能力层都已落地，M7 效果评估完成，M8 收尾进行中，前端单测已补。
 一句话点单、多轮改单、按人数预算配一桌、知识问答，四层各有真模型评测用例，
-四层共 85 条，v25 起连续两轮 85/85，分层见 `docs\20-评测报告.md`。前端 134 条测试，后端 379 条，
+四层共 86 条，v26 起连续两轮 86/86，分层见 `docs\20-评测报告.md`。前端 134 条测试，后端 386 条，
 两侧都进了 CI。
 
 菜单 12 类 45 道，带 5 个套餐、13 个过敏原标签与原料说明。
@@ -196,7 +196,7 @@ eslint 只引 js 推荐集加 vue 的 essential，不管属性顺序与缩进那
 
 ```bash
 cd backend
-python -m scripts.eval_suite --tag v25          # 四层共 85 条
+python -m scripts.eval_suite --tag v26          # 四层共 86 条
 python -m scripts.eval_suite --layer L4         # 只跑知识问答那一层
 python -m scripts.eval_suite --layer L1 --limit 3   # 只跑三条，调试用
 python -m scripts.eval_suite --layer L2 --case L2-16 # 只跑指定的一条

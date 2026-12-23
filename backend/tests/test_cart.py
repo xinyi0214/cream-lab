@@ -275,3 +275,122 @@ def test_set_qty_by_combo_over_line_limit_keeps_cart_unchanged() -> None:
     got = {line.item_id: line.qty for line in result.cart}
     assert got == {"w01": 1, "d02": 2, "t01": 4}
     assert any("单行数量不能超过" in issue.message for issue in result.rejected)
+
+
+# ---------- 套餐被拆散后改量补全整套、恢复折扣 ----------
+
+
+def _rows_of(cart):
+    return [
+        CartLineIn(item_id=line.item_id, qty=line.qty, spec=line.spec, combo_id=line.combo_id)
+        for line in cart
+    ]
+
+
+def test_broken_combo_has_no_discount_until_restored() -> None:
+    step = run(
+        actions=[
+            CartAction(type="add_combo", combo_id="cb1"),
+            CartAction(type="remove_item", item_id="d02"),
+        ]
+    )
+    assert [(line.item_id, line.qty) for line in step.cart] == [("c01", 1)]
+    assert step.totals.discount == 0
+    assert any("拆开" in w.message for w in step.warnings)
+
+    restored = run(
+        cart=_rows_of(step.cart),
+        actions=[CartAction(type="set_qty", combo_id="cb1", qty=1)],
+    )
+    fresh = run(actions=[CartAction(type="add_combo", combo_id="cb1")])
+    assert [(line.item_id, line.qty) for line in restored.cart] == [("c01", 1), ("d02", 1)]
+    assert restored.totals.discount == fresh.totals.discount == 6
+    assert restored.totals.total == fresh.totals.total == 50
+    assert restored.warnings == []
+    assert restored.rejected == []
+    # 补回来的拿铁用默认规格，指纹和第一次展开时一致
+    assert restored.cart[0].key == fresh.cart[0].key
+    assert restored.cart[1].key == fresh.cart[1].key
+    assert restored.cart[1].spec == fresh.cart[1].spec
+
+
+def test_broken_combo_restores_at_scaled_qty() -> None:
+    step = run(
+        actions=[
+            CartAction(type="add_combo", combo_id="cb1"),
+            CartAction(type="remove_item", item_id="d02"),
+        ]
+    )
+    restored = run(
+        cart=_rows_of(step.cart),
+        actions=[CartAction(type="set_qty", combo_id="cb1", qty=2)],
+    )
+    fresh = run(
+        actions=[
+            CartAction(type="add_combo", combo_id="cb1"),
+            CartAction(type="add_combo", combo_id="cb1"),
+        ]
+    )
+    got = sorted((line.item_id, line.qty) for line in restored.cart)
+    want = sorted((line.item_id, line.qty) for line in fresh.cart)
+    assert got == want == [("c01", 2), ("d02", 2)]
+    assert restored.totals.discount == fresh.totals.discount == 12
+    assert restored.totals.total == fresh.totals.total == 100
+    assert restored.warnings == []
+
+
+def test_broken_combo_restores_missing_first_item_and_keeps_other_lines() -> None:
+    step = run(
+        actions=[
+            CartAction(type="add_combo", combo_id="cb1"),
+            CartAction(type="add_item", item_id="d01", qty=1),
+            CartAction(type="remove_item", item_id="c01"),
+        ]
+    )
+    assert step.totals.discount == 0
+    restored = run(
+        cart=_rows_of(step.cart),
+        actions=[CartAction(type="set_qty", combo_id="cb1", qty=1)],
+    )
+    got = sorted((line.item_id, line.qty) for line in restored.cart)
+    assert got == [("c01", 1), ("d01", 1), ("d02", 1)]
+    assert restored.totals.discount == 6
+    assert restored.totals.total == 68
+    assert restored.warnings == []
+
+
+def test_underfilled_combo_item_is_topped_up_by_set_qty() -> None:
+    """四人分享的蛋挞从 4 被单独改成 2，套餐拆散；改回 1 套要补足 4 个并恢复折扣。"""
+    step = run(
+        actions=[
+            CartAction(type="add_combo", combo_id="cb4"),
+            CartAction(type="set_qty", item_id="t01", qty=2),
+        ]
+    )
+    assert step.totals.discount == 0
+    assert any("拆开" in w.message for w in step.warnings)
+    restored = run(
+        cart=_rows_of(step.cart),
+        actions=[CartAction(type="set_qty", combo_id="cb4", qty=1)],
+    )
+    fresh = run(actions=[CartAction(type="add_combo", combo_id="cb4")])
+    got = sorted((line.item_id, line.qty) for line in restored.cart)
+    want = sorted((line.item_id, line.qty) for line in fresh.cart)
+    assert got == want == [("d02", 2), ("t01", 4), ("w01", 1)]
+    assert restored.totals.discount == fresh.totals.discount == 26
+    assert restored.totals.total == fresh.totals.total == 226
+    assert restored.warnings == []
+
+
+def test_set_qty_by_combo_trims_extra_item_qty_to_target() -> None:
+    """套餐某行被单独加大过，改量按套数归位，多出来的份数减掉。"""
+    result = run(
+        actions=[
+            CartAction(type="add_combo", combo_id="cb1"),
+            CartAction(type="set_qty", item_id="c01", qty=5),
+            CartAction(type="set_qty", combo_id="cb1", qty=2),
+        ]
+    )
+    got = sorted((line.item_id, line.qty) for line in result.cart)
+    assert got == [("c01", 2), ("d02", 2)]
+    assert result.totals.discount == 12
