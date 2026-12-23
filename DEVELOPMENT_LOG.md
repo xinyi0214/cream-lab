@@ -2068,6 +2068,7 @@ admin 路由三个端点，口令走环境变量，留空即关闭；
 | L2-18 / L2-27 / L2-28 回归 | 全过；L2-18 由 `_fill_spec_keys` 补 `key`，L2-27/L2-28 的 `item_id+combo_id` 被归一化剥掉 `combo_id` |
 | ruff | All checks passed |
 | 前端 | 未改动，18 文件 134 passed，eslint 无输出，构建 128.82 kB |
+| CI | run 51314847238 两 job success（后端 ruff + 415 passed、前端 134 passed 与构建），密钥扫描 51314847267 success |
 
 **踩的坑**
 
